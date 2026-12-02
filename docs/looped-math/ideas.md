@@ -71,7 +71,10 @@ Related hypotheses in `hypotheses.md`.
   on pure addition (McLeish's combo; we only tested them apart or on mixed data); (b) a scratchpad: the
   model writes carries or partial results before the answer, so each pass does one small step;
   (c) progressive loss (I-M1) and more loops at test time for longer numbers; (d) digit-length
-  curriculum. Start on `data/nested_add`-style pure addition, where the carry chain is the only difficulty.
+  curriculum; (e) carry-chain-heavy data (Walter, 2 Dec): add problems like 999+1=1000 and, for
+  subtraction, borrow chains like 1000-1=999. Today only about 1.5% of direct `a+b` in `nested_bal`
+  have a carry chain of 3+, and inputs stop at 3 digits (depths 1–2). A general version: oversample
+  the problems the model gets wrong (hard-example mining). Start on `data/nested_add`-style pure addition, where the carry chain is the only difficulty.
 - **I-M6 Fit accuracy = α·log(effective depth) + β** over the grid; compare α for loops vs layers.
 
 ## Long term
