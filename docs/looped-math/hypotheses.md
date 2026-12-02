@@ -12,6 +12,7 @@ Nothing. Next candidates below.
 
 | # | Hypothesis | How we'll test it | Cost | Details |
 |---|---|---|---|---|
+| H26 | The model fails long carries because it rarely sees them: more carry- and borrow-heavy training problems at the edge of what it gets right raise number-size accuracy | Add labelled carry-chain problems (inputs up to 3 digits, as today) to training; shallow pilot to pick the amount, then looped and deep | Pilot 3–4 shallow runs (about 40 min each); full test 4+ runs. Needs a card | [idea](ideas.md) I-M9 (e). Origin: Walter, 2 Dec |
 | H9 | A looped model can choose its own loop count: few on easy problems, more on hard ones | Train it to answer after every pass, then let it stop early | A few runs | [plan](plan.md#plan-step-5) |
 | H10 | A stop signal learned from the model's internal state beats a simple rule or a separate checker | Compare the three on the H9 model | After H9 | [plan](plan.md#plan-step-6) |
 | H21 | The number of attention heads matters: 1 vs 2 vs 4 (today) vs 8, same weights | Start with 2 vs 4 on shallow, looped and deep | 6 runs (one new head count × 3 models × 2 seeds) | [idea](ideas.md#idea-heads) |
