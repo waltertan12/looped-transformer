@@ -113,10 +113,42 @@ button:focus-visible, select:focus-visible { outline: 2px solid var(--ink); outl
   </section>
 
   <section>
-    <h2>H16, running now: wider blocks</h2>
-    <p class="note">Widths 256 (thin line), 384 and 512 (thick line). 120k-step schedule, each run pauses at 40k for a look.
-      Partial curves, refreshed when the page is rebuilt (<code>scripts/curves_export.py</code>). All 9 runs reached the 40k pause.
-      Since 24 Nov 15:29 they are training on to an 80k pause in pairs. Width 512 reached 80k at about 17:30. Width 384 reached 80k at about 18:40. All 9 runs reached 80k by 19:54. After scoring the add/sub sets, they continue to 120k. One seed each.</p>
+    <h2>H16 final: wider blocks</h2>
+    <div class="panel callout">
+      <h3>How to read the results (all 9 runs finished, 120k steps)</h3>
+      <p><b>The question.</b> Our models fail on bigger numbers. Is that because their layers are too small? So we made each layer
+        wider (width 256, 384, 512) for three kinds of model: <i>shallow</i> (2 layers, run once), <i>looped</i> (the same 2 layers run 8 times)
+        and <i>deep</i> (16 different layers, run once).</p>
+      <p><b>How to read a cell like "0.53 / 0.57 / 0.43".</b> Each score is the fraction of unseen test problems answered exactly right
+        (1.00 is perfect). The three numbers are three problem types: <i>multi-digit inputs</i> (numbers like 47 inside the sum),
+        <i>big answers</i> (answers with 3–5 digits), and <i>depth 8</i> (8 nested steps with single digits).
+        The first two test number size. The third tests number of steps.</p>
+      <p><b>The three rules we wrote down before seeing results:</b></p>
+      <ul>
+        <li><b>Rule 1, wider layers help looped models with numbers (needed +0.10): FAIL.</b> Looped's multi-digit score went from 0.45 to 0.53,
+          which is +0.08. A near miss. With one run per setting, the run-to-run wobble is about 0.01–0.03 (up to 0.10 on number problems),
+          so we can't tell a +0.08 from a +0.10.</li>
+        <li><b>Rule 2, loops still add steps (looped beats shallow at depth 8 by +0.10 at every width): PASS.</b> The margins were +0.14, +0.15 and +0.20.
+          Same weights, but the looped model reasons through more steps. This is the clearest result.</li>
+        <li><b>Rule 3, deep's lead on numbers shrinks as width grows: PASS.</b> It went from +0.10 at width 256 to +0.04 at 512.</li>
+      </ul>
+      <p><b>Verdict: "not supported as written"</b>, because we said all three had to hold. It does not mean width doesn't help.</p>
+      <p><b>What it means in plain terms:</b></p>
+      <ul>
+        <li><b>Loops buy steps.</b> This holds at every width. It is the most solid finding in the project so far.</li>
+        <li><b>Width helps looped models, not deep ones.</b> Deep already has 16 separate layers, so making them wider adds little (about 0.00 to +0.02).
+          Looped has only 2 layers, so width is the one place to put extra capacity (+0.08 to +0.20). At width 512 the two end about even.</li>
+        <li><b>Numbers are still weak everywhere.</b> The best multi-digit score is 0.57, so about 4 in 10 are wrong even at double width.
+          Width isn't the fix. We need a different method (ideas in I-M9: reversed answer order, scratchpad, loop count that varies).</li>
+        <li><b>Fair fight at equal size:</b> looped at width 512 (18M weights) against deep at width 256 (19M weights), both with 16 layers of compute:
+          0.53 / 0.57 / 0.43 against 0.55 / 0.62 / 0.43. Even on steps, deep a little ahead on numbers.</li>
+      </ul>
+      <p><b>How sure are we?</b> Not very, on the small gaps. One run per cell, and every run was still improving at 120k. The big gaps are
+        safe to trust (loops over shallow at depth 8, +0.14 to +0.20). The small ones (+0.08 vs +0.10, deep's lead of 0.04) are within noise.
+        The next step is a second seed for looped and deep at widths 256 and 512 (4 runs, about 8 GPU hours), which needs your go-ahead.</p>
+    </div>
+    <p class="note">Curves below: widths 256 (thin line), 384 and 512 (thick line). 120k-step schedule, one seed each. The older panels are kept in the order they were added
+      while the runs trained (40k pause, 80k, 100k, 120k). All 9 runs finished 120k on 25 Nov at about 00:20.</p>
     <div class="panel">
       <h3>Training loss at the 40k pause</h3>
       <div class="scroll"><table>
@@ -164,7 +196,7 @@ button:focus-visible, select:focus-visible { outline: 2px solid var(--ink); outl
       <p class="note">Width helps looped (+0.08 / +0.20 / +0.10 from 256 to 512) much more than deep (+0.02 / 0.00 / −0.01),
         so deep's lead shrinks as width grows. Same weights and compute: looped at 512 (18M weights, 16 layers of compute)
         against deep at 256 (19M, 16 layers) is 0.53 / 0.57 / 0.43 vs 0.55 / 0.62 / 0.43, about even on steps, deep a little
-        ahead on numbers. One seed. The shallow runs finish later tonight, then the pre-registered rules are scored.</p>
+        ahead on numbers. One seed. The shallow runs have since finished and the rules are scored (box above).</p>
     </div>
     <div class="panel">
       <h3>Width 512 finished (120k)</h3>
@@ -180,7 +212,7 @@ button:focus-visible, select:focus-visible { outline: 2px solid var(--ink); outl
       <p class="note">The lead swapped back and forth (looped +0.04 at 102k, deep +0.01 at 120k), so at width 512 the two are
         about even overall. Looped stays slightly ahead on many-step problems, deep ahead on bigger numbers, the same split
         as the main 120k runs at width 256. Training loss ended level: 0.343 looped, 0.341 deep. One seed.
-        The pre-registered rules are scored when all 9 runs reach 120k.</p>
+        The rules are scored in the box above.</p>
     </div>
     <div class="panel">
       <h3>Sneak peek at 100k: width 512</h3>

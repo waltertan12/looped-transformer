@@ -6,9 +6,7 @@ steps unless noted. To re-rank what's next, reorder its rows.
 
 ## Running now
 
-| # | Hypothesis | What's running | Details |
-|---|---|---|---|
-| H16 | Wider models fix number size, and loops still add steps | Widths 256 / 384 / 512 × shallow, looped, deep, no tags, seed 0. Started 24 Nov. Pauses at 40k (about 5 h) for a look, then 120k (about 10 h more) | [card](decisions.md), [log](research-log.md#log-h16) |
+Nothing. Next candidates below.
 
 ## Next, in priority order
 
@@ -31,6 +29,7 @@ steps unless noted. To re-rank what's next, reorder its rows.
 
 | # | Hypothesis | Result | Details |
 |---|---|---|---|
+| H16 | Wider models fix number size, and loops still add steps | **Partly; not supported by its rule** (one seed). Width helps looped (+0.08 multi-digit, +0.20 big answers from 256 to 512) but not deep, so deep's lead shrinks (+0.10 → +0.04). Loops still add steps at every width (+0.14 to +0.20 at depth 8). Rule 1 needed +0.10 and got +0.08 | [results](results/wide.md), [log](research-log.md#log-h16-final) |
 | H1 | Loops buy steps: looped beats shallow (same weights), more on deeper problems | **Yes.** +0.11 at depth 4, +0.25 at depth 8 | [log](research-log.md#log-long-looped) |
 | H2 | Looped matches deep on steps with a quarter of the weights | **Yes.** Within 0.03 at every depth | [log](research-log.md#log-long-normal) |
 | H3 | Extra weights, not loops, buy number size | **Yes.** Deep beats looped by +0.05 to +0.15 on big numbers | [log](research-log.md#log-long-normal) |

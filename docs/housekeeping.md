@@ -15,9 +15,6 @@ Add an item when you notice debt. Remove it when it is fixed, and say so in the 
 - **`docs/visual/` belongs to looped-math** but sits at the top of `docs/`. `scripts/curves_export.py`,
   `scripts/breakdown_export.py` and `scripts/attn_export.py` write into it. Fix: move it to
   `docs/looped-math/visual/` and update the 3 scripts and the links. Do this when no chain runs.
-- **`scripts/arith_wide_chain.sh` wait loop can match itself.** `pgrep -f "pause_at 40000"` matches
-  any shell whose command line contains that text. It hung the chain on 2026-11-24. Fix it after
-  the chain exits. Use the same care in future chain scripts.
 - **Code is not split by project.** `src/looptf/` holds both the stopped Qwen retrofit code
   (`model.py`, `train.py`, `evaluate.py`) and the active `toy/` package. `scripts/` and `tests/` mix
   both too. Decide later whether to split. Do not move code while trainings run.

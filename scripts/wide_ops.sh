@@ -5,6 +5,9 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 AT=${1:?40k, 80k or 120k}
+# GPU share. 0.25 is right beside training, but the largest looped model (w512) runs out of memory
+# at 0.25 (seen 40k/80k/120k, 2026-11-24). With the GPU free, use: MEMFRAC=0.8 scripts/wide_ops.sh 120k
+MEMFRAC=${MEMFRAC:-0.25}
 for ck in checkpoints/toy/wide/*-s0$([ "$AT" = 120k ] && echo "" || echo "@$AT").pt; do
   [ -e "$ck" ] || continue
   run=$(basename "$ck" .pt); run=${run%@*}
@@ -12,6 +15,6 @@ for ck in checkpoints/toy/wide/*-s0$([ "$AT" = 120k ] && echo "" || echo "@$AT")
     out=results/toy/wide-ops/$run@$AT-$kind/per_example.npz
     [ -e "$out" ] && continue
     nice -n 10 .venv/bin/python scripts/eval_ckpt.py --ckpt "$ck" --data "data/nested_$kind" --out "$out" \
-      --mem_fraction 0.25 > /dev/null 2>&1 && echo "done $run@$AT-$kind" || echo "FAILED $run@$AT-$kind"
+      --mem_fraction "$MEMFRAC" > /dev/null 2>&1 && echo "done $run@$AT-$kind" || echo "FAILED $run@$AT-$kind"
   done
 done

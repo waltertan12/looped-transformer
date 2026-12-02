@@ -46,6 +46,10 @@ Confounds: one seed (confirm with seed 1 if supported). Learning rate not retune
 **Needs Walter?** Yes. **Status.** Decided by Walter, 2026-11-24: widths 1.5× and 2× with a 40k
 look, then continue to 120k. Later the same day: run straight through, with a second pause at 80k.
 
+**Outcome (2026-11-25 00:25).** All 9 runs finished 120k. Rule 1 fails narrowly (+0.08, needs +0.10),
+rules 2 and 3 pass, so H16 is not supported as written. Width helps looped, not deep. One seed.
+Details: `results/wide.md`.
+
 ## D-014 · H18: which tag fix for longer numbers, on which runs? (decided: (a) and (b), separately)
 
 **Question.** With place-value tags, 4-digit inputs come out as nonsense (within 5% for 0.01–0.10

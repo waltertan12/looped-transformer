@@ -10,30 +10,19 @@ evidence-backed opinion about loops. One RTX 5090 (32 GB, 450 W cap) at home.
 Tiny transformers trained from scratch on synthetic PEMDAS arithmetic (`src/looptf/toy/`).
 The first approach (Qwen retrofit) is stopped: `history/qwen-retrofit/`.
 
-## Running now: H16 / D-015 (wider blocks), 9 runs, seed 0
-- `scripts/arith_wide_chain.sh` runs all 9 runs, 2 at a time. Log: `results/toy/wide-chain.queue.log`.
-  Order: all 9 to an 80k pause (`arith_wide.sh resume80`), then add/sub scoring
-  (`scripts/wide_ops.sh 80k`), then all 9 to 120k (`arith_wide.sh resume`), then `wide_ops.sh 120k`.
-  Walter approved both stages.
-- State at 19:40: looped and deep at all 3 widths are paused at 80k. The 3 shallow runs train to
-  80k now. ETA for 120k on all 9: about 03:00 on 25 Nov (rough).
-- State is saved every 10k steps. If a run crashes, run the same mode again.
-- Curves page auto-rebuild: Walter asked for a rebuild at 60k, 80k, 100k and 120k. A Claude session
-  does this with a watcher in its scratchpad (not durable). If no session does it, rebuild by hand:
-  run `scripts/curves_export.py` and `scripts/breakdown_export.py` (CPU only), then republish
-  `docs/visual/training-curves.html` with `curves/*.json` as files.
-- Do not edit `scripts/arith_wide_chain.sh` while it runs. Bash reads the file as it runs.
-- Do not move `results/toy/`, `checkpoints/toy/`, `src/looptf/toy/` or `scripts/` while it runs.
+## Running now: nothing (H16 / D-015 finished 2026-11-25)
+- H16 (wider blocks), 9 runs, seed 0, all at 120k. Scored: rule 1 FAIL (+0.08, needs +0.10), rules 2 and 3 PASS.
+  Verdict: not supported as written; width helps looped, not deep. Details: `results/wide.md`,
+  `research-log.md#log-h16-final`, `decisions.md` D-015 outcome.
+- All 54 add/sub scoring files exist (`results/toy/wide-ops/`). `c2k8-w512-s0` failed at the 25% GPU share
+  (out of memory). Fixed 2026-12-02 by rerunning with `MEMFRAC=0.8`. `scripts/wide_ops.sh` now takes `MEMFRAC`.
+- `scripts/arith_wide_chain.sh` wait loop is fixed (matches only python processes).
+- Curves page republished with the final verdict and a plain-language "how to read" box (version 25).
+- The machine rebooted on 2026-12-02. No watcher, no queue. `scripts/lock.py show` is empty.
 
-## When the chain finishes
-1. Fix the wait loop (also listed in `docs/housekeeping.md`) in `scripts/arith_wide_chain.sh`: `pgrep -f "pause_at 40000"` matches any shell
-   whose command line contains that text. On 24 Nov it hung the chain from 13:45 to 15:29.
-2. Rerun `scripts/wide_ops.sh 40k` and `scripts/wide_ops.sh 80k` with the GPU free, with output visible.
-   `c2k8-w512-s0` FAILED on the subtract-only set at both 40k and 80k (add-only passed both times).
-   It is the same run and set each time, so the cause is likely systematic. Possible cause (not checked):
-   out of memory at `--mem_fraction 0.25` for the largest looped model. The script sends output to /dev/null.
-3. Score 120k against the D-015 rules: `scripts/wide_report.py 120k`. Show Walter. Write the log
-   entry, `results/`, and the verdict in `hypotheses.md`.
+## Next, waiting for Walter
+1. Seed 1 for looped and deep at widths 256 and 512 (4 runs, about 8 GPU hours). Needs a decision card.
+2. Pure-addition side study for number size (reversed order plus place tags, I-M9). Needs a hypothesis and a card.
 
 ## Where things are
 

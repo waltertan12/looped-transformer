@@ -680,3 +680,40 @@ What it means so far: width helps looped (+0.09 multi-digit) far more than deep 
 looped matches deep on numbers and beats it at depth 8 (0.33 vs 0.30). Not shown yet: whether it
 holds at 120k, and with a second seed. The chain continues to 120k.
 
+<a id="log-h16-final"></a>
+## 2026-11-25 00:25 — H16 final (120k, one seed): width helps loops, not depth; rule 1 misses by 0.02
+
+All 9 runs finished. Exact accuracy, multi-digit / big answers / depth 8:
+
+| model | width 256 | width 384 | width 512 |
+|---|---|---|---|
+| shallow | 0.34 / 0.26 / 0.19 | 0.40 / 0.30 / 0.20 | 0.42 / 0.34 / 0.24 |
+| looped | 0.45 / 0.37 / 0.33 | 0.46 / 0.42 / 0.36 | 0.53 / 0.57 / 0.43 |
+| deep | 0.55 / 0.62 / 0.43 | 0.53 / 0.56 / 0.42 | 0.57 / 0.62 / 0.42 |
+
+Rules: (1) width helps looped's numbers by +0.08, needed +0.10: fail. (2) loops beat shallow at
+depth 8 by +0.14 / +0.15 / +0.20: pass. (3) deep's lead on numbers shrinks +0.10 → +0.04: pass.
+So H16 is not supported as written. I keep the rule as registered, even though big answers moved
+more (+0.20), because that measure wasn't the one we chose in advance.
+
+What I take from it: width is something loops can use and deep mostly can't. Deep already has 16
+distinct blocks at width 256, so making each wider adds little. Looped has only 2 distinct blocks,
+so width is where its extra weights can go. At equal weights and compute (looped 512 vs deep 256)
+the two are even on steps and deep is a little ahead on numbers. Numbers stay weak everywhere
+(best multi-digit 0.57), so width is not the fix for number size: that needs a method (I-M9).
+
+Not shown: one seed (spread up to 0.07–0.10 on number slices, so rule 1's miss is inside it), not
+converged, learning rate not retuned per width. Next: seed 1 for looped and deep at 256 and 512
+(needs a card), then the number-size techniques.
+
+The 40k look said "stop" under the card's stop check; Walter chose to continue. The runs to 120k
+changed the picture a lot (looped at 512 went from 0.27 to 0.53 multi-digit), which supports
+continuing past early looks on unconverged runs.
+
+### 2026-12-02 addendum: scoring cleanup for H16
+
+`c2k8-w512-s0` had failed the subtract-only scoring at 40k, 80k and 120k. Cause: out of memory at the
+25% GPU share (`--mem_fraction 0.25`, 7.84 GiB). With the GPU free and `--mem_fraction 0.8` all three
+pass. All 54 add/sub scoring files now exist. The breakdown charts on the curves page now include them.
+The rule scores did not change (they do not use these sets). Also fixed: the chain's wait loop
+(`pgrep` self-match) and `scripts/wide_ops.sh` (new `MEMFRAC` variable).

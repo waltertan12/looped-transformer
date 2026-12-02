@@ -4,8 +4,8 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 # Wait until every run has its 40k snapshot and no 40k-stage training is still running.
-until [ "$(ls checkpoints/toy/wide/*@40k.pt 2>/dev/null | wc -l)" -eq 9 ] && ! pgrep -f "pause_at 40000" >/dev/null; do
-  pgrep -f "pause_at 40000" >/dev/null || { echo "no 40k run left but not all 9 snapshots; stopping"; exit 1; }
+until [ "$(ls checkpoints/toy/wide/*@40k.pt 2>/dev/null | wc -l)" -eq 9 ] && ! pgrep -f "^[^ ]*python .*--pause_at 40000" >/dev/null; do
+  pgrep -f "^[^ ]*python .*--pause_at 40000" >/dev/null || { echo "no 40k run left but not all 9 snapshots; stopping"; exit 1; }
   sleep 60
 done
 # Score add-only / sub-only sets only while the GPU is free of training (they share memory).
