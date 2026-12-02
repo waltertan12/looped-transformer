@@ -717,3 +717,25 @@ continuing past early looks on unconverged runs.
 pass. All 54 add/sub scoring files now exist. The breakdown charts on the curves page now include them.
 The rule scores did not change (they do not use these sets). Also fixed: the chain's wait loop
 (`pgrep` self-match) and `scripts/wide_ops.sh` (new `MEMFRAC` variable).
+
+<a id="log-places-probe"></a>
+## 2026-12-02 — Place-value probe (I-M10 d, no training): the models already know places
+
+`scripts/probe_places.py` on the H16 width-256/512 checkpoints (120k, seed 0). 9,000 held-out
+problems at depths 1–3 with multi-digit inputs. Linear probes, split by problem; output
+`results/toy/probe/places.json`. Readout at the last stage (chance in brackets):
+
+| | shallow 512 | looped 512 | deep 512 |
+|---|---|---|---|
+| number length at the token after it (0.44) | 0.99 | 0.95 | 0.98 |
+| ones / tens / hundreds digit there (0.11) | 0.97 / 0.82 / 0.92 | 0.97 / 0.57 / 0.85 | 0.92 / 0.76 / 0.89 |
+| place of the next answer digit (0.25) | 0.97 | 0.96 | 0.99 |
+| same, on problems answered right / wrong | 0.97 / 0.97 | 0.98 / 0.95 | 0.99 / 0.99 |
+
+What it means: the models know each number's length and its digits by place, and they know which
+place they are writing, also on problems they get wrong. So wrong answers are not lost places; the
+digit values (carries, combining) go wrong. Place-teaching side tasks (I-M10 a–c) target something
+the model already has; computation fixes (H26 carry data, internalized steps, more loops) look
+better. Looped's tens digit fades over passes at the number's end token (0.93 → 0.57), probably
+overwritten as it computes. Not shown: whether the model uses this information, or whether it lines
+up digits across the two numbers. Next probe: the carry into each answer digit.
