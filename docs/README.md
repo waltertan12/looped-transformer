@@ -18,6 +18,7 @@ docs/
   glossary.md          shared terms, plain language (for Walter)
   glossary-agent.md    shared terms, terse (for agents)
   visual/              HTML pages published as claude.ai artifacts (looped-math; see below)
+  ui-guidelines.md     rules for every HTML page (read before writing one)
   looped-math/         ACTIVE project: do looped transformers add reasoning depth? (tiny arithmetic models)
   protein/             IDEA stage: the same loop question on proteins
   virtual-cell/        IDEA stage: toy gene networks shaped like the arithmetic task

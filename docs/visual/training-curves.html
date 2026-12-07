@@ -4,7 +4,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap">
 <style>
 /* Layout: one reading column. The answer ("not converged") first, then one chart pair per run
-   group (loss left, held-out accuracy right), then the live H16 runs. Series colors follow the
+   group (loss left, held-out accuracy right), then the width runs. Series colors follow the
    model, as on the results page. */
 :root {
   --plane: #f9f9f7; --surface: #fcfcfb; --ink: #0b0b0b; --ink-2: #52514e; --muted: #898781;
@@ -26,11 +26,11 @@
 body { background: var(--plane); color: var(--ink); font: 15px/1.55 var(--f-body);
   padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
 main { max-width: 960px; margin: 0 auto; padding-block: 32px 72px; display: grid; gap: 36px; }
-h1, h2, h3 { font-family: var(--f-display); text-wrap: balance; margin: 0; line-height: 1.2; font-weight: 600; }
+h1, h2, h3 { font-family: var(--f-display); margin: 0; line-height: 1.2; font-weight: 600; }
 h1 { font-size: 2rem; }
 h2 { font-size: 1.25rem; }
 h3 { font-size: 0.95rem; color: var(--ink-2); }
-p { margin: 0; max-width: 68ch; }
+p { margin: 0; }
 .eyebrow { font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
 .lede { color: var(--ink-2); font-size: 1.05rem; }
 .note { font-size: 0.85rem; color: var(--muted); }
@@ -38,7 +38,7 @@ section { display: grid; gap: 12px; min-width: 0; }
 .panel { background: var(--surface); border: 1px solid var(--ring); border-radius: 10px; padding: 16px; display: grid; gap: 10px; min-width: 0; }
 .pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); gap: 16px; }
 ul { margin: 0; padding-left: 1.1rem; display: grid; gap: 6px; }
-li { max-width: 68ch; }
+li { }
 code { font-family: var(--f-mono); font-size: 0.88em; }
 .legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 0.85rem; color: var(--ink-2); }
 .legend span { display: inline-flex; align-items: center; gap: 6px; }
@@ -74,17 +74,28 @@ button:focus-visible, select:focus-visible { outline: 2px solid var(--ink); outl
 .matrix input { width: 18px; height: 18px; accent-color: var(--ink); cursor: pointer; }
 .matrix input:disabled { cursor: not-allowed; opacity: 0.3; }
 .callout { border-left: 3px solid var(--s-looped); padding-left: 14px; display: grid; gap: 6px; }
+
+/* v2: restraint pass. Sections are separated by a hairline and space, not boxes. Boxes stay only
+   where they mark a different kind of thing (controls, code examples, tooltips). */
+.panel { background: none; border: 0; border-radius: 0; padding: 0; }
+.panel.tools { background: var(--surface); border: 1px solid var(--ring); border-radius: 8px; padding: 12px 14px; }
+main > section + section { border-top: 1px solid var(--grid); padding-top: 28px; }
+.meta { color: var(--muted); font-size: 0.9rem; margin: 0; }
+.ctl > span, .wwr > div > b { text-transform: none; letter-spacing: 0; font-size: 0.85rem; color: var(--ink-2); }
+.pill { text-transform: none; letter-spacing: 0; border: 0; padding: 0; border-radius: 0; font-size: 0.9rem; text-align: left; justify-self: start; }
+.answer { background: none; border-radius: 0; padding: 4px 0 4px 16px; }
+.callout { background: none; }
+.tag { font-size: 0.85rem; font-weight: 400; color: var(--muted); }
 </style>
 
 <main>
   <header style="display:grid;gap:10px">
-    <div class="eyebrow">Looped transformer · training curves</div>
     <h1>No model here has finished learning</h1>
     <p class="lede">Every run was still improving when it stopped, including the longest (120k steps).
       So our results compare models at the same training budget, not at their best.</p>
   </header>
 
-  <section class="panel callout">
+  <section class="callout">
     <h2>What the curves say</h2>
     <ul>
       <li><b>Accuracy climbs almost in a straight line to the end.</b> From step 80k to 120k, held-out accuracy
@@ -107,13 +118,13 @@ button:focus-visible, select:focus-visible { outline: 2px solid var(--ink); outl
   <section>
     <h2>Short schedule vs long schedule</h2>
     <p class="note">Same models, same recipe (width 256, no tags). Only the schedule differs: solid lines were planned
-      for 40k steps, so their learning rate winds down by 40k. Dashed lines are planned for 120k (the H16 width-256 runs),
+      for 40k steps, so their learning rate winds down by 40k. Dashed lines are planned for 120k (the width-256 runs in the next section),
       so at step 40k they are still learning fast and look worse. Compare them at the end, not at the same step.</p>
     <div class="panel"><div class="legend" id="leg-short"></div><div class="pair" id="g-short"></div></div>
   </section>
 
   <section>
-    <h2>H16 final: wider blocks</h2>
+    <h2>Wider layers</h2>
     <div class="panel callout">
       <h3>How to read the results (all 9 runs finished, 120k steps)</h3>
       <p><b>The question.</b> Our models fail on bigger numbers. Is that because their layers are too small? So we made each layer
@@ -139,13 +150,13 @@ button:focus-visible, select:focus-visible { outline: 2px solid var(--ink); outl
         <li><b>Width helps looped models, not deep ones.</b> Deep already has 16 separate layers, so making them wider adds little (about 0.00 to +0.02).
           Looped has only 2 layers, so width is the one place to put extra capacity (+0.08 to +0.20). At width 512 the two end about even.</li>
         <li><b>Numbers are still weak everywhere.</b> The best multi-digit score is 0.57, so about 4 in 10 are wrong even at double width.
-          Width isn't the fix. We need a different method (ideas in I-M9: reversed answer order, scratchpad, loop count that varies).</li>
+          Width isn't the fix. We need a different method: reversed answer order, a scratchpad, or a loop count that varies.</li>
         <li><b>Fair fight at equal size:</b> looped at width 512 (18M weights) against deep at width 256 (19M weights), both with 16 layers of compute:
           0.53 / 0.57 / 0.43 against 0.55 / 0.62 / 0.43. Even on steps, deep a little ahead on numbers.</li>
       </ul>
       <p><b>How sure are we?</b> Not very, on the small gaps. One run per cell, and every run was still improving at 120k. The big gaps are
         safe to trust (loops over shallow at depth 8, +0.14 to +0.20). The small ones (+0.08 vs +0.10, deep's lead of 0.04) are within noise.
-        The next step is a second seed for looped and deep at widths 256 and 512 (4 runs, about 8 GPU hours), which needs your go-ahead.</p>
+        The next step is a second seed for looped and deep at widths 256 and 512 (4 runs, about 8 GPU hours). Not started.</p>
     </div>
     <p class="note">Curves below: widths 256 (thin line), 384 and 512 (thick line). 120k-step schedule, one seed each. The older panels are kept in the order they were added
       while the runs trained (40k pause, 80k, 100k, 120k). All 9 runs finished 120k on 25 Nov at about 00:20.</p>

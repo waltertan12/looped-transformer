@@ -25,17 +25,17 @@
 body { background: var(--plane); color: var(--ink); font: 15px/1.55 var(--f-body);
   padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
 main { max-width: 960px; margin: 0 auto; padding-block: 32px 72px; display: grid; gap: 28px; }
-h1, h2 { font-family: var(--f-display); text-wrap: balance; margin: 0; line-height: 1.2; font-weight: 600; }
+h1, h2 { font-family: var(--f-display); margin: 0; line-height: 1.2; font-weight: 600; }
 h1 { font-size: 2rem; }
 h2 { font-size: 1.15rem; }
-p { margin: 0; max-width: 68ch; }
+p { margin: 0; }
 .eyebrow { font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
 .lede { color: var(--ink-2); font-size: 1.02rem; }
 .note { font-size: 0.85rem; color: var(--muted); }
 section { display: grid; gap: 12px; min-width: 0; }
 .panel { background: var(--surface); border: 1px solid var(--ring); border-radius: 10px; padding: 16px; display: grid; gap: 12px; min-width: 0; }
 ul { margin: 0; padding-left: 1.1rem; display: grid; gap: 4px; }
-li { max-width: 68ch; color: var(--ink-2); }
+li { color: var(--ink-2); }
 code { font-family: var(--f-mono); font-size: 0.9em; }
 a { color: var(--acc); }
 
@@ -72,17 +72,28 @@ canvas { display: block; cursor: pointer; }
 .scale { display: flex; align-items: center; gap: 8px; font-size: 0.8rem; color: var(--muted); }
 .ramp { width: 120px; height: 10px; border-radius: 3px; background: linear-gradient(to right, var(--surface), var(--acc)); border: 1px solid var(--ring); }
 .status { font-size: 0.85rem; color: var(--muted); }
+
+/* v2: restraint pass. Sections are separated by a hairline and space, not boxes. Boxes stay only
+   where they mark a different kind of thing (controls, code examples, tooltips). */
+.panel { background: none; border: 0; border-radius: 0; padding: 0; }
+.panel.tools { background: var(--surface); border: 1px solid var(--ring); border-radius: 8px; padding: 12px 14px; }
+main > section + section { border-top: 1px solid var(--grid); padding-top: 28px; }
+.meta { color: var(--muted); font-size: 0.9rem; margin: 0; }
+.ctl > span, .wwr > div > b { text-transform: none; letter-spacing: 0; font-size: 0.85rem; color: var(--ink-2); }
+.pill { text-transform: none; letter-spacing: 0; border: 0; padding: 0; border-radius: 0; font-size: 0.9rem; text-align: left; justify-self: start; }
+.answer { background: none; border-radius: 0; padding: 4px 0 4px 16px; }
+.callout { background: none; }
+.tag { font-size: 0.85rem; font-weight: 400; color: var(--muted); }
 </style>
 
 <main>
   <header style="display:grid;gap:10px">
-    <div class="eyebrow">Looped transformer · attention viewer</div>
     <h1>Where the model looks</h1>
     <p class="lede">Pick a model and a problem, then click a character. The page shows which earlier
-      characters it pays attention to, layer by layer and pass by pass. No hypothesis built in. Just look.</p>
+      characters it pays attention to, layer by layer and pass by pass.</p>
   </header>
 
-  <section class="panel">
+  <section class="panel tools">
     <div class="controls">
       <label class="ctl"><span>Model</span>
         <div class="seg" id="models" role="group" aria-label="Model">
@@ -137,13 +148,13 @@ canvas { display: block; cursor: pointer; }
     <div class="panel"><div class="heads" id="full"></div></div>
   </section>
 
-  <section class="panel">
+  <section>
     <h2>How to read it</h2>
     <ul>
       <li>A token's row is what it gathers while working out the <em>next</em> character. So <code>=</code> is the step that writes the first answer digit.</li>
       <li>Attention says where information is pulled from, not what is done with it. A strong look is a clue, not proof.</li>
       <li>Things to look for: does <code>=</code> look at the innermost brackets on early passes and outer ones later? Do heads split jobs (one on the previous token, one on operators)? Does deep do the same over its layers?</li>
-      <li>Every answer here is correct. The models are the 120k-step runs, seed 0. Data comes from <code>scripts/attn_export.py</code>.</li>
+      <li>Every answer here is correct. The models are the 120k-step runs, seed 0.</li>
     </ul>
   </section>
 </main>

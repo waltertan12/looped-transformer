@@ -30,5 +30,6 @@ project's memory: read `docs/README.md` for how they work.
   style: one imperative instruction per sentence, exact paths and commands.
 - Superpowers specs and plans go in `docs/<project>/plans/specs/` and `docs/<project>/plans/impl/`,
   not in `docs/superpowers/`.
+- Before writing or restyling any HTML page, read `docs/ui-guidelines.md` and follow it.
 - Keep `docs/glossary.md` (plain) and `docs/glossary-agent.md` (terse) in sync when a new term
   comes up.

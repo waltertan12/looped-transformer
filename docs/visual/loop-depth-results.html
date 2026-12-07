@@ -31,11 +31,11 @@
 body { background: var(--plane); color: var(--ink); font: 15px/1.55 var(--f-body);
   padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
 main { max-width: 880px; margin: 0 auto; padding-block: 32px 72px; display: grid; gap: 44px; }
-h1, h2, h3 { font-family: var(--f-display); text-wrap: balance; margin: 0; line-height: 1.2; }
+h1, h2, h3 { font-family: var(--f-display); margin: 0; line-height: 1.2; }
 h1 { font-size: 2rem; font-weight: 600; }
 h2 { font-size: 1.35rem; font-weight: 600; }
 h3 { font-size: 1.02rem; font-weight: 600; }
-p { margin: 0; max-width: 68ch; }
+p { margin: 0; }
 .eyebrow { font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
 .lede { font-size: 1.08rem; color: var(--ink-2); }
 section { display: grid; gap: 14px; min-width: 0; }
@@ -49,7 +49,7 @@ svg text { fill: var(--ink-2); font: 11px var(--f-body); font-variant-numeric: t
 .legend span { display: inline-flex; align-items: center; gap: 6px; }
 .sw { width: 14px; height: 4px; border-radius: 2px; display: inline-block; }
 ul { margin: 0; padding-left: 1.1rem; display: grid; gap: 6px; }
-li { max-width: 68ch; }
+li { }
 table { border-collapse: collapse; font-size: 0.85rem; font-variant-numeric: tabular-nums; width: 100%; }
 th, td { padding: 6px 8px; text-align: right; border-bottom: 1px solid var(--grid); vertical-align: top; }
 th:first-child, td:first-child { text-align: left; }
@@ -96,12 +96,24 @@ details summary { cursor: pointer; color: var(--ink-2); font-size: 0.9rem; }
 details[open] summary { margin-bottom: 8px; }
 :focus-visible { outline: 2px solid var(--s-shallow); outline-offset: 2px; }
 @media (max-width: 520px) { h1 { font-size: 1.6rem; } .row, .stage, .wwr > div { grid-template-columns: 1fr; gap: 4px; } }
+
+/* v2: restraint pass. Sections are separated by a hairline and space, not boxes. Boxes stay only
+   where they mark a different kind of thing (controls, code examples, tooltips). */
+.panel { background: none; border: 0; border-radius: 0; padding: 0; }
+.panel.tools { background: var(--surface); border: 1px solid var(--ring); border-radius: 8px; padding: 12px 14px; }
+main > section + section { border-top: 1px solid var(--grid); padding-top: 28px; }
+.meta { color: var(--muted); font-size: 0.9rem; margin: 0; }
+.ctl > span, .wwr > div > b { text-transform: none; letter-spacing: 0; font-size: 0.85rem; color: var(--ink-2); }
+.pill { text-transform: none; letter-spacing: 0; border: 0; padding: 0; border-radius: 0; font-size: 0.9rem; text-align: left; justify-self: start; }
+.answer { background: none; border-radius: 0; padding: 4px 0 4px 16px; }
+.callout { background: none; }
+.tag { font-size: 0.85rem; font-weight: 400; color: var(--muted); }
 </style>
 
 <main>
 <header style="display:grid; gap:12px">
-  <div class="eyebrow">Looped transformers · arithmetic · 23 Nov 2026</div>
   <h1>Do loops add reasoning depth?</h1>
+  <p class="meta">Looped transformers on nested arithmetic. 23 Nov 2026.</p>
   <div class="answer">
     <p>Loops buy steps. Weights buy number size. Longer numbers are broken.</p>
   </div>
@@ -109,7 +121,6 @@ details[open] summary { margin-bottom: 8px; }
 </header>
 
 <section aria-labelledby="setup">
-  <div class="eyebrow">Setup</div>
   <h2 id="setup">What this project tests</h2>
   <div class="panel primer">
     <div class="term"><h3>The question</h3>
@@ -196,7 +207,6 @@ step 3   -10 + 7 = -3                 needs step 2
 </section>
 
 <section aria-labelledby="f1">
-  <div class="eyebrow">Finding 1 · steps</div>
   <h2 id="f1">Loops keep up with depth as problems get longer</h2>
   <div class="wwr">
     <div><b>What</b><div><p>Accuracy by depth, on problems with 1-digit answers so number size isn't a factor.</p></div></div>
@@ -213,7 +223,6 @@ step 3   -10 + 7 = -3                 needs step 2
 </section>
 
 <section aria-labelledby="f2">
-  <div class="eyebrow">Finding 2 · number size</div>
   <h2 id="f2">Bigger answers need more weights, not more loops</h2>
   <div class="wwr">
     <div><b>What</b><div><p>Accuracy at depths 3–6, split by how many digits the answer has.</p></div></div>
@@ -236,7 +245,6 @@ step 3   -10 + 7 = -3                 needs step 2
 </section>
 
 <section aria-labelledby="f3">
-  <div class="eyebrow">Finding 3 · pure addition and subtraction</div>
   <h2 id="f3">Deep's edge on numbers isn't about times tables</h2>
   <div class="wwr">
     <div><b>What</b><div><p>New test sets with only <code>+</code> or only <code>-</code>, scored on the trained models. Shown: unseen problems, depths 1–3, 2–3-digit inputs.</p></div></div>
@@ -253,7 +261,6 @@ step 3   -10 + 7 = -3                 needs step 2
 </section>
 
 <section aria-labelledby="f4">
-  <div class="eyebrow">Finding 4 · longer numbers</div>
   <h2 id="f4">Place-value tags break on numbers longer than training</h2>
   <div class="wwr">
     <div><b>What</b><div><p>Training never had 4-digit inputs. Every model got 0% exactly right on them, even a single <code>a+b</code>. We asked 300 random 4-digit sums like <code>6268+9071</code> to see how close the models came.</p></div></div>
@@ -273,7 +280,6 @@ step 3   -10 + 7 = -3                 needs step 2
 </section>
 
 <section aria-labelledby="f5">
-  <div class="eyebrow">Finding 5 · answer order</div>
   <h2 id="f5">Reversed answers pay off only in the bigger model</h2>
   <div class="wwr">
     <div><b>What</b><div><p>The three models trained again with reversed answers.</p></div></div>
@@ -289,7 +295,6 @@ step 3   -10 + 7 = -3                 needs step 2
 </section>
 
 <section aria-labelledby="f6">
-  <div class="eyebrow">Finding 6 · operator type</div>
   <h2 id="f6">Multiplication isn't harder once size is fixed</h2>
   <div class="wwr">
     <div><b>What</b><div><p>Problems with many <code>*</code> against problems with few, at the same depth, answer size and input size.</p></div></div>
@@ -328,11 +333,11 @@ step 3   -10 + 7 = -3                 needs step 2
   <h2 id="road">What's next</h2>
   <p class="read">The goal is a recipe that mostly works for arithmetic, then wider models toward middle-school math.</p>
   <div>
-    <div class="stage"><div class="when">Next</div><div><h3>Watch the loops work <span class="tag">H19 · free</span></h3><ul>
+    <div class="stage"><div class="when">Next</div><div><h3>Watch the loops work <span class="tag">no training needed</span></h3><ul>
       <li>Plot what each attention head looks at on each pass, using the trained models.</li>
       <li>Hypothesis: each pass works through one level of brackets, innermost first. That would show how loops buy steps.</li>
     </ul></div></div>
-    <div class="stage"><div class="when">Next</div><div><h3>Fix longer numbers <span class="tag">H18 · 3–5 runs</span></h3><ul>
+    <div class="stage"><div class="when">Next</div><div><h3>Fix longer numbers <span class="tag">3–5 runs</span></h3><ul>
       <li>Shift the tags by a random amount during training, or give question and answer separate tags. Compare with no tags.</li>
       <li>Success: 4-digit sums above 0.5 exact, with no loss on trained sizes.</li>
     </ul></div></div>
@@ -344,7 +349,7 @@ step 3   -10 + 7 = -3                 needs step 2
       <li>All model sizes with the fixed recipe, two runs each.</li>
       <li>Side tests: let question tokens see each other, and change which layers loop.</li>
     </ul></div></div>
-    <div class="stage"><div class="when">Later</div><div><h3>Wider models, harder math <span class="tag">H16, H12, H17</span></h3><ul>
+    <div class="stage"><div class="when">Later</div><div><h3>Wider models, harder math</h3><ul>
       <li>Width 512–1024. Does width fix number size, with loops still adding steps?</li>
       <li>Chained definitions like <code>a=3*4; b=a+2</code>, then algebra like <code>3*x+5=20</code>.</li>
     </ul></div></div>
@@ -374,7 +379,7 @@ function hideTip() { tip.hidden = true; }
 
 const mc = document.getElementById("mcards");
 for (const m of MODELS) {
-  const c = document.createElement("div"); c.className = "panel mcard"; c.style.color = `var(${m.tok})`;
+  const c = document.createElement("div"); c.className = "mcard"; c.style.color = `var(${m.tok})`;
   let blocks = `<span class="blk">in</span>`;
   for (let i = 0; i < m.core; i++) blocks += `<span class="blk core"></span>`;
   blocks += m.loops > 1 ? `<span class="loopbadge">×${m.loops}</span>` : "";

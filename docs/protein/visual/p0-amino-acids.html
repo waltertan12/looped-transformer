@@ -26,9 +26,9 @@
 body { background: var(--plane); color: var(--ink); font: 15px/1.55 var(--f-body);
   padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
 main { max-width: 920px; margin: 0 auto; padding-block: 32px 72px; display: grid; gap: 32px; }
-h1, h2, h3 { font-family: var(--f-display); text-wrap: balance; margin: 0; line-height: 1.2; font-weight: 600; }
+h1, h2, h3 { font-family: var(--f-display); margin: 0; line-height: 1.2; font-weight: 600; }
 h1 { font-size: 2rem; } h2 { font-size: 1.25rem; } h3 { font-size: 0.95rem; color: var(--ink-2); }
-p { margin: 0; max-width: 68ch; }
+p { margin: 0; }
 .eyebrow { font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
 .lede { color: var(--ink-2); font-size: 1.05rem; }
 .note { font-size: 0.85rem; color: var(--muted); }
@@ -72,13 +72,32 @@ code { font-family: var(--f-mono); font-size: 0.88em; }
 .chip b { font-family: var(--f-mono); }
 .two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); gap: 20px; }
 .two > div { display: grid; gap: 8px; align-content: start; min-width: 0; }
-ul { margin: 0; padding-left: 1.1rem; display: grid; gap: 6px; } li { max-width: 68ch; }
+ul { margin: 0; padding-left: 1.1rem; display: grid; gap: 6px; } li { }
+
+/* v2: restraint pass. Sections are separated by a hairline and space, not boxes. Boxes stay only
+   where they mark a different kind of thing (controls, code examples, tooltips). */
+.panel { background: none; border: 0; border-radius: 0; padding: 0; }
+.panel.tools { background: var(--surface); border: 1px solid var(--ring); border-radius: 8px; padding: 12px 14px; }
+main > section + section { border-top: 1px solid var(--grid); padding-top: 28px; }
+.meta { color: var(--muted); font-size: 0.9rem; margin: 0; }
+.ctl > span, .wwr > div > b { text-transform: none; letter-spacing: 0; font-size: 0.85rem; color: var(--ink-2); }
+.pill { text-transform: none; letter-spacing: 0; border: 0; padding: 0; border-radius: 0; font-size: 0.9rem; text-align: left; justify-self: start; }
+.answer { background: none; border-radius: 0; padding: 4px 0 4px 16px; }
+.callout { background: none; }
+.tag { font-size: 0.85rem; font-weight: 400; color: var(--muted); }
+
+.ewhy { grid-template-columns: 1fr; gap: 0; }
+.ewhy div { grid-template-columns: 7.5rem 1fr; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--grid); }
+.ewhy div:last-child { border-bottom: 0; }
+.ewhy p { margin: 0; }
+@media (max-width: 520px) { .ewhy div { grid-template-columns: 1fr; gap: 2px; } }
+.tile .eyebrow { text-transform: none; letter-spacing: 0; font-size: 0.9rem; color: var(--ink-2); font-weight: 500; }
 </style>
 
 <main>
   <header style="display:grid;gap:10px">
-    <div class="eyebrow">Protein P0 · ESM-2 · no training</div>
     <h1>A protein model that only read letters sorted the amino acids by chemistry</h1>
+  <p class="meta">ESM-2 protein language model. No training, only reading its stored letters.</p>
     <p class="lede">ESM-2 never saw a molecule. It read millions of protein sequences as strings of 20 letters.
       Yet the way it stores each letter puts greasy side chains together, acids together and bases together.</p>
   </header>
