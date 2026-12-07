@@ -9,6 +9,42 @@ Card format: **Question** · **Options** (with what each outcome would tell us) 
 
 ---
 
+## D-016 · H26: does carry-heavy training data fix carry slips? (decided: go, by Walter, 6 Dec)
+
+**Question.** The carry probe ([log](research-log.md#log-carry-probe)) found that carry slips are 48–69% of first
+wrong digits on `a+b` / `a-b`. Today only 3.2% of depth-1 training problems have 2+ carries. Does showing many
+more of them raise exact accuracy, and does it help looped more than shallow?
+
+**Design.** 40k-step bal recipe (width 256, no tags, depths 1–8, lr 3e-4, `scripts/arith_carry.sh`).
+A share of the depth-1 training rows is replaced by `a+b` / `a-b` problems with 2+ carries or borrows
+(1–3 digit inputs, as today, both answer signs; `scripts/build_carry.py`). Depth sampling is uniform, so
+a share s of depth 1 is s/8 of all training. All test sets are unchanged.
+- **Pilot:** shallow at 0 / 10 / 25 / 50% (about 3 / 13 / 28 / 52% carry-heavy in depth 1), seed 0.
+- **Main:** shallow, looped and deep at 0% and the chosen share, seeds 0 and 1. Baselines are rerun with
+  today's code, not reused.
+- 16 runs, about 4 GPU hours, overnight.
+
+**Measures** (`scripts/carry_eval.py`, CPU). Primary: exact accuracy on 14,105 unseen `a+b` / `a-b`
+problems with multi-digit inputs (the carry probe set, excluded from every carry dataset). Guard: held-out
+mean over depths 1–8. Also: carry-slip share, multi-digit inputs, big answers, depth 8.
+
+**Rules, written before the runs.**
+1. Pilot pick (automatic): the share with the best primary score among shares whose depths 1–8 mean is
+   within 0.02 of the 0% run. Within 0.01 of the best, take the smaller share. If none qualifies, take 10%.
+2. H26 supported if, averaged over 2 seeds, the chosen share raises the primary score by at least +0.05 for
+   both looped and deep, and lowers depths 1–8 by no more than 0.02.
+3. Loop-specific: carry data "helps looped more" if looped's gain minus shallow's gain is at least +0.03.
+   Otherwise it is a general data fix, not a loop finding.
+
+**Confounds.** Replacing depth-1 rows removes some easy depth-1 problems (×, 1-digit), which the guard
+catches. Seed noise on number problems has been up to 0.10 (H16), so 2 seeds per arm. 40k steps is short
+(H8). This measures relative gains at a fixed budget.
+
+**Needs Walter?** Yes. **Status.** Decided: go, by Walter, 6 Dec ("do h26"). Design details chosen by
+Claude, for review.
+
+---
+
 ## D-015 · H16: do wider blocks fix number size? (decided: widths 1.5× and 2×, no tags, pause at 40k)
 
 **Question.** Deep beats looped on number size even on plain addition, and numbers are weak even
