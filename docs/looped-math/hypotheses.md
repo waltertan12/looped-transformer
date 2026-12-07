@@ -16,8 +16,6 @@ Nothing. Next candidates below.
 | H9 | A looped model can choose its own loop count: few on easy problems, more on hard ones | Train it to answer after every pass, then let it stop early | A few runs | [plan](plan.md#plan-step-5) |
 | H10 | A stop signal learned from the model's internal state beats a simple rule or a separate checker | Compare the three on the H9 model | After H9 | [plan](plan.md#plan-step-6) |
 | H21 | The number of attention heads matters: 1 vs 2 vs 4 (today) vs 8, same weights | Start with 2 vs 4 on shallow, looped and deep | 6 runs (one new head count × 3 models × 2 seeds) | [idea](ideas.md#idea-heads) |
-| H22 | The looped model's state settles over passes, like a system reaching equilibrium | Measure how much the state changes each pass, out to 16+ passes, on existing checkpoints | Minutes, no training | [idea](ideas.md#idea-equilibrium). Origin: the equilibrium idea from thermodynamics, which leads to deep equilibrium models (24 Nov) |
-| H23 | The model "knows" when it will get a problem wrong: its state before answering predicts correctness | Probe on the state at `=` predicts right vs wrong, on existing checkpoints | Minutes, no training | [idea](ideas.md#idea-solvable). Origin: asking whether latent world models (JEPA) can tell if a problem is solvable (24 Nov) |
 | H15 | Letting question tokens see each other helps. Today the `+` in `3+4*5` can't see the `*` | One attention-mask change, three models | 6 runs | [idea](ideas.md#idea-attention) |
 | H11 | Looping only the middle layers beats looping all of them | Five layer layouts at the same compute | 5 runs | [plan](plan.md#plan-step-7) |
 | H12 | Loops help follow chained definitions like `a=3*4; b=a+2` | Same comparison on the chain data (already built) | 6 runs | [plan](plan.md#plan-step-8) |
@@ -30,6 +28,8 @@ Nothing. Next candidates below.
 
 | # | Hypothesis | Result | Details |
 |---|---|---|---|
+| H22 | The looped model's state settles over passes, like a system reaching equilibrium | **No, it drifts.** The state moves about its own size every pass to 16. Accuracy exists only at pass 8 (0.55–0.67), 0.02–0.05 at pass 9. Pass 8 is a trained stop, which explains H5. Side finding: a 2-step cycle after pass 8 in one model | [log](research-log.md#log-h22) |
+| H23 | The model "knows" when it will get a problem wrong | **Yes, mostly from the prompt.** AUC 0.94–0.95 at `=`, against 0.78–0.84 for surface features and 0.52–0.60 for first-digit confidence. But 0.88–0.91 already before the core. The loop adds +0.05–0.07 | [log](research-log.md#log-h23) |
 | H16 | Wider models fix number size, and loops still add steps | **Partly; not supported by its rule** (one seed). Width helps looped (+0.08 multi-digit, +0.20 big answers from 256 to 512) but not deep, so deep's lead shrinks (+0.10 → +0.04). Loops still add steps at every width (+0.14 to +0.20 at depth 8). Rule 1 needed +0.10 and got +0.08 | [results](results/wide.md), [log](research-log.md#log-h16-final) |
 | H1 | Loops buy steps: looped beats shallow (same weights), more on deeper problems | **Yes.** +0.11 at depth 4, +0.25 at depth 8 | [log](research-log.md#log-long-looped) |
 | H2 | Looped matches deep on steps with a quarter of the weights | **Yes.** Within 0.03 at every depth | [log](research-log.md#log-long-normal) |

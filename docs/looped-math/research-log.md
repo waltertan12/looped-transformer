@@ -776,3 +776,57 @@ it to the column, more than it fails to compute it. Looped 256 is the exception 
 **What it means for H26.** Carry training data still targets the main error. Aim it at carries in
 general, not at long chains, which are rare in the errors. A linear probe reading the carry does not prove
 the model uses it in that form, so "present but not applied" is a lead, not a finding.
+
+<a id="log-h22"></a>
+## 2026-12-07 — H22 (no training): the looped state does not settle, pass 8 is a trained stop
+
+`scripts/h22_settle.py` on looped 2×8 at widths 256 / 384 / 512 (H16, no tags) and the 120k tagged run
+(`long/c2k8-s0`). 2,400 held-out problems, 1-digit inputs, depths 1–8. Each model run out to 16 passes.
+Output `results/toy/probe/h22_settle.json`. "Step" = how much the state moves in one pass, relative to its
+size, at the positions that write the answer.
+
+| | w256 | w384 | w512 | 120k tags |
+|---|---|---|---|---|
+| step at pass 2 / 8 / 12 / 16 | 1.04 / 0.87 / 0.51 / 0.39 | 1.30 / 1.00 / 0.66 / 0.50 | 1.28 / 1.10 / 0.94 / 0.76 | 1.08 / 0.88 / 0.62 / 0.55 |
+| exact at pass 7 / 8 / 9 | 0.05 / 0.56 / 0.05 | 0.02 / 0.58 / 0.02 | 0.02 / 0.67 / 0.03 | 0.02 / 0.55 / 0.03 |
+| exact at passes 10 / 12 / 14 / 16 | 0.14 / 0.12 / 0.14 / 0.13 | 0.09 / 0.07 / 0.07 / 0.06 | 0.04 / 0.11 / 0.03 / 0.06 | 0.18 / 0.18 / 0.18 / 0.18 |
+
+**Verdict by the rule written before the run: drifts.** The state moves about its own size every pass and
+never comes near the 0.05 "settled" line, at any depth. Accuracy exists only at pass 8. So pass 8 is a
+trained stopping point, not a resting state. This explains H5 (fixed-K models fail at other loop counts):
+the model never learned a state that stays correct when looped further.
+
+**Side finding.** After pass 8 the 120k tagged model is right 0.18 of the time on every even pass and about
+0.03 on odd passes. Width 256 shows the same pattern more weakly. That looks like a 2-step cycle, not a drift.
+Not tested further. The step size also shrinks after pass 8 (0.87 → 0.39 at width 256), so the state may be
+heading for a cycle or a rest point it never reaches by 16.
+
+**What it means.** Variable loop counts (H9) need training at several counts. The equilibrium framing (deep
+equilibrium models) would need a training change that rewards a fixed point. Today's models have none.
+
+<a id="log-h23"></a>
+## 2026-12-07 — H23 (no training): the state predicts failure, mostly from reading the prompt
+
+`scripts/h23_knows.py` on the H16 width-256 / 512 models. 12,000 held-out problems (1,500 per depth 1–8,
+all input sizes). Linear probe at the `=` token: will the whole answer be exactly right? Score: AUC (0.5 = no
+idea). Baselines: "surface", a probe on depth, operator count, input digits and prompt length, and "conf",
+the model's own top probability for its first answer digit. Output `results/toy/probe/h23_knows.json`.
+
+| | shallow 256 | looped 256 | deep 256 | shallow 512 | looped 512 | deep 512 |
+|---|---|---|---|---|---|---|
+| exact on these problems | 0.33 | 0.46 | 0.59 | 0.40 | 0.57 | 0.59 |
+| AUC, state before the core | 0.89 | 0.90 | 0.88 | 0.91 | 0.88 | 0.88 |
+| AUC, state at the end | 0.94 | 0.95 | 0.94 | 0.95 | 0.95 | 0.94 |
+| AUC, surface features | 0.83 | 0.79 | 0.79 | 0.84 | 0.78 | 0.80 |
+| AUC, first-digit confidence | 0.56 | 0.52 | 0.54 | 0.55 | 0.60 | 0.57 |
+
+**Verdict by the rule: knows.** The final state beats both baselines by 0.10 or more in every model.
+
+**But mostly from the start.** Before the core runs, the state already reaches 0.88–0.91. That state comes
+from one layer reading the prompt, so much of the signal is a finer reading of the problem (which digits, which
+carries) than our four surface features, not the model working out that it is failing. The loop adds +0.05 to
++0.07 over passes (looped 0.88 → 0.95), about the same as deep adds over its layers.
+
+**What it means.** A stop signal for H9 / H10 can be read from the state, and it will be accurate. Whether it
+reflects the model's own progress, or only problem difficulty, is not settled. A sharper test: compare problems
+of equal difficulty that the model gets right and wrong.
