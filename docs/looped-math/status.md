@@ -6,6 +6,20 @@ the reasoning, this file holds the state.
 
 ---
 
+## 2026-12-07 12:30 EST
+
+**Aim.** H27 / D-017: does carry practice inside nested problems help there?
+
+**Done**
+- 6 runs. Nested carry problems +0.02 (shallow), +0.03 (looped), +0.02 (deep) over one-step practice. Not supported,
+  not loop-specific. Other measures drop 0.01–0.05. Log `#log-h27`. Curves page updated.
+
+**Doing.** Nothing. GPU idle.
+
+**Next decisions.** Width test on `nested_carry50`, fresh set, 2 seeds (card needed, Walter to approve).
+
+---
+
 ## 2026-12-07 03:00 EST
 
 **Aim.** Close H26 / D-016 and publish the results page once.

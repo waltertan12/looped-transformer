@@ -48,6 +48,9 @@ problems slightly larger. Total data per depth grows, but steps are fixed, so th
 
 **Needs Walter?** Yes. **Status.** Decided: go, by Walter, 7 Dec ("do this"). Started 10:35.
 
+**Outcome (7 Dec).** Rule 1 not supported: nested carry gain +0.03 looped, +0.02 deep. Guard drops about 0.02.
+Rule 2 not met (+0.01). Rule 3: carries are not the nested bottleneck. [Log](research-log.md#log-h27).
+
 ---
 
 ## D-016 · H26: does carry-heavy training data fix carry slips? (decided: go, by Walter, 6 Dec)

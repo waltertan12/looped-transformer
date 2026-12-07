@@ -867,3 +867,37 @@ other error kinds shrank faster.
 
 **Caveats.** Shallow's two 0% runs differ by 0.21 on the carry set (old bal run: 0.36), so this measure is
 noisy at baseline. 40k steps only. Not tested: carry practice inside nested problems.
+
+<a id="log-h27"></a>
+## 2026-12-07 — H27 (D-017): nested carry practice barely helps nested problems
+
+`scripts/arith_nested_carry.sh`, 6 runs, data `data/nested_ncarry50`: depth 1 as `nested_carry50`, depths 2–8 with
+40–48% carry-heavy problems added (same size cells). 47–55% of training at depths 2–8 now has a step with 2+
+carries, against 7–14% before. Scored by `scripts/nested_carry_eval.py` (7,197 held-out depth 2–8 problems with a
+carry-heavy step, 6,000 without) and `scripts/carry_eval.py`. Baselines: the D-016 runs. Mean of seeds 0 and 1.
+
+| | shallow | looped | deep |
+|---|---|---|---|
+| nested carry problems: usual / one-step / + nested | 0.053 / 0.046 / 0.068 | 0.103 / 0.090 / 0.124 | 0.118 / 0.119 / 0.143 |
+| gain of nested practice over one-step only | +0.02 | +0.03 | +0.02 |
+| nested problems without such a step (guard) | 0.284 → 0.275 | 0.411 → 0.394 | 0.445 → 0.425 |
+| depths 1–8, one-step → + nested | 0.229 → 0.226 | 0.350 → 0.332 | 0.376 → 0.356 |
+| big answers d2–6 | 0.158 → 0.144 | 0.241 → 0.212 | 0.283 → 0.264 |
+| one-step carry problems (`a±b`) | 0.772 → 0.720 | 0.794 → 0.764 | 0.824 → 0.774 |
+
+Seeds agree within 0.01 on the primary measure (looped 0.127 / 0.122, deep 0.148 / 0.138).
+
+**Verdict by the rules written before the runs.**
+- Rule 1, **not supported**: gain +0.03 (looped) and +0.02 (deep), under the +0.05 bar. The guard drops 0.02
+  for both (deep −0.021, just over the 0.02 limit).
+- Rule 2, **not loop-specific**: looped gain minus shallow gain is +0.01.
+- Rule 3 applies: nested failures are not mainly about too few carries. Next suspect: holding intermediate
+  values across steps.
+
+**What else moved.** Everything else drops 0.01–0.05, including the `a±b` problems that depth-1 practice had
+fixed, though depth 1 got the same practice as before. Each training problem is seen less often (the slices
+roughly doubled at fixed steps), which may explain part of it.
+
+**What it means.** On nested problems, carries are not the bottleneck. Nested carry problems are hard for every
+model (0.05–0.14 exact) and stay hard. For the next width test, use the one-step carry data (`nested_carry50`):
+it fixed `a±b` at no cost, and the nested additions cost a little everywhere.

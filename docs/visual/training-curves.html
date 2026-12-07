@@ -44,6 +44,7 @@ code { font-family: var(--f-mono); font-size: 0.88em; }
 .legend span { display: inline-flex; align-items: center; gap: 6px; }
 .sw { width: 16px; height: 0; border-top: 2px solid; display: inline-block; }
 .sw.dash { border-top-style: dashed; }
+.sw.dot { border-top-style: dotted; }
 .chart { position: relative; min-width: 0; }
 svg { display: block; width: 100%; height: auto; overflow: visible; }
 svg text { fill: var(--muted); font: 11px var(--f-body); font-variant-numeric: tabular-nums; }
@@ -266,12 +267,15 @@ main > section + section { border-top: 1px solid var(--grid); padding-top: 28px;
 
   <section>
     <h2>More carry practice</h2>
-    <p class="note">Same recipe as the short runs (width 256, no tags, 40k steps). Only the training data differs: in the carry runs,
-      half of the simplest problems are replaced by sums and differences with 2 or more carries. Solid line carry practice, dashed usual data.
+    <p class="note">Same recipe as the short runs (width 256, no tags, 40k steps). Only the training data differs. One-step carries: half of the simplest problems are replaced by sums and
+      differences with 2 or more carries. Nested carries: on top of that, depths 2–8 get about as many new problems again, each with a step that has
+      2 or more carries.
       Thick seed 0, thin seed 1. The training loss is on different problem mixes, so compare its shape, not its level.</p>
     <div class="panel"><div class="legend" id="leg-carry"></div><div id="g-carry"></div>
       <div class="scroll"><table id="carry-tab"></table></div>
-      <p class="note">Carry problems: 14,105 unseen 2–3 digit sums and differences. Held-out: the usual test set, depths 1–8.
+      <p class="note">Nested carry practice moved its own target only a little (+0.02 to +0.04) and cost 0.01–0.02 elsewhere.
+        One-step carry problems: 14,105 unseen 2–3 digit sums and differences. Nested carry problems: 7,197 held-out problems at depths 2–8
+        with a 2+ carry step. Held-out: the usual test set, depths 1–8.
         Both from the final checkpoint.</p></div>
   </section>
 
@@ -356,7 +360,7 @@ main > section + section { border-top: 1px solid var(--grid); padding-top: 28px;
       series.forEach((s) => {
         if (!s.pts.length) return;
         const d = s.pts.map((p, i) => `${i ? "L" : "M"}${X(p[0]).toFixed(1)},${Y(Math.max(yMin, Math.min(yMax, p[1]))).toFixed(1)}`).join("");
-        el("path", { d, fill: "none", stroke: css(COLOR[s.model]), "stroke-width": s.width || 2, "stroke-dasharray": s.dash ? "5 4" : "none",
+        el("path", { d, fill: "none", stroke: css(COLOR[s.model]), "stroke-width": s.width || 2, "stroke-dasharray": s.dash ? (s.dash === true ? "5 4" : s.dash) : "none",
           "stroke-linejoin": "round", "stroke-linecap": "round" }, svg);
       });
       el("line", { id: "xh", x1: 0, x2: 0, y1: m.t, y2: H - m.b, stroke: axis, "stroke-width": 1, visibility: "hidden" }, svg);
@@ -390,7 +394,7 @@ main > section + section { border-top: 1px solid var(--grid); padding-top: 28px;
 
   function legend(id, items) {
     document.getElementById(id).innerHTML = items.map((it) =>
-      `<span><i class="sw${it.dash ? " dash" : ""}" style="border-color:var(${COLOR[it.model]});border-top-width:${it.width || 2}px"></i>${it.label}</span>`).join("");
+      `<span><i class="sw${it.dot ? " dot" : it.dash ? " dash" : ""}" style="border-color:var(${COLOR[it.model]});border-top-width:${it.width || 2}px"></i>${it.label}</span>`).join("");
   }
 
   const runs = (f) => DATA.runs.filter(f).sort((a, b) => ORDER.indexOf(a.model) - ORDER.indexOf(b.model) || a.seed - b.seed || a.width - b.width);
@@ -430,26 +434,27 @@ main > section + section { border-top: 1px solid var(--grid); padding-top: 28px;
       rs.map((r) => `${LABEL[r.model].split(" ")[0]} w${r.width} ${fmtK(r.train.length ? r.train[r.train.length - 1][0] : 0)}`).join(" · ");
   }
 
+  const DLAB = { c0: "usual data", c50: "one-step carries", n50: "one-step + nested carries" };
   function groupCarry() {
     const host = document.getElementById("g-carry");
-    const all = runs((r) => r.group === "carry" && (r.variant === "c0" || r.variant === "c50"));
+    const all = runs((r) => r.group === "carry" && ["c0", "c50", "n50"].includes(r.variant));
     if (!all.length) { host.innerHTML = `<p class="note">No carry runs yet.</p>`; return; }
     for (const m of ORDER) {
       const rs = all.filter((r) => r.model === m);
       if (!rs.length) continue;
-      const S = (f) => rs.map((r) => ({ name: `${r.variant === "c50" ? "carry practice" : "usual data"} s${r.seed}`, model: m,
-        dash: r.variant === "c0", width: r.seed === 0 ? 2.6 : 1.3, pts: f(r) }));
+      const S = (f) => rs.map((r) => ({ name: `${DLAB[r.variant]} s${r.seed}`, model: m,
+        dash: r.variant === "c0" ? true : r.variant === "n50" ? "1.5 3" : false, width: r.seed === 0 ? 2.6 : 1.3, pts: f(r) }));
       const h3 = document.createElement("h3"); h3.textContent = LABEL[m]; host.appendChild(h3);
       const pair = document.createElement("div"); pair.className = "pair"; host.appendChild(pair);
       lineChart(pair, { title: "Training loss", series: S(lossPts), yLabel: "loss (log scale)", yMin: 0.3, yMax: 2.5, xMax: 40000, logY: true, fmtY: (v) => v.toFixed(2) });
       lineChart(pair, { title: "Held-out exact accuracy, depths 1–8", series: S(accPts), yLabel: "accuracy", yMin: 0, yMax: 0.5, xMax: 40000, fmtY: (v) => v.toFixed(2) });
     }
-    legend("leg-carry", [...ORDER.map((m) => ({ model: m, label: LABEL[m] })), { model: "shallow", label: "solid: carry practice" }, { model: "shallow", dash: true, label: "dashed: usual data" }]);
+    legend("leg-carry", [...ORDER.map((m) => ({ model: m, label: LABEL[m] })), { model: "shallow", dash: true, label: "dashed: usual data" }, { model: "shallow", label: "solid: one-step carries" }, { model: "shallow", dot: true, label: "dotted: one-step + nested carries" }]);
     const last = (r) => (r.eval.length ? r.eval[r.eval.length - 1][1] : NaN);
     const f = (v) => (v == null || isNaN(v) ? "–" : v.toFixed(2));
-    const rows = all.sort((a, b) => ORDER.indexOf(a.model) - ORDER.indexOf(b.model) || a.variant.localeCompare(b.variant) || a.seed - b.seed)
-      .map((r) => `<tr><td>${LABEL[r.model]}</td><td>${r.variant === "c50" ? "carry practice" : "usual"}</td><td>${r.seed}</td><td>${f(r.carry_exact)}</td><td>${f(last(r))}</td></tr>`);
-    document.getElementById("carry-tab").innerHTML = `<thead><tr><th>model</th><th>data</th><th>seed</th><th>carry problems, exact</th><th>held-out depths 1–8, exact</th></tr></thead><tbody>${rows.join("")}</tbody>`;
+    const rows = all.sort((a, b) => ORDER.indexOf(a.model) - ORDER.indexOf(b.model) || ["c0", "c50", "n50"].indexOf(a.variant) - ["c0", "c50", "n50"].indexOf(b.variant) || a.seed - b.seed)
+      .map((r) => `<tr><td>${LABEL[r.model]}</td><td>${DLAB[r.variant]}</td><td>${r.seed}</td><td>${f(r.carry_exact)}</td><td>${f(r.nested_carry)}</td><td>${f(last(r))}</td></tr>`);
+    document.getElementById("carry-tab").innerHTML = `<thead><tr><th>model</th><th>data</th><th>seed</th><th>one-step carry problems, exact</th><th>nested carry problems, exact</th><th>held-out depths 1–8, exact</th></tr></thead><tbody>${rows.join("")}</tbody>`;
   }
 
   function table() {

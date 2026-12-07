@@ -21,7 +21,7 @@ GROUPS = {
     "tags": "40k steps, tag fixes (D-014)",
     "wide": "H16: widths 256 / 384 / 512, no tags, 120k schedule (D-015)",
     "wide-crash1": "H16 width-512 first attempt (crashed at the 40k pause, curves valid to 40k)",
-    "carry": "H26: carry practice, 40k steps, no tags (D-016)",
+    "carry": "H26 / H27: carry practice, 40k steps, no tags (D-016, D-017)",
 }
 MODEL = {"c2k1": "shallow", "c2k8": "looped", "c16k1": "deep"}
 
@@ -62,6 +62,12 @@ def main() -> None:
         for r in runs:
             if r["run"] in scores:
                 r["carry_exact"] = round(scores[r["run"]]["carry_exact"], 4)
+    ns = REPO / "results/toy/carry/nested_scores.json"
+    if ns.exists():
+        nested = json.loads(ns.read_text())
+        for r in runs:
+            if r["run"] in nested:
+                r["nested_carry"] = round(nested[r["run"]]["nested_carry"], 4)
     out = REPO / "docs/visual/curves/curves.json"
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps({"groups": GROUPS, "runs": runs}, separators=(",", ":")))
