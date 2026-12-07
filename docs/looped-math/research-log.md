@@ -739,3 +739,40 @@ the model already has; computation fixes (H26 carry data, internalized steps, mo
 better. Looped's tens digit fades over passes at the number's end token (0.93 → 0.57), probably
 overwritten as it computes. Not shown: whether the model uses this information, or whether it lines
 up digits across the two numbers. Next probe: the carry into each answer digit.
+
+<a id="log-carry-probe"></a>
+## 2026-12-06 — Carry probe (no training): carries are mostly known but misapplied
+
+`scripts/probe_carries.py` on the H16 width-256/512 checkpoints (120k, seed 0). 14,105 problems `a+b` and `a-b`
+with 2–3 digit inputs: 2,105 from the held-out test set plus 12,000 new ones not in training. Linear probes,
+split by problem, output `results/toy/probe/carries.json`. Target: the carry (or borrow) into each answer
+digit from place 2 up, read where the model is about to write that digit. Chance 0.52 (add) / 0.59 (sub).
+
+Reading rule, written before the run: "carries known" if the probe on wrong problems is within 0.05 of
+right problems and carry slips are under half of first wrong digits (drop H26). "Carries missed" if the gap
+is 0.10+ or slips are most first wrong digits (H26 goes ahead).
+
+| | shallow 256 | looped 256 | deep 256 | shallow 512 | looped 512 | deep 512 |
+|---|---|---|---|---|---|---|
+| exact (these problems) | 0.63 | 0.77 | 0.87 | 0.70 | 0.84 | 0.82 |
+| carry probe, add: right / wrong problems | 0.94 / 0.91 | 0.87 / 0.84 | 0.89 / 0.85 | 0.95 / 0.92 | 0.91 / 0.90 | 0.92 / 0.91 |
+| borrow probe, sub: right / wrong problems | 0.93 / 0.89 | 0.87 / 0.80 | 0.88 / 0.85 | 0.94 / 0.92 | 0.89 / 0.86 | 0.90 / 0.88 |
+| first wrong digit is a carry slip (random ≈ 0.11) | 0.56 | 0.69 | 0.60 | 0.48 | 0.59 | 0.59 |
+| probe right at the slip, add / sub | 0.89 / 0.85 | 0.71 / 0.69 | 0.79 / 0.79 | 0.88 / 0.90 | 0.85 / 0.81 | 0.83 / 0.80 |
+| probe right at other first errors, add / sub | 0.95 / 0.92 | 0.95 / 0.89 | 0.86 / 0.98 | 0.97 / 0.94 | 0.99 / 0.95 | 0.95 / 0.97 |
+
+A carry slip: the wrong digit is exactly what that column gives with the carry flipped. The "at the slip"
+rows were added after the first run, to settle the split verdict below. They are not pre-registered.
+
+**Verdict by the rule: carries missed, so H26 goes ahead.** Slips are most first errors in 5 of 6 models
+(0.48–0.69, against 0.11 by chance). The probe gap on wrong problems is small (0.01–0.07), so only the
+second condition fires.
+
+**What the extra check adds.** At the digit where the model slips, the probe still reads the right carry
+69–90% of the time. So most slips happen with the carry present in the state: the model fails to apply
+it to the column, more than it fails to compute it. Looped 256 is the exception that leans toward
+"not computed" (0.69–0.71 at the slip). Long carry chains (through a 9-column) are only 2–9% of first errors.
+
+**What it means for H26.** Carry training data still targets the main error. Aim it at carries in
+general, not at long chains, which are rare in the errors. A linear probe reading the carry does not prove
+the model uses it in that form, so "present but not applied" is a lead, not a finding.
