@@ -14,6 +14,7 @@ Nothing. Next candidates below.
 |---|---|---|---|---|
 | H9 | A looped model can choose its own loop count: few on easy problems, more on hard ones | Train it to answer after every pass, then let it stop early | A few runs | [plan](plan.md#plan-step-5) |
 | H10 | A stop signal learned from the model's internal state beats a simple rule or a separate checker | Compare the three on the H9 model | After H9 | [plan](plan.md#plan-step-6) |
+| H27 | Carry practice inside nested problems fixes number errors there, where depth-1 practice did not reach | Replace 50% of depth 2–8 training rows with same-size problems that have a carry-heavy step | 6 runs, about 3 GPU hours. Card D-017 (proposed) | Origin: H26 result, 7 Dec. Nested problems already have 7–14% carry-heavy steps, against 3% at depth 1 |
 | H21 | The number of attention heads matters: 1 vs 2 vs 4 (today) vs 8, same weights | Start with 2 vs 4 on shallow, looped and deep | 6 runs (one new head count × 3 models × 2 seeds) | [idea](ideas.md#idea-heads) |
 | H15 | Letting question tokens see each other helps. Today the `+` in `3+4*5` can't see the `*` | One attention-mask change, three models | 6 runs | [idea](ideas.md#idea-attention) |
 | H11 | Looping only the middle layers beats looping all of them | Five layer layouts at the same compute | 5 runs | [plan](plan.md#plan-step-7) |

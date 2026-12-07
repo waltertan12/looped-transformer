@@ -9,6 +9,41 @@ Card format: **Question** · **Options** (with what each outcome would tell us) 
 
 ---
 
+## D-017 · H27: does carry practice inside nested problems help there too? (proposed, waiting for Walter)
+
+**Question.** Carry practice on depth 1 (D-016) fixed slips on `a±b` (+0.32–0.44) but barely moved multi-digit
+inputs inside nested problems (+0.01–0.04). Does practice placed inside nested problems fix those, and do
+loops use it better?
+
+**What we know first (7 Dec, 5,000 training problems per depth).** The share of problems with at least one
+`+` or `-` step that has 2+ carries or borrows: depth 1 3%, depths 2–8 7–14%. Nested problems already see
+3–4× more carries than depth 1 did, and still fail. So scarcity may not be the whole story here.
+
+**Design.** Start from `nested_carry50` (depth-1 fix kept). In each depth 2–8 training slice, replace 50% of
+rows. Each replacement comes from the same generator and the same (depth, input digits, answer digits) cell as
+the row it replaces, kept only if some `+` or `-` step has 2+ carries or borrows. So the mix of problem sizes
+stays the same, only the carry content changes. Test prompts excluded. Then about 55% of all training has a
+carry-heavy step, against about 10% today. 40k-step bal recipe as D-016.
+- Runs: shallow, looped and deep, seeds 0 and 1 (6 runs, about 3 GPU hours). Baselines are the D-016
+  runs at 0% and depth-1 50%, same recipe and code.
+
+**Measures.** Primary: exact on held-out test problems at depths 2–8 that have a carry-heavy step (filtered
+from today's test set, unseen). Also: the same on test problems without one (guard), multi-digit inputs,
+big answers, depth 8, depths 1–8.
+
+**Rules, written before the runs.**
+1. Supported if, averaged over 2 seeds, the primary score rises by at least +0.05 over depth-1-only practice
+   for both looped and deep, and the guard drops by no more than 0.02.
+2. Loop-specific if looped's gain minus shallow's gain is at least +0.03.
+3. If nothing moves, nested failures are not about carry scarcity. Next suspect: holding intermediate values.
+
+**Confounds.** Filtering for carries tilts numbers toward digits that sum past 9, within the same size cell.
+40k steps only. Seed noise on number measures up to 0.21 at baseline (shallow), so 2 seeds.
+
+**Needs Walter?** Yes. **Status.** Proposed 7 Dec. Not started.
+
+---
+
 ## D-016 · H26: does carry-heavy training data fix carry slips? (decided: go, by Walter, 6 Dec)
 
 **Question.** The carry probe ([log](research-log.md#log-carry-probe)) found that carry slips are 48–69% of first
