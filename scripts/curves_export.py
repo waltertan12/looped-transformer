@@ -21,6 +21,7 @@ GROUPS = {
     "tags": "40k steps, tag fixes (D-014)",
     "wide": "H16: widths 256 / 384 / 512, no tags, 120k schedule (D-015)",
     "wide-crash1": "H16 width-512 first attempt (crashed at the 40k pause, curves valid to 40k)",
+    "carry": "H26: carry practice, 40k steps, no tags (D-016)",
 }
 MODEL = {"c2k1": "shallow", "c2k8": "looped", "c16k1": "deep"}
 
@@ -55,6 +56,12 @@ def main() -> None:
             if d.is_dir() and (r := read_run(d)):
                 r["group"] = g
                 runs.append(r)
+    sc = REPO / "results/toy/carry/scores.json"
+    if sc.exists():
+        scores = json.loads(sc.read_text())
+        for r in runs:
+            if r["run"] in scores:
+                r["carry_exact"] = round(scores[r["run"]]["carry_exact"], 4)
     out = REPO / "docs/visual/curves/curves.json"
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps({"groups": GROUPS, "runs": runs}, separators=(",", ":")))
