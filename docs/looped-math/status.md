@@ -6,6 +6,25 @@ the reasoning, this file holds the state.
 
 ---
 
+## 2026-12-07 00:00 EST
+
+**Aim.** Number errors: are they carries, and does carry-heavy data fix them (H26 / D-016)? Plus H22 and H23 probes.
+
+**Done**
+- Carry probe: carry slips are 48–69% of first wrong digits. H22: state drifts, pass 8 is a trained stop. H23: state
+  predicts failure (AUC 0.94–0.95), mostly before the core. All in the research log.
+- UI guidelines adopted, four pages restyled and pushed.
+- H26 pilot: shallow carry-problem exact 0.23 / 0.47 / 0.64 / 0.76 at 0 / 10 / 25 / 50%. Share 50 chosen.
+
+**Doing.** H26 main runs (12), `scripts/arith_carry.sh`, done about 03:00–03:30.
+
+**Blocked / problems.** Rerun shallow baseline scores 0.23 on carry problems against 0.36 for the older run of the
+same recipe. The metric may be noisy between runs.
+
+**Next decisions.** Walter reviews H26 and the D-016 design. Results page goes out once, after H26 (HANDOFF step list).
+
+---
+
 ## 2026-11-24 15:30 EST
 
 **Aim.** H16 / D-015: do wider models change the looped-vs-deep picture? 9 runs (shallow, looped, deep x width 256/384/512), one seed, paused at 40k of 120k steps.
