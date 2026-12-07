@@ -77,7 +77,9 @@ def main() -> None:
         ex, sl = carry_scores(model, k, probs)
         res[run] = {"carry_exact": ex, "slip_share": sl, **log_scores(run, k)}
         OUT.parent.mkdir(parents=True, exist_ok=True)
-        OUT.write_text(json.dumps(res, indent=1))
+        cur = json.loads(OUT.read_text()) if OUT.exists() else {}   # merge: other scorers may have written
+        cur[run] = res[run]
+        OUT.write_text(json.dumps(cur, indent=1))
         r = res[run]
         print(f"{run:26s} carry {ex:.3f} slips {sl if sl is None else round(sl, 2)}  d1-8 {r['d1_8']:.3f}  "
               f"multi {r['multi']:.3f} big {r['big']:.3f} d8 {r['d8']:.3f}", flush=True)

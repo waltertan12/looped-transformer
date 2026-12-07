@@ -10,8 +10,14 @@ evidence-backed opinion about loops. One RTX 5090 (32 GB, 450 W cap) at home.
 Tiny transformers trained from scratch on synthetic PEMDAS arithmetic (`src/looptf/toy/`).
 The first approach (Qwen retrofit) is stopped: `history/qwen-retrofit/`.
 
-## Running now
-Nothing. GPU idle since 02:54 on 7 Dec.
+## Running now: H27 / D-017 nested carry chain (started 2026-12-07 10:35, about 3 h)
+- `scripts/arith_nested_carry.sh`, lock `h27-nested-carry`, log `results/toy/carry/nested_chain.log`. Data `data/nested_ncarry50`.
+- Runs `carry/<c2k1|c2k8|c16k1>-n50-s<0|1>`. Scores: `results/toy/carry/scores.json` (a±b set) and
+  `results/toy/carry/nested_scores.json` (primary, plus the 12 D-016 baselines, scored at the start).
+- When done: apply the D-017 rules (mean of 2 seeds, gain over c50 on `nested_carry` ≥ +0.05 for looped and deep,
+  `nested_plain` drop ≤ 0.02, loop-specific if looped − shallow ≥ +0.03). Log `#log-h27`, H27 row to Done, D-017
+  outcome, status. Add n50 runs to the curves page (`groupCarry` in training-curves.html filters c0/c50, extend it).
+- Then: Walter wants the width test redone on the best data (fresh set, both seeds, 120k). Needs a card.
 
 ## Done this session (6–7 Dec)
 - UI pass on all four pages (gist "LLM UI Smells"), rules in `docs/ui-guidelines.md`, linked from `CLAUDE.md`.
@@ -23,7 +29,7 @@ Nothing. GPU idle since 02:54 on 7 Dec.
 - H26 / D-016 (`scripts/arith_carry.sh`, `#log-h26`): 14 runs. Carry practice (50% of depth-1 rows) raises carry exact
   +0.44 / +0.32 / +0.42 (shallow / looped / deep). Supported, not loop-specific: looped gains least. Nested problems
   barely move. Results page republished once with H22, H23 and H26 (artifact version 1796630176-6575) and pushed.
-  A private draft preview artifact also exists (https://claude.ai/artifact/N7srKK3p7eXhDUDLshbQk4). Delete if Walter agrees.
+  Draft preview artifact deleted. Curves page has the carry runs.
 - Lottery tickets: discussed, not logged. Cheap test if wanted: magnitude-prune looped vs deep at 50 / 70 / 90%, no
   retraining, see which breaks first (shared weights are used 8 times, so looped may break sooner).
 

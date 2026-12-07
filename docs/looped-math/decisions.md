@@ -9,7 +9,7 @@ Card format: **Question** · **Options** (with what each outcome would tell us) 
 
 ---
 
-## D-017 · H27: does carry practice inside nested problems help there too? (proposed, waiting for Walter)
+## D-017 · H27: does carry practice inside nested problems help there too? (decided: go, by Walter, 7 Dec)
 
 **Question.** Carry practice on depth 1 (D-016) fixed slips on `a±b` (+0.32–0.44) but barely moved multi-digit
 inputs inside nested problems (+0.01–0.04). Does practice placed inside nested problems fix those, and do
@@ -19,16 +19,21 @@ loops use it better?
 `+` or `-` step that has 2+ carries or borrows: depth 1 3%, depths 2–8 7–14%. Nested problems already see
 3–4× more carries than depth 1 did, and still fail. So scarcity may not be the whole story here.
 
-**Design.** Start from `nested_carry50` (depth-1 fix kept). In each depth 2–8 training slice, replace 50% of
-rows. Each replacement comes from the same generator and the same (depth, input digits, answer digits) cell as
-the row it replaces, kept only if some `+` or `-` step has 2+ carries or borrows. So the mix of problem sizes
-stays the same, only the carry content changes. Test prompts excluded. Then about 55% of all training has a
-carry-heavy step, against about 10% today. 40k-step bal recipe as D-016.
+**Design.** Start from `nested_carry50` (depth-1 fix kept). Each depth 2–8 training slice keeps all its rows and
+gets new ones added (Walter's choice: add, don't replace). Each new problem comes from the same generator and
+fills the same (depth, input digits, answer digits) cell counts as the slice, kept only if some `+` or `-` step
+has 2+ carries or borrows. Test prompts excluded. `scripts/build_nested_carry.py --share 50` → `data/nested_ncarry50`.
+40k-step bal recipe as D-016 (`scripts/arith_nested_carry.sh`).
+- Asked: new rows = 50% of each slice. Built (7 Dec): 40–48% added. Cells with 1-digit answers (and a few
+  2-digit or 6-digit ones) can't be filled: a step with 2+ carries almost always makes a bigger number. So the
+  added rows lean slightly larger (mean answer digits 3.0 → 3.24 at depth 2, 3.5 → 3.6 at depth 8).
+- Measured on 3,000 rows each: 47% (depth 2), 51% (depth 5), 55% (depth 8) of training now has a carry-heavy
+  step, against 11% / 10% / 14% before.
 - Runs: shallow, looped and deep, seeds 0 and 1 (6 runs, about 3 GPU hours). Baselines are the D-016
   runs at 0% and depth-1 50%, same recipe and code.
 
-**Measures.** Primary: exact on held-out test problems at depths 2–8 that have a carry-heavy step (filtered
-from today's test set, unseen). Also: the same on test problems without one (guard), multi-digit inputs,
+**Measures** (`scripts/nested_carry_eval.py`, CPU). Primary: exact on the 7,197 held-out test problems at depths
+2–8 that have a carry-heavy step (unseen). Guard: 6,000 test problems without one, multi-digit inputs,
 big answers, depth 8, depths 1–8.
 
 **Rules, written before the runs.**
@@ -37,10 +42,11 @@ big answers, depth 8, depths 1–8.
 2. Loop-specific if looped's gain minus shallow's gain is at least +0.03.
 3. If nothing moves, nested failures are not about carry scarcity. Next suspect: holding intermediate values.
 
-**Confounds.** Filtering for carries tilts numbers toward digits that sum past 9, within the same size cell.
+**Confounds.** Filtering for carries tilts numbers toward digits that sum past 9, and unfillable cells tilt added
+problems slightly larger. Total data per depth grows, but steps are fixed, so the model sees each old problem less often.
 40k steps only. Seed noise on number measures up to 0.21 at baseline (shallow), so 2 seeds.
 
-**Needs Walter?** Yes. **Status.** Proposed 7 Dec. Not started.
+**Needs Walter?** Yes. **Status.** Decided: go, by Walter, 7 Dec ("do this"). Started 10:35.
 
 ---
 
