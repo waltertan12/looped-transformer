@@ -6,6 +6,23 @@ the reasoning, this file holds the state.
 
 ---
 
+## 2026-12-07 03:00 EST
+
+**Aim.** Close H26 / D-016 and publish the results page once.
+
+**Done**
+- H26: 14 runs. Carry exact +0.44 / +0.32 / +0.42 (shallow / looped / deep), depths 1–8 unchanged. Rule 2 supported,
+  rule 3 not met (looped gains least). Nested problems +0.01–0.04 only. Research log `#log-h26`.
+- Results page filled and republished (H22, H23, H26 in one update), committed and pushed.
+
+**Doing.** Nothing. GPU idle.
+
+**Blocked / problems.** Carry measure noisy at baseline: shallow 0% seeds score 0.23 and 0.44.
+
+**Next decisions.** Walter reviews H26. Options: carry practice inside nested problems, H16 seed 1, H9.
+
+---
+
 ## 2026-12-07 00:00 EST
 
 **Aim.** Number errors: are they carries, and does carry-heavy data fix them (H26 / D-016)? Plus H22 and H23 probes.

@@ -43,6 +43,10 @@ catches. Seed noise on number problems has been up to 0.10 (H16), so 2 seeds per
 **Needs Walter?** Yes. **Status.** Decided: go, by Walter, 6 Dec ("do h26"). Design details chosen by
 Claude, for review.
 
+**Outcome (7 Dec).** 14 runs. Rule 1 picked 50%. Rule 2 supported: carry exact +0.32 looped, +0.42 deep,
+depths 1–8 unchanged. Rule 3 not met: looped gain minus shallow gain −0.12. A data fix, not a loop finding.
+[Log](research-log.md#log-h26).
+
 ---
 
 ## D-015 · H16: do wider blocks fix number size? (decided: widths 1.5× and 2×, no tags, pause at 40k)

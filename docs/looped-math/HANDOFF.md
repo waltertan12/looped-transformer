@@ -10,33 +10,8 @@ evidence-backed opinion about loops. One RTX 5090 (32 GB, 450 W cap) at home.
 Tiny transformers trained from scratch on synthetic PEMDAS arithmetic (`src/looptf/toy/`).
 The first approach (Qwen retrofit) is stopped: `history/qwen-retrofit/`.
 
-## Running now: H26 / D-016 carry-data chain (started 2026-12-06 23:04, done about 03:00–03:30 on 7 Dec)
-- Script `scripts/arith_carry.sh` (pid in `scripts/lock.py show`, name `h26-carry`). Log `results/toy/carry/chain.log`.
-  Scores (CPU, `scripts/carry_eval.py`) append to `results/toy/carry/scores.log` and `results/toy/carry/scores.json`.
-- Pilot done: shallow at 0 / 10 / 25 / 50% carry-heavy depth-1 rows, seed 0. Carry-problem exact
-  0.23 / 0.47 / 0.64 / 0.76, depths 1–8 guard not hurt. Chain chose share 50 (`results/toy/carry/share.txt`).
-- Main stages run: looped + deep at 0 and 50, seed 0. Shallow at 0 and 50, seed 1. Looped + deep at 0 and 50, seed 1.
-  Run names `carry/<c2k1|c2k8|c16k1>-c<0|50>-s<0|1>`. The chain is resumable: rerun the script, finished runs are skipped.
-- **Flag:** the rerun shallow baseline (`carry/c2k1-c0-s0`) scores 0.23 on carry problems. The older run with the same recipe
-  (`bal/c2k1-normal-s0`) scores 0.36. The carry metric may swing a lot between runs. Check the seed-1 baselines.
-
-## When the chain finishes (Claude, in this order)
-1. Check `chain.log` ends with `all done` and has no `FAILED` or `SCORE FAILED`. Check that `scores.json` has all 16 runs
-   (4 pilot + 12 main). Score any missing one with `scripts/carry_eval.py <run> ...` (CPU, safe).
-2. Apply the D-016 rules (in `decisions.md`): mean over seeds 0 and 1 of (c50 − c0) on `carry_exact` for looped and deep
-   (both ≥ +0.05 → supported) and on `d1_8` (drop ≤ 0.02). Loop-specific: looped gain − shallow gain ≥ +0.03.
-   Report `slip_share`, `multi`, `big`, `d8` too. Write `research-log.md#log-h26`, the H26 row in `hypotheses.md`
-   (move to Done), the D-016 outcome, and a status snapshot.
-3. Finish the results page. `docs/visual/loop-depth-results.html` is edited but **not committed** (it has TODO
-   placeholders, and docs/ is the public site). Backup: `results/drafts/loop-depth-results.draft-2026-12-07.html`.
-   Fill every `TODO-` marker (`grep -n TODO docs/visual/loop-depth-results.html`): TODO-ANSWER (headline end),
-   TODO-H26-ROW (summary row; also change its pill), TODO-H26 and TODO-H26-MEANING (section f8 "More carry problems
-   in training"), TODO-H26-RUNS-ROW (runs table), TODO-NEXT-NUMBERS and TODO-NEXT-NUMBERS-DETAIL (roadmap).
-   Follow `docs/ui-guidelines.md`. Check JS still parses only if scripts were touched (they were not).
-4. Publish once: copy the page to the scratchpad as `index.html` (publish_files refuses repo paths), republish to
-   artifact slug `52821c26-6b97-4d21-996b-d78f952fe2fa` (https://claude.ai/artifact/BBw1f6Y9HGTgb75UBM1Nfj) with the
-   live version from get_artifact. Then commit and push the page. Walter asked for one update covering H22, H23 and H26.
-5. Optionally add the H26 runs to the training curves page (`scripts/curves_export.py` needs a "carry" group).
+## Running now
+Nothing. GPU idle since 02:54 on 7 Dec.
 
 ## Done this session (6–7 Dec)
 - UI pass on all four pages (gist "LLM UI Smells"), rules in `docs/ui-guidelines.md`, linked from `CLAUDE.md`.
@@ -45,11 +20,16 @@ The first approach (Qwen retrofit) is stopped: `history/qwen-retrofit/`.
   digits, but the state usually holds the right carry at the slip. Rule said H26 goes ahead.
 - H22 (`scripts/h22_settle.py`, `#log-h22`): drifts. Pass 8 is a trained stop. Possible 2-step cycle after pass 8.
 - H23 (`scripts/h23_knows.py`, `#log-h23`): the state predicts failure (AUC 0.94–0.95), mostly already before the core.
+- H26 / D-016 (`scripts/arith_carry.sh`, `#log-h26`): 14 runs. Carry practice (50% of depth-1 rows) raises carry exact
+  +0.44 / +0.32 / +0.42 (shallow / looped / deep). Supported, not loop-specific: looped gains least. Nested problems
+  barely move. Results page republished once with H22, H23 and H26 (artifact version 1796630176-6575) and pushed.
+  A private draft preview artifact also exists (https://claude.ai/artifact/N7srKK3p7eXhDUDLshbQk4). Delete if Walter agrees.
 - Lottery tickets: discussed, not logged. Cheap test if wanted: magnitude-prune looped vs deep at 50 / 70 / 90%, no
   retraining, see which breaks first (shared weights are used 8 times, so looped may break sooner).
 
 ## Next, waiting for Walter
-1. Review H26 and the D-016 design (Claude chose the details: 40k recipe, share pick rule, rerun baselines).
+1. Review H26 and the D-016 design (Claude chose the details). Possible follow-up: carry practice inside nested problems
+   (about 6 runs, needs a card), since the gain did not reach them.
 2. Seed 1 for H16, looped and deep at widths 256 and 512 (4 runs, about 8 GPU hours). Needs a card.
 3. H9 (variable loop count). H22 says it must train at several loop counts. H23 says a stop signal is readable.
 
@@ -87,6 +67,7 @@ Shallow 2×1 (4.4M), looped 2×8 (4.4M, 8 passes), deep 16×1 (19M, same compute
 - **H16 so far (one seed, unfinished):** held-out accuracy at 78k, looped vs deep: width 256
   0.328 vs 0.419, 384 0.358 vs 0.414, 512 0.435 vs 0.431. Looped closes the gap as width grows.
 - **Carries (6 Dec probe):** most number errors are carry slips, yet the state usually holds the right carry.
+- **H26:** carry practice fixes slips on `a±b` in every model (+0.32–0.44), looped least. Not loop-specific.
 - **H22:** the looped state never settles. Pass 8 is a trained stop. **H23:** the state predicts failure, mostly from the prompt.
 - Prior work: Saunshi et al. ICLR 2025, McLeish et al. NeurIPS 2024 (`prior-art/related-work.md`).
 

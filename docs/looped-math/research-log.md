@@ -830,3 +830,40 @@ carries) than our four surface features, not the model working out that it is fa
 **What it means.** A stop signal for H9 / H10 can be read from the state, and it will be accurate. Whether it
 reflects the model's own progress, or only problem difficulty, is not settled. A sharper test: compare problems
 of equal difficulty that the model gets right and wrong.
+
+<a id="log-h26"></a>
+## 2026-12-07 — H26 (D-016): carry practice fixes slips in every model, looped gains least
+
+`scripts/arith_carry.sh`, 40k-step bal recipe (width 256, no tags, depths 1–8). Carry-heavy `a+b` / `a-b`
+problems (2+ carries or borrows) replace a share of depth-1 training rows (`scripts/build_carry.py`). Scored by
+`scripts/carry_eval.py` on 14,105 unseen 2–3 digit problems. Output `results/toy/carry/scores.json`.
+14 runs, not the 16 the card estimated: the pilot's 0% run doubles as shallow seed 0.
+
+**Pilot (shallow, seed 0).** Carry-problem exact 0.231 / 0.474 / 0.640 / 0.760 at 0 / 10 / 25 / 50%. Depths 1–8
+0.219 / 0.231 / 0.239 / 0.235. Rule 1 picked 50%.
+
+**Main (mean of seeds 0 and 1, per-seed in brackets).**
+
+| | shallow | looped | deep |
+|---|---|---|---|
+| carry exact, 0% | 0.334 (0.231, 0.437) | 0.472 (0.457, 0.487) | 0.406 (0.379, 0.433) |
+| carry exact, 50% | 0.772 (0.760, 0.783) | 0.795 (0.789, 0.800) | 0.825 (0.844, 0.805) |
+| gain | +0.44 | +0.32 | +0.42 |
+| depths 1–8, 0% → 50% | 0.221 → 0.229 | 0.350 → 0.350 | 0.348 → 0.376 |
+| multi-digit inputs d1–3 | 0.220 → 0.244 | 0.320 → 0.333 | 0.335 → 0.369 |
+| big answers d2–6 | 0.165 → 0.158 | 0.263 → 0.241 | 0.287 → 0.283 |
+| depth 8 | 0.107 → 0.106 | 0.236 → 0.222 | 0.213 → 0.231 |
+| slip share of first wrong digits | 0.38 → 0.54 | 0.41 → 0.51 | 0.33 → 0.65 |
+
+**Verdict by the rules written before the runs.**
+- Rule 2, **supported**: gain +0.32 (looped) and +0.42 (deep), both far above +0.05. Depths 1–8 do not drop.
+- Rule 3, **not loop-specific**: looped gain minus shallow gain is −0.12. Looped gains least in both seeds
+  (+0.33 / +0.31 against deep +0.47 / +0.37 and shallow +0.53 / +0.35).
+
+**What it means.** Slips on `a±b` came largely from too few examples. It is a data fix, and loops do not use
+it better. The fix stays where it was practiced: multi-digit inputs inside nested problems gain only
++0.01–0.04, big answers and depth 8 do not move. Errors left are more often slips (share up), so the
+other error kinds shrank faster.
+
+**Caveats.** Shallow's two 0% runs differ by 0.21 on the carry set (old bal run: 0.36), so this measure is
+noisy at baseline. 40k steps only. Not tested: carry practice inside nested problems.

@@ -113,9 +113,9 @@ main > section + section { border-top: 1px solid var(--grid); padding-top: 28px;
 <main>
 <header style="display:grid; gap:12px">
   <h1>Do loops add reasoning depth?</h1>
-  <p class="meta">Looped transformers on nested arithmetic. 23 Nov 2026.</p>
+  <p class="meta">Looped transformers on nested arithmetic. Updated 7 Dec 2026.</p>
   <div class="answer">
-    <p>Loops buy steps. Weights buy number size. Longer numbers are broken.</p>
+    <p>Loops buy steps. Weights buy number size, and width lets loops catch up. Most number errors are carry slips. More carry practice fixes them in every model, but not inside nested problems.</p>
   </div>
   <p class="lede">Tiny transformers learn nested arithmetic like <code>(8-3)*(4-6)+7=-3</code>. We compare a small model, the same model run 8 times in a row, and a model with 8× more layers. New here? The setup section explains every term.</p>
 </header>
@@ -195,14 +195,18 @@ step 3   -10 + 7 = -3                 needs step 2
 <section aria-labelledby="sum">
   <h2 id="sum">What we know so far</h2>
   <div class="panel ledger">
-    <div class="row"><span class="pill yes">Holds</span><p><b>Loops buy steps.</b> The looped model beats shallow by more as problems get deeper, and matches deep with a quarter of the weights.</p></div>
+    <div class="row"><span class="pill yes">Holds</span><p><b>Loops buy steps.</b> The looped model beats shallow by more as problems get deeper, and matches deep with a quarter of the weights. It holds at every width tested.</p></div>
     <div class="row"><span class="pill yes">Holds</span><p><b>Weights buy number size.</b> Deep beats looped on big numbers, with or without multiplication.</p></div>
+    <div class="row"><span class="pill mixed">Depends</span><p><b>Width helps looped, not deep.</b> At double width, deep's lead on multi-digit inputs falls from +0.10 to +0.04. One run per width.</p></div>
     <div class="row"><span class="pill yes">Holds</span><p><b>Operator type doesn't matter</b> once depth and number size are fixed.</p></div>
-    <div class="row"><span class="pill yes">Holds</span><p><b>Longer training mattered.</b> Going from 40k to 120k steps raised every result, and the loop advantage survived.</p></div>
-    <div class="row"><span class="pill no">Broken</span><p><b>Numbers longer than training fail.</b> The place-value tags turn them into nonsense.</p></div>
-    <div class="row"><span class="pill no">Broken</span><p><b>A model trained at 8 loops only works at 8.</b> It can't yet skip loops on easy problems.</p></div>
+    <div class="row"><span class="pill yes">Holds</span><p><b>The models know digit places.</b> The errors are in computing digits, mostly carry slips.</p></div>
+    <div class="row"><span class="pill yes">Holds</span><p><b>No model has finished learning.</b> Every run was still improving at 120k steps.</p></div>
+    <div class="row"><span class="pill no">Broken</span><p><b>Numbers longer than training fail.</b> A random shift of the place tags turns nonsense into near misses, but exact answers are still about 0.</p></div>
+    <div class="row"><span class="pill no">Broken</span><p><b>A model trained at 8 loops only works at 8.</b> Its state never settles: it moves about its own size every pass, and accuracy exists only at pass 8.</p></div>
     <div class="row"><span class="pill mixed">Depends</span><p><b>Reversed answers</b> hurt the small models and help the big one.</p></div>
-    <div class="row"><span class="pill open">Open</span><p><b>How loops do it.</b> Does each pass work through one level of brackets? Can a model pick its own loop count? Does width fix number size?</p></div>
+    <div class="row"><span class="pill no">Not shown</span><p><b>One bracket level per pass.</b> Probes find levels 1–3 only, and gradually, the same in deep.</p></div>
+    <div class="row"><span class="pill yes">Holds</span><p><b>The model can tell it will fail.</b> Its state at <code>=</code> predicts a wrong answer well, but mostly from reading the problem, before any looping.</p></div>
+    <div class="row"><span class="pill yes">Holds</span><p><b>More carry practice fixes carry slips.</b> Exact on 2–3 digit sums and differences rises by 0.32–0.44 in every model. Looped gains least. Nested problems barely move.</p></div>
   </div>
 </section>
 
@@ -260,6 +264,24 @@ step 3   -10 + 7 = -3                 needs step 2
   </div>
 </section>
 
+<section aria-labelledby="f7">
+  <h2 id="f7">Wider layers help looped, not deep</h2>
+  <div class="wwr">
+    <div><b>What</b><div><p>The three models at widths 256 (as above), 384 and 512, without place tags, 120k steps, one run each.</p></div></div>
+    <div><b>Why</b><div><p>If number size is about weights, wider layers should help. Looped has only 2 layers, so width is the one place to add capacity.</p></div></div>
+    <div><b>Result</b><div><div class="scroll"><table>
+      <thead><tr><th class="l">model</th><th>width 256</th><th>384</th><th>512</th></tr></thead>
+      <tbody>
+        <tr><td class="l">shallow</td><td>0.34 / 0.26 / 0.19</td><td>0.40 / 0.30 / 0.20</td><td>0.42 / 0.34 / 0.24</td></tr>
+        <tr><td class="l">looped</td><td>0.45 / 0.37 / 0.33</td><td>0.46 / 0.42 / 0.36</td><td>0.53 / 0.57 / 0.43</td></tr>
+        <tr><td class="l">deep</td><td>0.55 / 0.62 / 0.43</td><td>0.53 / 0.56 / 0.42</td><td>0.57 / 0.62 / 0.42</td></tr>
+      </tbody></table></div>
+      <p class="note">Each cell: multi-digit inputs / big answers / depth 8.</p>
+      <p>From 256 to 512, looped gains +0.08 / +0.20 / +0.10. Deep gains about nothing. Looped still beats shallow at depth 8 by +0.14 to +0.20 at every width. The rule written beforehand needed +0.10 on multi-digit inputs for looped, and it got +0.08, so the hypothesis is not supported as written.</p></div></div>
+    <div><b>Meaning</b><div><p>Deep already has 16 separate layers, so width adds little. Looped puts its extra capacity into width and nearly catches up: at about the same weights (looped 512, 18M against deep 256, 19M) they score 0.53 / 0.57 / 0.43 against 0.55 / 0.62 / 0.43.</p></div></div>
+  </div>
+</section>
+
 <section aria-labelledby="f4">
   <h2 id="f4">Place-value tags break on numbers longer than training</h2>
   <div class="wwr">
@@ -272,10 +294,13 @@ step 3   -10 + 7 = -3                 needs step 2
         <tr><td>Deep, no tags</td><td>0.98</td><td>0.55</td><td class="pos">0.93</td><td><code>15545</code></td></tr>
         <tr><td>Looped, tags</td><td>0.16</td><td>0.05</td><td class="neg">0.01</td><td>–</td></tr>
         <tr><td>Deep, tags</td><td>0.63</td><td>0.07</td><td class="neg">0.10</td><td><code>7539</code></td></tr>
+        <tr><td>Looped, tags shifted at random</td><td></td><td></td><td class="pos">0.97</td><td></td></tr>
+        <tr><td>Looped, separate question and answer tags</td><td></td><td></td><td class="neg">0.00</td><td></td></tr>
       </tbody></table></div>
+      <p class="note">The last two rows are 40k-step runs with a fix for the tags. Blank cells were not measured.</p>
       <p>Without tags the models estimate well. With tags the answers are nonsense. Yet tags help a lot on trained sizes: 3-digit sums go from 0.24 to 0.74 exact.</p>
       <p class="note">The no-tag models had 40k training steps, the tagged ones 120k.</p></div></div>
-    <div><b>Meaning</b><div><p>Question digits only ever had labels 1–3. Label 4 only appeared on the 4th answer digit. So a thousands digit arrives labelled as an answer position. This is a likely cause, not yet tested.</p></div></div>
+    <div><b>Meaning</b><div><p>Question digits only ever had labels 1–3, so a thousands digit arrives with a label the model never saw on an input. Shifting all labels by a random amount in training fixes the nonsense: the answers become near misses, like the no-tag models. Exact 4-digit answers are still about 0 for every fix.</p></div></div>
   </div>
 </section>
 
@@ -304,6 +329,92 @@ step 3   -10 + 7 = -3                 needs step 2
   </div>
 </section>
 
+<section aria-labelledby="inside">
+  <h2 id="inside">Inside the model</h2>
+  <p>These tests train no new models. A <b>probe</b> is a tiny linear classifier that tries to read one fact from the model's internal state. If it reads the fact well, the state holds it. It does not prove the model uses it.</p>
+
+  <div class="wwr">
+    <div><b>What</b><div><p>Does each pass work through one level of brackets, innermost first? Probe for each bracketed piece's value, pass by pass.</p></div></div>
+    <div><b>Result</b><div><p>No staircase. Only levels 1–3 can be read at all, and levels 2 and 3 appear together and gradually. Level 1 is done before the loop starts. Deep shows the same order over its layers. Levels 4 and up stay at guessing level, even though looped answers depth-4 problems right 96% of the time.</p></div></div>
+    <div><b>Meaning</b><div><p>The loop doesn't store intermediate results as readable digits where each piece ends. How it buys steps is still open.</p></div></div>
+  </div>
+
+  <div class="wwr">
+    <div><b>What</b><div><p>Does the model know digit places? On 9,000 problems with multi-digit inputs, read each number's length and digits, and the place of the answer digit about to be written.</p></div></div>
+    <div><b>Result</b><div><div class="scroll"><table>
+      <thead><tr><th class="l">read from the state (chance)</th><th>shallow 512</th><th>looped 512</th><th>deep 512</th></tr></thead>
+      <tbody>
+        <tr><td class="l">number length (0.44)</td><td>0.99</td><td>0.95</td><td>0.98</td></tr>
+        <tr><td class="l">ones / tens / hundreds digit (0.11)</td><td>0.97 / 0.82 / 0.92</td><td>0.97 / 0.57 / 0.85</td><td>0.92 / 0.76 / 0.89</td></tr>
+        <tr><td class="l">place of the next answer digit (0.25)</td><td>0.97</td><td>0.96</td><td>0.99</td></tr>
+        <tr><td class="l">same, on problems it gets wrong</td><td>0.97</td><td>0.95</td><td>0.99</td></tr>
+      </tbody></table></div></div></div>
+    <div><b>Meaning</b><div><p>Places are known, also on wrong answers. Teaching place value is not the fix. The digit values go wrong.</p></div></div>
+  </div>
+
+  <div class="wwr">
+    <div><b>What</b><div><p>Is it the carries? On 14,105 unseen <code>a+b</code> and <code>a-b</code> problems, read the carry into each answer digit, and check each wrong answer's first wrong digit.</p></div></div>
+    <div><b>Result</b><div><div class="scroll"><table>
+      <thead><tr><th class="l"></th><th>shallow</th><th>looped</th><th>deep</th></tr></thead>
+      <tbody>
+        <tr><td class="l">first wrong digit is a carry slip (random 0.11)</td><td>0.48–0.56</td><td>0.59–0.69</td><td>0.59–0.60</td></tr>
+        <tr><td class="l">carry readable, problems right / wrong (chance 0.52–0.59)</td><td>0.93–0.95 / 0.89–0.92</td><td>0.87–0.91 / 0.80–0.90</td><td>0.88–0.92 / 0.85–0.91</td></tr>
+        <tr><td class="l">carry readable at the slipped digit itself</td><td>0.85–0.90</td><td>0.69–0.85</td><td>0.79–0.83</td></tr>
+      </tbody></table></div>
+      <p class="note">Ranges over widths 256 and 512. A carry slip: the wrong digit is exactly what that column gives with the carry flipped, like <code>195+7=212</code>.</p>
+      <p>Most errors are carry slips. Yet at the slipped digit, the state usually still holds the right carry. Long carry chains like <code>999+1</code> cause only 2–9% of first errors.</p></div></div>
+    <div><b>Meaning</b><div><p>The model mostly works out the carry and then fails to apply it. That pointed to the carry-data test below.</p></div></div>
+  </div>
+
+  <div class="wwr">
+    <div><b>What</b><div><p>Does the looped model's state settle over passes, like a system reaching rest? Run it out to 16 passes and measure how much the state moves each pass.</p></div></div>
+    <div><b>Result</b><div><div class="scroll"><table>
+      <thead><tr><th class="l">looped, width</th><th>256</th><th>384</th><th>512</th></tr></thead>
+      <tbody>
+        <tr><td class="l">state change per pass, at pass 2 / 8 / 16</td><td>1.04 / 0.87 / 0.39</td><td>1.30 / 1.00 / 0.50</td><td>1.28 / 1.10 / 0.76</td></tr>
+        <tr><td class="l">exact, stopping at pass 7 / 8 / 9</td><td>0.05 / 0.56 / 0.05</td><td>0.02 / 0.58 / 0.02</td><td>0.02 / 0.67 / 0.03</td></tr>
+      </tbody></table></div>
+      <p class="note">State change: distance moved in one pass, relative to the state's size. 1.0 means it moved as far as its own size. 2,400 problems, 1-digit inputs, depths 1–8.</p>
+      <p>It never settles, at any depth. The state moves less after pass 8 but is still far from rest at 16. One model was right 18% of the time on every even pass after 8 and 3% on odd ones, which looks like a 2-step cycle.</p></div></div>
+    <div><b>Meaning</b><div><p>Pass 8 is a trained stopping point, not a resting state. That is why a model trained at 8 loops fails at any other count. A model that picks its own loop count has to be trained at several counts.</p></div></div>
+  </div>
+
+  <div class="wwr">
+    <div><b>What</b><div><p>Does the model know it will get a problem wrong before it answers? Read "will be right" from the state at <code>=</code>, and compare with what the prompt alone gives away (depth, number size, length).</p></div></div>
+    <div><b>Result</b><div><div class="scroll"><table>
+      <thead><tr><th class="l">how well each predicts "will be right" (AUC, 0.5 = no idea)</th><th>shallow</th><th>looped</th><th>deep</th></tr></thead>
+      <tbody>
+        <tr><td class="l">model's state at <code>=</code>, end</td><td>0.94–0.95</td><td>0.95</td><td>0.94</td></tr>
+        <tr><td class="l">same state, before the loop or core layers</td><td>0.89–0.91</td><td>0.88–0.90</td><td>0.88</td></tr>
+        <tr><td class="l">prompt features: depth, operators, input digits, length</td><td>0.83–0.84</td><td>0.78–0.79</td><td>0.79–0.80</td></tr>
+        <tr><td class="l">model's confidence in its first digit</td><td>0.55–0.56</td><td>0.52–0.60</td><td>0.54–0.57</td></tr>
+      </tbody></table></div>
+      <p class="note">12,000 held-out problems, depths 1–8, all input sizes. Ranges over widths 256 and 512.</p>
+      <p>The state predicts failure much better than the prompt's visible features or the model's own confidence. But most of that is there before any looping. The loop adds only +0.05 to +0.07, about what deep adds over its layers.</p></div></div>
+    <div><b>Meaning</b><div><p>A signal for stopping early can be read from the state. It mostly reflects how hard the problem is, read in detail, not the model noticing its own progress.</p></div></div>
+  </div>
+</section>
+
+<section aria-labelledby="f8">
+  <h2 id="f8">More carry problems in training</h2>
+  <div class="wwr">
+    <div><b>What</b><div><p>Only 3% of the simplest training problems had 2 or more carries. Replace a share of them with carry-heavy sums and differences like <code>967+126</code>, then train the three models again (40k steps, two runs each).</p></div></div>
+    <div><b>Why</b><div><p>If slips come from too few examples, more carries should fix them. If loops use the extra practice better, looped should gain more than shallow.</p></div></div>
+    <div><b>Result</b><div><div class="scroll"><table>
+      <thead><tr><th class="l">exact accuracy</th><th>shallow</th><th>looped</th><th>deep</th></tr></thead>
+      <tbody>
+        <tr><td class="l">unseen 2–3 digit sums and differences, usual data</td><td>0.33</td><td>0.47</td><td>0.41</td></tr>
+        <tr><td class="l">same, with carry practice</td><td>0.77</td><td>0.79</td><td>0.82</td></tr>
+        <tr><td class="l">gain</td><td>+0.44</td><td>+0.32</td><td>+0.42</td></tr>
+        <tr><td class="l">held-out depths 1–8, usual → carry practice</td><td>0.22 → 0.23</td><td>0.35 → 0.35</td><td>0.35 → 0.38</td></tr>
+        <tr><td class="l">multi-digit inputs, depths 1–3</td><td>0.22 → 0.24</td><td>0.32 → 0.33</td><td>0.34 → 0.37</td></tr>
+      </tbody></table></div>
+      <p class="note">Mean of two runs each. 14,105 problems, none in training. Carry practice: half of the simplest training problems replaced, picked from a shallow pilot at 0 / 10 / 25 / 50% that scored 0.23 / 0.47 / 0.64 / 0.76. Shallow's two usual-data runs differ a lot (0.23 and 0.44).</p>
+      <p>Every model gets much better at the kind of problem it practiced. Looped gains least, in both runs. Inside nested problems the gain is 0.01–0.03, and big answers and depth 8 don't move.</p></div></div>
+    <div><b>Meaning</b><div><p>Slips came largely from too few examples. The fix is data, not loops. It doesn't spread to numbers inside nested problems, so those need their own practice.</p></div></div>
+  </div>
+</section>
+
 <section aria-labelledby="runs">
   <h2 id="runs">Every run so far</h2>
   <div class="scroll"><table>
@@ -316,6 +427,10 @@ step 3   -10 + 7 = -3                 needs step 2
       <tr><td class="l">Long runs, reversed</td><td>6</td><td class="l">Same, reversed answers</td><td class="l">Helps deep, hurts shallow.</td></tr>
       <tr><td class="l">Add / subtract tests</td><td>24</td><td class="l">Trained models on new test sets</td><td class="l">Number size, not lookup. Operator type irrelevant.</td></tr>
       <tr><td class="l">4-digit check</td><td>4</td><td class="l">How close are the answers?</td><td class="l">Tags break longer numbers.</td></tr>
+      <tr><td class="l">Tag fixes</td><td>4</td><td class="l">Shifted or separate tags</td><td class="l">Shifting turns nonsense into near misses. Exact still about 0.</td></tr>
+      <tr><td class="l">Wider layers</td><td>9</td><td class="l">Three models at widths 256, 384, 512</td><td class="l">Width helps looped, not deep. Loops still buy steps.</td></tr>
+      <tr><td class="l">Probes</td><td>0</td><td class="l">Brackets, places, carries, settling, knowing failure</td><td class="l">Places known. Errors are carry slips. The state never settles. It predicts failure, mostly from the prompt.</td></tr>
+      <tr><td class="l">Carry data</td><td>14</td><td class="l">More carry-heavy problems in training</td><td class="l">Fixes slips on the practiced kind in every model. Looped gains least. Nested problems barely move.</td></tr>
     </tbody></table></div>
   <p class="note">An earlier track tried adding loops to a pretrained Qwen model. It is paused because it didn't work. Details are in the project's <code>docs/</code> folder.</p>
 </section>
@@ -325,7 +440,10 @@ step 3   -10 + 7 = -3                 needs step 2
   <ul>
     <li>Two runs per model. They agree within 0.01–0.04 on most results and differ by up to 0.10 on 3-digit answers.</li>
     <li>No test problem appears in training, except where noted.</li>
-    <li>The models are tiny (256 wide) and still improving. Deep's edge on numbers may shrink with width or more training.</li>
+    <li>The width test has one run per width. Its small gaps (+0.08 against a +0.10 bar, deep's lead of 0.04) are within run-to-run noise.</li>
+    <li>The models are tiny and still improving at 120k steps. Deep learns faster early, so some of its lead may be speed, not ceiling.</li>
+    <li>The carry test trained for 40k steps, a third of the long runs.</li>
+    <li>Probes read facts from the state with a linear classifier. Reading a fact does not show the model uses it.</li>
   </ul>
 </section>
 
@@ -333,24 +451,17 @@ step 3   -10 + 7 = -3                 needs step 2
   <h2 id="road">What's next</h2>
   <p class="read">The goal is a recipe that mostly works for arithmetic, then wider models toward middle-school math.</p>
   <div>
-    <div class="stage"><div class="when">Next</div><div><h3>Watch the loops work <span class="tag">no training needed</span></h3><ul>
-      <li>Plot what each attention head looks at on each pass, using the trained models.</li>
-      <li>Hypothesis: each pass works through one level of brackets, innermost first. That would show how loops buy steps.</li>
+    <div class="stage"><div class="when">Next</div><div><h3>A second run for the width test <span class="tag">4 runs, about 8 GPU hours</span></h3><ul>
+      <li>Looped and deep at widths 256 and 512 again, so the small gaps can be told from noise.</li>
     </ul></div></div>
-    <div class="stage"><div class="when">Next</div><div><h3>Fix longer numbers <span class="tag">3–5 runs</span></h3><ul>
-      <li>Shift the tags by a random amount during training, or give question and answer separate tags. Compare with no tags.</li>
-      <li>Success: 4-digit sums above 0.5 exact, with no loss on trained sizes.</li>
-    </ul></div></div>
-    <div class="stage"><div class="when">Then</div><div><h3>Let the model pick its loop count <span class="tag">H9</span></h3><ul>
+    <div class="stage"><div class="when">Next</div><div><h3>Let the model pick its loop count <span class="tag">a few runs</span></h3><ul>
       <li>Train it to give a usable answer after every pass, then let it stop early.</li>
       <li>Success: few passes on easy problems, more on hard ones, same accuracy. Neither close paper did this.</li>
     </ul></div></div>
-    <div class="stage"><div class="when">Then</div><div><h3>Settle the recipe</h3><ul>
-      <li>All model sizes with the fixed recipe, two runs each.</li>
-      <li>Side tests: let question tokens see each other, and change which layers loop.</li>
+    <div class="stage"><div class="when">Then</div><div><h3>Carry practice inside nested problems <span class="tag">about 6 runs</span></h3><ul>
+      <li>Put carry-heavy numbers inside deeper problems, where the gain did not reach.</li>
     </ul></div></div>
-    <div class="stage"><div class="when">Later</div><div><h3>Wider models, harder math</h3><ul>
-      <li>Width 512–1024. Does width fix number size, with loops still adding steps?</li>
+    <div class="stage"><div class="when">Later</div><div><h3>Harder math</h3><ul>
       <li>Chained definitions like <code>a=3*4; b=a+2</code>, then algebra like <code>3*x+5=20</code>.</li>
     </ul></div></div>
   </div>
