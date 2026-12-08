@@ -7,7 +7,7 @@ Walter wants to learn protein modelling and ML research. Target (PD-001): train 
 
 ## Running now (updated 2026-12-07 23:00 EST)
 
-- **P1 Tasks 4 and 5** running in parallel (two agents): perplexity + helix/strand/coil probe, and contacts from attention. CPU only; the GPU is idle until P2a.
+- **P1 Task 4** running (perplexity + helix/strand/coil probe). Task 5 (contacts) is done, `f34d959`: it uses the same 8 Å rule as TAPE, and the cache has only valid (224) and test (40) proteins, no train split. CPU only; the GPU is idle until P2a.
 - **Overnight watcher.** One-shot check-in at 22:52 EST, then every 30 minutes (each check-in schedules the next). It reviews finished tasks, starts the next one, refreshes the dashboard, commits the latest updates, and starts P2a when P1 passes its gates.
 
 ## Progress on P1
