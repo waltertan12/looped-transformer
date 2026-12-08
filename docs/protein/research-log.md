@@ -75,3 +75,11 @@ Why this does not change learning: sorting happens inside one batch. Each step s
 | Looped, 3 blocks x 2 loops | 411,000 (last line 411,082) | 0.23 | about 11.8 billion |
 
 Padding fell from about 70% to 23%, and speed rose 3.2 times. The looped model costs the same compute as the deep one (same number of block passes), so equal speed is expected. 8 hours at this speed covers about 11.8 billion letters, close to the planned 10 billion.
+
+## 2026-12-07 · Contact labels checked against TAPE (P1 task 5)
+
+**TAPE rule.** TAPE's `ProteinnetDataset.__getitem__` (`tape/datasets.py`) builds the contact map as `np.less(squareform(pdist(item['tertiary'])), 8.0)`. It marks a pair as invalid if either letter has `valid_mask` false or if `|i-j| < 6`. Our rule is the same: distance below 8.0 on `tertiary`, then pairs with separation under 6 and invalid letters are left out.
+
+**What `tertiary` holds.** The TAPE code does not name the atom. The pickles from `proteinea/contact_prediction` give shape `(L, 3)` for every protein (valid: 224 proteins, test: 40, none over 1,022 letters). The distance between neighbouring letters averages 3.81 Angstrom, which is the C-alpha to C-alpha spacing. So `tertiary` is one atom per letter, the C-alpha, in Angstrom. Letters with no structure have all-zero coordinates, and `valid_mask` hides them. The rule matches TAPE, so no change is needed.
+
+**Note.** Only `valid.pickle` and `test.pickle` are in the local cache. There is no `train.pickle` for the contact reader, so the 20 reader-fit proteins come from `valid` (as Task 6 plans).
