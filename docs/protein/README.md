@@ -30,3 +30,4 @@ Script `scripts/protein_p0.py`, output `results/protein/p0/p0.json`, page `visua
 | `research-log.md` | reasoning and results in time order |
 | `prior-art/esm2.md` | ESM-2 reference note (partial) |
 | `visual/p0-amino-acids.html` | P0 page: the amino-acid map |
+| `visual/training.html`, `visual/dashboard.json` | P1 training dashboard: progress, scores against ESM-2, curves. Refresh with `scripts/protein_dashboard_export.py` (template `scripts/protein_dashboard.template.html`) |

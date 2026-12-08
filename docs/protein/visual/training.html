@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<title>Protein training dashboard</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap">
+<style>
+/* Layout: one reading column. Progress table first, one paragraph on the charts, scores table, then
+   five charts. Series colour = model, dashed = seed 1, grey lines = reference models. */
+:root {
+  --plane: #f9f9f7; --surface: #fcfcfb; --ink: #0b0b0b; --ink-2: #52514e; --muted: #898781;
+  --grid: #e1e0d9; --axis: #c3c2b7; --ring: rgba(11,11,11,0.10);
+  --s-shallow: #2a78d6; --s-looped: #eb6834; --s-deep: #1baf7a;
+  --f-display: "Space Grotesk", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --f-body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --f-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --plane: #0d0d0d; --surface: #1a1a19; --ink: #f0efec; --ink-2: #c3c2b7; --muted: #898781;
+  --grid: #2c2c2a; --axis: #383835; --ring: rgba(255,255,255,0.10);
+  --s-shallow: #3987e5; --s-looped: #d95926; --s-deep: #199e70; color-scheme: dark; } }
+:root[data-theme="dark"] {
+  --plane: #0d0d0d; --surface: #1a1a19; --ink: #f0efec; --ink-2: #c3c2b7; --muted: #898781;
+  --grid: #2c2c2a; --axis: #383835; --ring: rgba(255,255,255,0.10);
+  --s-shallow: #3987e5; --s-looped: #d95926; --s-deep: #199e70; color-scheme: dark; }
+* { box-sizing: border-box; }
+body { background: var(--plane); color: var(--ink); font: 15px/1.55 var(--f-body); margin: 0;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+main { max-width: 960px; margin: 0 auto; padding-block: 32px 72px; display: grid; gap: 28px; }
+h1, h2, h3 { font-family: var(--f-display); margin: 0; line-height: 1.2; font-weight: 600; }
+h1 { font-size: 2rem; } h2 { font-size: 1.25rem; } h3 { font-size: 0.95rem; color: var(--ink-2); }
+p { margin: 0; }
+.meta { color: var(--muted); font-size: 0.9rem; }
+.note { font-size: 0.85rem; color: var(--muted); }
+code { font-family: var(--f-mono); font-size: 0.88em; }
+section { display: grid; gap: 12px; min-width: 0; }
+main > section + section { border-top: 1px solid var(--grid); padding-top: 24px; }
+table { border-collapse: collapse; font-size: 0.88rem; font-variant-numeric: tabular-nums; width: 100%; }
+th, td { padding: 6px 8px; text-align: right; border-bottom: 1px solid var(--grid); white-space: nowrap; }
+th:first-child, td:first-child { text-align: left; }
+th { color: var(--muted); font-weight: 600; }
+.scroll { overflow-x: auto; }
+.sw { width: 16px; height: 0; border-top: 2px solid; display: inline-block; vertical-align: middle; margin-right: 6px; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 0.85rem; color: var(--ink-2); }
+.running { color: var(--s-deep); font-weight: 600; }
+.stopped { color: var(--muted); }
+.charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 24px 16px; }
+.chart { position: relative; min-width: 0; }
+svg { display: block; width: 100%; height: auto; overflow: visible; }
+svg text { fill: var(--muted); font: 11px var(--f-body); font-variant-numeric: tabular-nums; }
+.tip { position: absolute; pointer-events: none; background: var(--surface); border: 1px solid var(--ring); border-radius: 8px;
+  padding: 8px 10px; font-size: 0.8rem; color: var(--ink); box-shadow: 0 4px 14px rgba(0,0,0,0.12); min-width: 160px; font-variant-numeric: tabular-nums; z-index: 2; }
+.tip .row { display: flex; justify-content: space-between; gap: 12px; color: var(--ink-2); }
+.tip .row i { width: 10px; height: 2px; display: inline-block; margin-right: 6px; vertical-align: middle; }
+</style>
+</head>
+<body>
+<main>
+  <header style="display:grid;gap:8px">
+    <h1>Protein training dashboard</h1>
+    <p class="meta" id="summary"></p>
+  </header>
+
+  <section>
+    <h2>Progress</h2>
+    <p class="note">Data as of <span id="asof"></span>. Estimated finish uses the speed of the last 10 log lines and stops at the hour budget.</p>
+    <div class="scroll"><table id="progress"></table></div>
+  </section>
+
+  <section>
+    <h2>How to read the charts</h2>
+    <p><b>Training loss</b> is how wrong the model is at filling in hidden letters on the batches it trains on. Lower is better.
+      <b>Held-out perplexity</b> is the same task on proteins it never trained on, as the average number of letters it is torn between. Lower is better.
+      <b>Secondary-structure accuracy (Q3)</b> is how often a simple probe on the model's internal states calls each position helix, strand or coil correctly.
+      <b>Strand recall</b> is the share of true strand positions found, the hardest of the three.
+      <b>Contact precision</b> is how many of the 20% most-likely distant residue pairs (24 or more apart) truly touch in the folded protein.
+      The last three are higher is better. Grey lines are reference models: ESM-2 8M and 35M (trained by others) and a randomly initialised model.</p>
+  </section>
+
+  <section>
+    <h2>Scores at the latest checkpoint</h2>
+    <div class="scroll"><table id="scores"></table></div>
+  </section>
+
+  <section>
+    <h2>Curves</h2>
+    <div class="legend" id="legend"></div>
+    <div class="charts" id="charts"></div>
+    <p class="note">The x axis is billions of letters seen. Hover a chart for values. Data: <code>results/protein/runs/*/metrics.jsonl</code> and <code>results/protein/reference/*.json</code>, exported by <code>scripts/protein_dashboard_export.py</code>.</p>
+  </section>
+</main>
+
+<script>
+const DATA = {"generated":"2026-12-08T04:00:37+00:00","runs":[{"run":"smoke-deep","model":"deep","seed":0,"status":"running","letters":25025613,"letters_total":200000000,"hours":0.1,"elapsed_h":0.019232198927137588,"letters_per_s":295357.4823422209,"eta":"2026-12-08T04:05:27+00:00","train":[[250199,3.606808602809906],[25025613,2.658517450094223]],"ckpt":[]}],"reference":{"esm2_35m":{"ppl":10.22941478211881,"ss_q3":0.7848358805924548,"ss_recall_H":0.8120230175896829,"ss_recall_E":0.6875097897935528,"ss_recall_C":0.8129636674909644,"ss_layer":11,"ss_best_layer":11,"contact_l5_short":0.349213106045534,"contact_l5_medium":0.3049291754221183,"contact_l5_long":0.3331313867201474,"contact_n":228,"contact_n_skipped":16,"seconds":60.49661946296692,"quick":false},"esm2_8m":{"ppl":12.863027798650728,"ss_q3":0.7422002485921214,"ss_recall_H":0.7671305554421908,"ss_recall_E":0.6263274960057642,"ss_recall_C":0.7814659818654492,"ss_layer":6,"ss_best_layer":6,"contact_l5_short":0.25581474072438076,"contact_l5_medium":0.210474520976462,"contact_l5_long":0.20375799259595334,"contact_n":228,"contact_n_skipped":16,"seconds":27.072840690612793,"quick":false},"random_deep":{"ppl":36.85805472072717,"ss_q3":0.5111137343675136,"ss_recall_H":0.482940864383953,"ss_recall_E":0.3093574762695404,"ss_recall_C":0.6350897216409866,"ss_layer":2,"ss_best_layer":2,"contact_l5_short":0.02986682190061188,"contact_l5_medium":0.027786734146437567,"contact_l5_long":0.017484088997518563,"contact_n":228,"contact_n_skipped":16,"seconds":78.20071411132812,"quick":false},"random_looped":{"ppl":34.936080050782955,"ss_q3":0.511447042239829,"ss_recall_H":0.4792474390890911,"ss_recall_E":0.3109238432379938,"ss_recall_C":0.6379272081668886,"ss_layer":2,"ss_best_layer":2,"contact_l5_short":0.02986682190061188,"contact_l5_medium":0.027786734146437567,"contact_l5_long":0.017484088997518563,"contact_n":228,"contact_n_skipped":16,"seconds":81.83909916877747,"quick":false},"random_shallow":{"ppl":35.69215855260829,"ss_q3":0.511447042239829,"ss_recall_H":0.4792474390890911,"ss_recall_E":0.3109238432379938,"ss_recall_C":0.6379272081668886,"ss_layer":2,"ss_best_layer":2,"contact_l5_short":0.02986682190061188,"contact_l5_medium":0.027786734146437567,"contact_l5_long":0.017484088997518563,"contact_n":228,"contact_n_skipped":16,"seconds":39.09046745300293,"quick":false}}};
+(() => {
+  const MODELS = { shallow: ["--s-shallow", "Shallow"], looped: ["--s-looped", "Looped"], deep: ["--s-deep", "Deep"] };
+  const REFS = [
+    ["esm2_8m", "ESM-2 8M", "7 3"], ["esm2_35m", "ESM-2 35M", "2 3"], ["random_deep", "Random weights", "1 3"]];
+  const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+  const NS = "http://www.w3.org/2000/svg";
+  const draws = [];
+  const num = (v) => typeof v === "number" && isFinite(v);
+  const f = (v, d = 3) => (num(v) ? v.toFixed(d) : "–");
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const el = (tag, attrs, parent) => {
+    const e = document.createElementNS(NS, tag);
+    for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
+    if (parent) parent.appendChild(e);
+    return e;
+  };
+  const when = (iso) => new Date(iso).toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
+  const runs = [...DATA.runs].sort((a, b) => Object.keys(MODELS).indexOf(a.model) - Object.keys(MODELS).indexOf(b.model) || a.seed - b.seed);
+  const refs = REFS.filter((r) => DATA.reference[r[0]]);
+  const latest = (r) => (r.ckpt && r.ckpt.length ? r.ckpt[r.ckpt.length - 1] : null);
+
+  // header and tables
+  document.getElementById("asof").textContent = when(DATA.generated);
+  const nRun = runs.filter((r) => r.status === "running").length;
+  document.getElementById("summary").textContent = runs.length
+    ? `${runs.length} run${runs.length > 1 ? "s" : ""}, ${nRun} running. Reference scores: ${refs.map((r) => r[1]).join(", ") || "none"}.`
+    : `No runs yet. Showing the reference scores only.`;
+
+  const head = (cols) => "<thead><tr>" + cols.map((c) => `<th>${c}</th>`).join("") + "</tr></thead>";
+  const P = document.getElementById("progress");
+  P.innerHTML = head(["run", "model", "seed", "status", "letters (B)", "budget (B)", "done", "hours", "hour budget", "est. finish"]) + "<tbody>" +
+    (runs.length ? runs.map((r) => {
+      const pct = num(r.letters_total) && r.letters_total > 0 ? (100 * r.letters) / r.letters_total : null;
+      return `<tr><td>${esc(r.run)}</td><td>${MODELS[r.model][1]}</td><td>${r.seed}</td><td class="${r.status}">${r.status}</td>` +
+        `<td>${f(r.letters / 1e9, 3)}</td><td>${num(r.letters_total) ? f(r.letters_total / 1e9, 1) : "–"}</td>` +
+        `<td>${pct === null ? "–" : pct.toFixed(1) + "%"}</td><td>${f(r.elapsed_h, 2)}</td><td>${num(r.hours) ? f(r.hours, 1) : "–"}</td>` +
+        `<td>${r.eta ? when(r.eta) : "–"}</td></tr>`;
+    }).join("") : `<tr><td colspan="10" style="text-align:left;color:var(--muted)">No runs yet.</td></tr>`) + "</tbody>";
+
+  const S = document.getElementById("scores");
+  const rows = [
+    ...runs.map((r) => ({ name: `${r.run} (${MODELS[r.model][1].toLowerCase()}, seed ${r.seed})`, s: latest(r), at: latest(r) ? latest(r).letters : null })),
+    ...refs.map((r) => ({ name: r[1], s: DATA.reference[r[0]], at: null }))];
+  S.innerHTML = head(["model", "at letters (B)", "perplexity", "Q3", "strand recall", "contact precision (long)"]) + "<tbody>" +
+    rows.map((x) => x.s
+      ? `<tr><td>${esc(x.name)}</td><td>${x.at === null ? "–" : f(x.at / 1e9, 3)}</td><td>${f(x.s.ppl, 2)}</td><td>${f(x.s.ss_q3)}</td><td>${f(x.s.ss_recall_E)}</td><td>${f(x.s.contact_l5_long)}</td></tr>`
+      : `<tr><td>${esc(x.name)}</td><td colspan="5" style="text-align:left;color:var(--muted)">no checkpoint scored yet</td></tr>`).join("") + "</tbody>";
+
+  // legend
+  const sw = (color, dash, label) => `<span><i class="sw" style="border-color:${color};${dash ? "border-top-style:dashed" : ""}"></i>${label}</span>`;
+  document.getElementById("legend").innerHTML =
+    Object.entries(MODELS).map(([m, [v, l]]) => sw(`var(${v})`, false, l)).join("") + sw("var(--ink-2)", true, "dashed: seed 1") +
+    refs.map((r) => `<span><svg width="22" height="6" style="display:inline-block;vertical-align:middle;margin-right:6px"><line x1="0" x2="22" y1="3" y2="3" stroke="var(--ink-2)" stroke-width="1.5" stroke-dasharray="${r[2]}"/></svg>${r[1]}</span>`).join("");
+
+  // charts
+  const xMax = Math.max(0.25, ...runs.map((r) => Math.max(r.letters || 0, ...(r.train || []).map((p) => p[0]), ...(r.ckpt || []).map((c) => c.letters || 0)))) / 1e9;
+  const niceTicks = (lo, hi, n = 4) => {
+    const span = hi - lo, raw = span / n, mag = Math.pow(10, Math.floor(Math.log10(raw)));
+    const step = [1, 2, 2.5, 5, 10].map((k) => k * mag).find((s) => s >= raw);
+    const out = []; for (let v = Math.ceil(lo / step) * step; v <= hi + 1e-9; v += step) out.push(+v.toFixed(10));
+    return out;
+  };
+  function chart(host, { title, series, refKey, yLabel, fmt, pad = 0.08 }) {
+    const box = document.createElement("div"); box.className = "chart";
+    box.innerHTML = `<h3>${title}</h3>`; host.appendChild(box);
+    const W = 460, H = 260, m = { l: 48, r: 12, t: 14, b: 32 };
+    const svg = el("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": title }, null); box.appendChild(svg);
+    const tip = document.createElement("div"); tip.className = "tip"; tip.hidden = true; box.appendChild(tip);
+    const refVals = refs.map((r) => ({ r, v: DATA.reference[r[0]][refKey] })).filter((x) => num(x.v));
+    const all = [...series.flatMap((s) => s.pts.map((p) => p[1])), ...refVals.map((x) => x.v)].filter(num);
+    let lo = all.length ? Math.min(...all) : 0, hi = all.length ? Math.max(...all) : 1;
+    if (hi - lo < 1e-9) { hi = lo + 1; }
+    lo -= (hi - lo) * pad; hi += (hi - lo) * pad;
+    if (lo < 0 && Math.min(...all, 1) >= 0) lo = 0;
+    const X = (x) => m.l + (x / xMax) * (W - m.l - m.r);
+    const Y = (v) => m.t + (1 - (v - lo) / (hi - lo)) * (H - m.t - m.b);
+    const draw = () => {
+      svg.innerHTML = "";
+      const grid = css("--grid"), axis = css("--axis");
+      niceTicks(lo, hi).forEach((v) => {
+        el("line", { x1: m.l, x2: W - m.r, y1: Y(v), y2: Y(v), stroke: grid, "stroke-width": 1 }, svg);
+        el("text", { x: m.l - 6, y: Y(v) + 4, "text-anchor": "end" }, svg).textContent = fmt(v);
+      });
+      niceTicks(0, xMax, 5).forEach((x) => { el("text", { x: X(x), y: H - m.b + 16, "text-anchor": "middle" }, svg).textContent = x; });
+      el("line", { x1: m.l, x2: W - m.r, y1: H - m.b, y2: H - m.b, stroke: axis, "stroke-width": 1 }, svg);
+      el("text", { x: W - m.r, y: H - 2, "text-anchor": "end" }, svg).textContent = "letters seen (billions)";
+      el("text", { x: m.l, y: m.t - 3 }, svg).textContent = yLabel;
+      refVals.forEach(({ r, v }) => el("line", { x1: m.l, x2: W - m.r, y1: Y(v), y2: Y(v), stroke: css("--ink-2"), "stroke-width": 1.2, "stroke-dasharray": r[2], opacity: 0.8 }, svg));
+      series.forEach((s) => {
+        if (!s.pts.length) return;
+        const d = s.pts.map((p, i) => `${i ? "L" : "M"}${X(p[0]).toFixed(1)},${Y(p[1]).toFixed(1)}`).join("");
+        el("path", { d, fill: "none", stroke: css(MODELS[s.model][0]), "stroke-width": 2, "stroke-dasharray": s.dash ? "5 4" : "none", "stroke-linejoin": "round", "stroke-linecap": "round" }, svg);
+        if (s.pts.length === 1) el("circle", { cx: X(s.pts[0][0]), cy: Y(s.pts[0][1]), r: 3, fill: css(MODELS[s.model][0]) }, svg);
+        else if (s.marks) s.pts.forEach((p) => el("circle", { cx: X(p[0]), cy: Y(p[1]), r: 2.5, fill: css(MODELS[s.model][0]) }, svg));
+      });
+      el("line", { id: "xh", x1: 0, x2: 0, y1: m.t, y2: H - m.b, stroke: axis, "stroke-width": 1, visibility: "hidden" }, svg);
+      const hit = el("rect", { x: m.l, y: m.t, width: W - m.l - m.r, height: H - m.t - m.b, fill: "transparent" }, svg);
+      hit.addEventListener("pointermove", (ev) => {
+        const rc = svg.getBoundingClientRect();
+        const x = Math.max(0, Math.min(xMax, ((((ev.clientX - rc.left) / rc.width) * W - m.l) / (W - m.l - m.r)) * xMax));
+        const rowsT = series.map((s) => {
+          if (!s.pts.length) return null;
+          let best = s.pts[0]; for (const p of s.pts) if (Math.abs(p[0] - x) < Math.abs(best[0] - x)) best = p;
+          return Math.abs(best[0] - x) <= xMax * 0.06 ? { s, p: best } : null;
+        }).filter(Boolean);
+        if (!rowsT.length) { tip.hidden = true; return; }
+        const xs = rowsT[0].p[0], xh = svg.querySelector("#xh");
+        xh.setAttribute("x1", X(xs)); xh.setAttribute("x2", X(xs)); xh.setAttribute("visibility", "visible");
+        tip.innerHTML = `<b>${xs.toFixed(3)}B letters</b>` + rowsT.map(({ s, p }) =>
+          `<div class="row"><span><i style="background:var(${MODELS[s.model][0]})"></i>${esc(s.name)}</span><span>${fmt(p[1])}</span></div>`).join("");
+        tip.hidden = false;
+        const bx = box.getBoundingClientRect();
+        let left = ev.clientX - bx.left + 14; if (left + 200 > bx.width) left = ev.clientX - bx.left - 210;
+        tip.style.left = Math.max(0, left) + "px"; tip.style.top = (ev.clientY - bx.top - 10) + "px";
+      });
+      hit.addEventListener("pointerleave", () => { tip.hidden = true; svg.querySelector("#xh")?.setAttribute("visibility", "hidden"); });
+    };
+    draw(); draws.push(draw);
+  }
+  const trainS = runs.map((r) => ({ name: r.run, model: r.model, dash: r.seed === 1, pts: (r.train || []).filter((p) => num(p[1])).map((p) => [p[0] / 1e9, p[1]]) }));
+  const ckS = (k) => runs.map((r) => ({ name: r.run, model: r.model, dash: r.seed === 1, marks: true,
+    pts: (r.ckpt || []).filter((c) => num(c[k])).map((c) => [c.letters / 1e9, c[k]]) }));
+  const host = document.getElementById("charts");
+  const f3 = (v) => v.toFixed(3);
+  chart(host, { title: "Training loss", series: trainS, yLabel: "loss", fmt: f3, refKey: "_none" });
+  chart(host, { title: "Held-out perplexity (lower is better)", series: ckS("ppl"), refKey: "ppl", yLabel: "perplexity", fmt: (v) => v.toFixed(1) });
+  chart(host, { title: "Secondary-structure accuracy (Q3)", series: ckS("ss_q3"), refKey: "ss_q3", yLabel: "Q3: helix, strand, coil", fmt: f3 });
+  chart(host, { title: "Strand recall", series: ckS("ss_recall_E"), refKey: "ss_recall_E", yLabel: "recall", fmt: f3 });
+  chart(host, { title: "Long-range contact precision (top L/5)", series: ckS("contact_l5_long"), refKey: "contact_l5_long", yLabel: "precision", fmt: f3 });
+
+  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => draws.forEach((d) => d()));
+})();
+</script>
+</body>
+</html>
