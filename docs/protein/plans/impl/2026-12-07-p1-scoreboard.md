@@ -333,7 +333,11 @@ def test_quick_scoreboard_orders_models():
   3. Helix / strand / coil Q3
   4. Strand recall
   5. Long-range contact precision (top L/5)
-  Above the charts: one short paragraph saying what each chart means in plain language and a table of the latest checkpoint of each run next to ESM-2 8M.
+  Above the charts, in this order:
+  - A **progress table**, one row per run: model, seed, status (running / stopped), letters seen, letter budget (`letters_total` from `config.json`), percent done, hours elapsed (`time` of the last line), hour budget (`hours`), and an estimated finish time (from the recent `letters_per_s`, capped by the hour budget). Show the page's own "data as of" time next to the table.
+  - One short paragraph saying what each chart means in plain language.
+  - A **scores table**: each run's latest checkpoint next to ESM-2 8M, ESM-2 35M and random weights (perplexity, Q3, strand recall, long-range contact precision).
+  The export adds to each run in `dashboard.json`: `"letters_total"`, `"hours"`, `"elapsed_h"`, `"letters_per_s"` (mean of the last 10 train lines) and `"eta"` (ISO time, or null when stopped). Extend the Step 1 test: a run with `letters_total` 1e9, last line `letters` 2.5e8 at `time` 3600 s gives percent 25 and a non-null `eta` while running.
 - [ ] **Step 6: Run** the export with the reference files and no runs. Expected: the page shows the reference lines and the table with references only. Open nothing in a browser (headless browsers hang on this machine).
 - [ ] **Step 7: Make the page work on GitHub Pages.** The committed `docs/protein/visual/training.html` is the shareable copy (public URL `https://waltertan12.github.io/looped-transformer/protein/visual/training.html`). It must be a complete standalone document: start with `<!DOCTYPE html>`, include `<meta charset="utf-8">` and a viewport tag, inline the data (no fetch of other files), and load nothing from paths that are gitignored. `docs/housekeeping.md` explains why older pages break on GitHub Pages.
 - [ ] **Step 8: Commit** `docs/protein/visual/training.html`, `docs/protein/visual/dashboard.json`, the export script and the test, with message `feat(protein): training dashboard (P1 task 7)`, and push. Every later refresh also commits and pushes the regenerated page. The main session also publishes the page as a claude.ai artifact: report the page path when done.
