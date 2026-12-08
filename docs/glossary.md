@@ -153,4 +153,17 @@ Plain-language definitions, each tied to this project. Terse agent-facing defini
   ("same group or not?"). 0 = no better than random, 1 = identical. Strict when there are few items.
 - **Hydropathy (Kyte–Doolittle).** A textbook scale of how greasy (water-avoiding) each amino acid's
   side chain is, from +4.5 (isoleucine) to −4.5 (arginine).
-
+- **Residue.** One amino acid in a protein chain. A protein is a string of residues over a 20-letter alphabet.
+- **Masked-letter training (masked language modelling).** Hide about 15% of the letters in a protein and train the model to guess them. ESM-2 is trained only this way: raw sequences, no 3D structures, no alignments.
+- **Perplexity.** How surprised the model is by the hidden letters, on average. 20 = random guessing over 20 amino acids. Lower is better.
+- **Secondary structure.** The local shape each stretch of the chain takes: helix (a spiral, decided by letters about 4 apart), strand (a stretched segment that pairs with another strand, often far away in the chain), coil (everything else).
+- **Q3.** Share of residues labelled right as helix / strand / coil. Always guessing coil scores 0.44 on CB513.
+- **DSSP.** The fixed algorithm that labels secondary structure from 3D coordinates, using hydrogen-bond patterns. Source of the "true" labels.
+- **CB513.** A standard test set of 511 proteins for secondary structure.
+- **Contact.** Two residues whose side-chain anchor atoms (Cβ) are within 8 Å in the folded protein. Long-range contacts are pairs 24+ positions apart in the chain.
+- **Contact precision (top L/5).** Take the model's most confident L/5 guesses (L = protein length) and count how many are real contacts.
+- **Contacts from attention (Rao et al.).** A tiny logistic regression reads the model's attention maps and predicts contacts. It is fitted on only 20 proteins, so a good score means the attention already held the structure.
+- **APC (average product correction).** A standard clean-up of a pair map that removes the part explained by each position's overall activity, so true pair signals stand out.
+- **UniRef50.** UniProt's protein sequences grouped into clusters of at least 50% identity, one representative per cluster. ESM-2's training data.
+- **Scoreboard.** Our fixed set of checks for every protein model (perplexity, helix / strand / coil probe, contacts), scored the same way for ESM-2 and our own checkpoints.
+- **Seed noise.** How much a score changes when the same run is repeated with a different random seed. A change smaller than this is not signal.

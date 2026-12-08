@@ -1,10 +1,8 @@
-# Protein: do loops help on real biology?
+# Protein: ESM-style protein models from scratch
 
-**Intent.** Ask the looped-math question on proteins: does a looped model beat a same-weights
-shallow model, and match a deeper one, on protein tasks where structure needs many steps?
+**Intent.** Learn protein modelling and ML research on a real target. Train ESM-2-style protein models from scratch on one RTX 5090 (masked-letter training on raw sequences), score them against ESM-2 8M on a fixed scoreboard, compare shallow / looped / deep versions, and iterate on training choices that are about biology. Loops are one thread, not the whole point.
 
-**Status.** Idea stage. P0 done on 2026-11-24 (below). Next candidate: P1, probe ESM-2 8M for
-secondary structure (`notes.md`).
+**Status (2026-12-07).** Active. Direction decided (PD-001). Harness written. Next: build P1 (model, data, scoreboard, dashboard). Open for Walter: PD-002 (shallow and looped layout), PD-003 (first overnight runs). Start at `HANDOFF.md`.
 
 ## Results
 
@@ -25,7 +23,13 @@ Script `scripts/protein_p0.py`, output `results/protein/p0/p0.json`, page `visua
 
 | file | holds |
 |---|---|
-| `notes.md` | basics, candidate tasks P1–P2, data sources, ready-made models, ESM-2 training data (unverified) |
+| `HANDOFF.md` | what runs, how to resume, next actions (read first) |
+| `plan.md` | scoreboard, run logging and dashboard, steps |
+| `hypotheses.md` | PH1… with tests and verdicts |
+| `decisions.md` | decision cards PD-001… |
+| `ideas.md` | brainstorm backlog: every task considered |
+| `research-log.md` | reasoning and results in time order |
+| `status.md` | dated snapshots |
+| `notes.md` | basics, data sources, ready-made models |
+| `prior-art/esm2.md` | ESM-2 reference note (partial) |
 | `visual/p0-amino-acids.html` | P0 page: the amino-acid map |
-
-When the first experiment is planned, add the project files listed in `../README.md`.

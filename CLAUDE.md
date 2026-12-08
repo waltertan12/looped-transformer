@@ -6,8 +6,8 @@ project's memory: read `docs/README.md` for how they work.
 ## Start of a session
 1. Run `scripts/lock.py show`. It lists every queue running on this machine, from any project.
 2. Read `docs/README.md` (the harness), then the `HANDOFF.md` of the project you work on.
-   Active project: `docs/looped-math/` (code `src/looptf/toy/`). Idea stage: `docs/protein/`,
-   `docs/virtual-cell/`. Stopped: the Qwen retrofit (`docs/looped-math/history/qwen-retrofit/`).
+   Active projects: `docs/looped-math/` (code `src/looptf/toy/`) and `docs/protein/` (code
+   `src/looptf/protein/`). Idea stage: `docs/virtual-cell/`. Stopped: the Qwen retrofit (`docs/looped-math/history/qwen-retrofit/`).
 3. Repo-wide structure and tech debt: `docs/housekeeping.md`. Add debt you notice there.
 
 ## Machine

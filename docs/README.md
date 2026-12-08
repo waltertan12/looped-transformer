@@ -20,7 +20,7 @@ docs/
   visual/              HTML pages published as claude.ai artifacts (looped-math; see below)
   ui-guidelines.md     rules for every HTML page (read before writing one)
   looped-math/         ACTIVE project: do looped transformers add reasoning depth? (tiny arithmetic models)
-  protein/             IDEA stage: the same loop question on proteins
+  protein/             ACTIVE project: ESM-style protein models from scratch (shallow / looped / deep)
   virtual-cell/        IDEA stage: toy gene networks shaped like the arithmetic task
 ```
 

@@ -38,4 +38,6 @@ Precise meanings as used in this repo, with code locations. Human-facing explana
 - **probe**: linear classifier on frozen hidden states (per pass / layer) predicting a target; readability ≠ use.
 - **PCA / PC1, PC2** (protein P0): SVD of mean-centred embeddings (20 × d); PCk = k-th right singular vector; plot = projection on PC1, PC2. Unsupervised: labels not used. Variance explained = s_k² / Σ s². P0 8M: 0.18 / 0.13.
 - **nearest-neighbour group match / ARI** (protein P0): cosine NN in full d; ARI via `sklearn.metrics.adjusted_rand_score`; chance = 2,000 label permutations. Script `scripts/protein_p0.py`.
-
+- **protein scoreboard** (`docs/protein/plan.md#scoreboard`): S1 perplexity (held-out Swiss-Prot entries created after 2021-04-30, fixed masks), S2 linear probe Q3 on CB513 (fit on NetSurfP-2.0 train), S3 contact P@L/5 long range (sep ≥ 24, Cβ < 8 Å) from symmetrized + APC attention maps, L1 logistic regression fit on 20 ProteinNet proteins. Quick version at checkpoints, full at run end.
+- **protein models** (PD-002): deep = ESM-2 8M shape 6×1 (d 320, 20 heads, ff 1280); shallow = 3×1; looped = 3×2 (option A) or prelude + core×4 + coda with injection (option B).
+- **PH / PD numbers**: protein hypotheses and decision cards, separate from looped-math H / D numbers.

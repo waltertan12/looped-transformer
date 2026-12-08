@@ -21,7 +21,9 @@ Add an item when you notice debt. Remove it when it is fixed, and say so in the 
 - **Public site URLs changed** with the reorganization. Old links to moved pages are broken.
   Optional fix: redirect stubs at the old paths.
 - **The two skills assume looped-math.** `status-update` and `decision-brief` write to
-  `docs/looped-math/`. Make them take a project when a second project becomes active.
+  `docs/looped-math/`. Protein became active on 2026-12-07: until the skills take a project, write
+  protein cards and snapshots to `docs/protein/` by hand. The decision-brief pre-launch checklist names
+  looped-math models (shallow 2×1 etc.); for protein read it as shallow / looped / deep from PD-002.
 - **Visual pages on the public site lack a doctype.** They are written for the claude.ai artifact
   viewer, which adds the skeleton. GitHub Pages serves them as-is, so browsers use quirks mode.
   `p0-amino-acids.html` adds its own charset and viewport tags; the three looped-math pages do not.

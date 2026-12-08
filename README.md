@@ -89,6 +89,6 @@ checkpoint in `checkpoints/toy/`.
 - `scripts/`: dataset build and verify, experiment runners (`arith_*.sh`), scoring and reports
 - `docs/`: the project's written memory, one folder per project. Start with `docs/README.md`
   (how the docs work), then `docs/looped-math/HANDOFF.md`. Projects: `looped-math/` (active),
-  `protein/` and `virtual-cell/` (idea stage)
+  `protein/` (active), `virtual-cell/` (idea stage)
 - `src/looptf/model.py`, `evaluate.py`, `train.py`, `configs/`: the earlier Qwen-retrofit approach
   (stopped), see `docs/looped-math/history/README.md`
