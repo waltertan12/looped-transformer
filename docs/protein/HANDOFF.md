@@ -10,10 +10,10 @@ Nothing.
 
 ## Next
 1. Walter reviews this harness, PD-002 and PD-003.
-2. Build P1 (`plan.md#steps`): model code, data pipeline, scoreboard, run logging, dashboard. P1 needs no card (PD-001 is decided) and uses only minutes of GPU.
+2. Build P1. Follow `plans/impl/2026-12-07-p1-scoreboard.md` task by task (design: `plans/specs/2026-12-07-p1-scoreboard.md`). P1 needs no card (PD-001 is decided) and uses only minutes of GPU.
 3. Score ESM-2 8M, ESM-2 35M and random weights on the full scoreboard.
 4. Do not start P2a until Walter decides PD-003.
-5. If Walter supplies the ESM-2 paper PDF, rerun the prior-art note (`prior-art/esm2.md`), then a language-only pass. Bioinformatics sites block downloads from this machine. Do not bypass the block.
+5. When Walter supplies the ESM-2 paper PDF in `/mnt/data/walter/papers/esm2/` (the curl downloads there on 2026-12-07 are bot-check pages, not PDFs), rerun the prior-art note (`prior-art/esm2.md`), then a language-only pass. Bioinformatics sites block downloads from this machine. Do not bypass the block.
 
 ## How to build P1
 - Put code in `src/looptf/protein/`. Put scripts in `scripts/protein_*.py`. Put tests in `tests/test_protein_*.py`.
@@ -46,6 +46,7 @@ Nothing.
 | Basics, data sources, ready-made models | `notes.md` |
 | Brainstorm backlog (all tasks considered) | `ideas.md` |
 | Scoreboard, logging, steps | `plan.md` |
+| P1 design / step-by-step build plan | `plans/specs/2026-12-07-p1-scoreboard.md`, `plans/impl/2026-12-07-p1-scoreboard.md` |
 | Hypotheses PH1… | `hypotheses.md` |
 | Decision cards PD-001… | `decisions.md` |
 | Reasoning and results in time order | `research-log.md` |

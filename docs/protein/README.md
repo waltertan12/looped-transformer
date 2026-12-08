@@ -25,6 +25,7 @@ Script `scripts/protein_p0.py`, output `results/protein/p0/p0.json`, page `visua
 |---|---|
 | `HANDOFF.md` | what runs, how to resume, next actions (read first) |
 | `plan.md` | scoreboard, run logging and dashboard, steps |
+| `plans/specs/`, `plans/impl/` | design of each step, and its step-by-step build plan |
 | `hypotheses.md` | PH1… with tests and verdicts |
 | `decisions.md` | decision cards PD-001… |
 | `ideas.md` | brainstorm backlog: every task considered |
