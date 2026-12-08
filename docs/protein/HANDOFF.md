@@ -64,13 +64,12 @@ Fixes to the build plan found so far (the plan is the first draft, the code wins
 | what | file |
 |---|---|
 | Intent, status, results, file map | `README.md` |
-| Basics, data sources, ready-made models | `notes.md` |
-| Brainstorm backlog (all tasks considered) | `ideas.md` |
+| Brainstorm backlog, plus background: protein basics, data sources, ready-made models | `ideas.md` |
 | Scoreboard, logging, steps | `plan.md` |
 | P1 design / step-by-step build plan | `plans/specs/2026-12-07-p1-scoreboard.md`, `plans/impl/2026-12-07-p1-scoreboard.md` |
 | The hypothesis (PH1) and the questions we measure | `hypotheses.md` |
 | Decision cards PD-001… | `decisions.md` |
 | Reasoning and results in time order | `research-log.md` |
-| State snapshots | `status.md` |
+| Status snapshots | entries in `research-log.md` (older: `history/status-log.md`) |
 | ESM-2 reference note (partial: the paper itself was not readable) | `prior-art/esm2.md` |
 | P0 script / page | `scripts/protein_p0.py`, `visual/p0-amino-acids.html` |

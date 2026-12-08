@@ -38,4 +38,4 @@ seconds. V5 is the first contact with real biology and its noise.
 
 ## Links in this repo
 
-[Protein track](../protein/notes.md) · [Ideas](../looped-math/ideas.md#idea-protein)
+[Protein track](../protein/ideas.md#background) · [Ideas](../looped-math/ideas.md#idea-protein)

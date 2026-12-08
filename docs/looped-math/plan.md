@@ -1,7 +1,7 @@
 # Plan
 
 The forward-looking plan, with a decision rule for each step written **before** its results
-come in. Reasoning lives in `research-log.md`, choices in `decisions.md`, state in `status.md`.
+come in. Reasoning lives in `research-log.md`, choices in `decisions.md`, state in `HANDOFF.md`.
 Revise this file when a step finishes or the plan changes, and say why.
 
 _Last revised 2026-11-23 09:30._

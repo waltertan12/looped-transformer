@@ -1,6 +1,6 @@
 ---
 name: decision-brief
-description: Surface a key research decision to the user as a short decision card (question, options with what each outcome would mean, recommendation, who decides) and record it in docs/looped-math/decisions.md. Use BEFORE launching any experiment or making any design change that alters what a result means or spends significant compute, and whenever the user asks "what are the key decisions", "what do I need to decide", or invokes /decision-brief.
+description: Surface a key research decision to the user as a short decision card (question, options with what each outcome would mean, recommendation, who decides) and record it in docs/<project>/decisions.md. Use BEFORE launching any experiment or making any design change that alters what a result means or spends significant compute, and whenever the user asks "what are the key decisions", "what do I need to decide", or invokes /decision-brief.
 ---
 
 # Decision brief
@@ -19,7 +19,7 @@ agent make them silently ("vibe research"). Your job: separate **decisions** fro
 Not decisions: fixing a bug, writing a test, launching a run whose card is already decided,
 formatting, refactors that don't change behaviour.
 
-## The card (append to `docs/looped-math/decisions.md`, newest first, next ID)
+## The card (add to `docs/<project>/decisions.md`, newest first, next ID: D-NNN for looped-math, PD-NNN for protein)
 
 ```
 ## D-NNN · <one-line question> (open)
@@ -42,7 +42,8 @@ the line of work. (This is the pre-registration.)
 1. **Baseline included.** Every comparison has the no-change condition: the no-loop model
    (shallow 2×1) and the current default setting. A fix is only interesting if it helps the
    looped model *more* than the baseline. (Missed in D-007; caught by Walter → D-010.)
-2. **Probe set.** New fixes run on shallow 2×1, looped 2×8, deep 16×1 at minimum; the full grid
+2. **Probe set.** New fixes run on shallow, looped and deep at minimum (looped-math: shallow 2×1, looped 2×8,
+   deep 16×1; protein: shallow 3×1, looped 3×2, deep 6×1 per PD-002); the full grid
    is for the final recipe (D-010, once decided).
 3. **One question, stated.** The card names the single question the runs answer and the result
    that would change our minds.

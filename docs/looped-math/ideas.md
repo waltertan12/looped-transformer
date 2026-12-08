@@ -88,7 +88,7 @@ Related hypotheses in `hypotheses.md`.
 
 - **I-L4 Protein track** (Walter, 24 Nov). Same loop question on real biology: looped vs deep
   protein models from scratch on Swiss-Prot, scored on contacts by protein length and contact
-  range. First step: probe ESM-2 8M. Full notes: [protein.md](../protein/notes.md).
+  range. First step: probe ESM-2 8M. Full notes: [protein ideas, Background](../protein/ideas.md#background).
 - **I-L5 Virtual cell toys** (Walter, 24 Nov). Gene networks where a knockout spreads hop by hop:
   hops play the role of bracket depth. Smallest: a 10–50 gene on/off network, predict the state
   after t steps. Notes: [virtual-cell.md](../virtual-cell/notes.md).

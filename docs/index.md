@@ -21,7 +21,7 @@ Does looping add reasoning depth? Tiny models trained from scratch on nested ari
 
 ## Protein (active)
 
-Train ESM-2-style protein models from scratch and score them against ESM-2 8M; compare shallow, looped and deep versions. [README](protein/README.md) · [Plan](protein/plan.md) · [Hypotheses](protein/hypotheses.md) · [Decisions](protein/decisions.md) · [Ideas](protein/ideas.md) · [Notes](protein/notes.md)
+Train ESM-2-style protein models from scratch and score them against ESM-2 8M; compare shallow, looped and deep versions. [README](protein/README.md) · [Plan](protein/plan.md) · [Hypotheses](protein/hypotheses.md) · [Decisions](protein/decisions.md) · [Ideas and background](protein/ideas.md)
 
 - **[Amino acid map (P0)](protein/visual/p0-amino-acids.html)**: a protein model that only read letters sorts the amino acids by chemistry
 

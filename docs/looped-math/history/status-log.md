@@ -1,5 +1,7 @@
 # Status log
 
+_Archived 2026-12-07. This file holds every status snapshot written before that date, unchanged. New snapshots go into `HANDOFF.md` (the current state) and as "Status snapshot" entries in `research-log.md` (the history). Walter chose this on 2026-12-07 to remove overlap between status, handoff and log._
+
 Structured snapshots of where the project is. Newest first. Written with the `status-update`
 skill (`.claude/skills/status-update/SKILL.md`); the research log (`research-log.md`) holds
 the reasoning, this file holds the state.

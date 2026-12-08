@@ -1,13 +1,15 @@
 ---
 name: status-update
-description: Write a structured project status update (aim, done, doing, blocked, next decisions) for the loop-transformer research repo, from live evidence (running jobs, latest evals, git log, research log), and append it durably to docs/looped-math/status.md. Use when the user asks "how are we doing", "status", "where are we", "status update", or invokes /status-update.
+description: Write a structured project status update (aim, done, doing, blocked, next decisions) for the loop-transformer research repo, from live evidence (running jobs, latest evals, git log, research log), and record it durably in the project's HANDOFF.md and research-log.md. Use when the user asks "how are we doing", "status", "where are we", "status update", or invokes /status-update.
 ---
 
 # Status update
 
 Produce a short, structured snapshot of the project **from evidence, not memory**, show it to
-the user, and prepend it to `docs/looped-math/status.md` (newest first). The research log
-(`docs/looped-math/research-log.md`) holds reasoning; `docs/looped-math/status.md` holds state.
+the user, and record it. `<project>` is the project you work on (`looped-math`, `protein`, …).
+Since 2026-12-07 there is no `status.md`: the snapshot goes into `docs/<project>/HANDOFF.md`
+(current state, overwritten) and as a dated entry at the end of `docs/<project>/research-log.md`
+(history, append-only). Older snapshots are in `docs/<project>/history/status-log.md`.
 
 ## 1. Gather evidence (run these; don't guess)
 
@@ -21,15 +23,16 @@ Repo root: `/mnt/data/walter/loop-transformer`.
 - **Finished results:** if `docs/looped-math/results/*.md` exists or runs have `per_example.npz`,
   regenerate the report: `.venv/bin/python scripts/arith_report.py --runs <dir> --out <md>`.
 - **What changed:** `git log --oneline -15`, `git status --short`.
-- **Context:** the last 1–2 entries of `docs/looped-math/research-log.md` and the previous entry in
-  `docs/looped-math/status.md` (to report what moved since then).
+- **Context:** the last entries of `docs/<project>/research-log.md`, including the previous
+  "Status snapshot" entry (to report what moved since then). For protein, also
+  `results/protein/runs/*/metrics.jsonl` (last lines) and `scripts/lock.py show`.
 - **Resources if relevant:** `nvidia-smi --query-gpu=utilization.gpu,memory.used --format=csv`,
   `df -h /mnt/data`.
 
 ## 2. Write the update in this exact shape
 
 ```
-## YYYY-MM-DD HH:MM <TZ>
+## YYYY-MM-DD HH:MM <TZ> · Status snapshot
 
 **Aim.** 1–3 sentences: the question the project is answering right now and the stage.
 
@@ -53,12 +56,6 @@ Rules:
 
 ## 3. Save it
 
-Prepend the entry to `docs/looped-math/status.md` directly below the file's header block (the first
-`---` line), so the newest entry is first. Create the file with that header if it doesn't
-exist. Commit only if the user asks, or if the session's convention is to commit log updates
-(it currently is: commit with a short message like "Status update YYYY-MM-DD").
-
-## 4. Show it
-
-Print the same entry to the user, then one line with the single most important decision
-pending.
+1. Append the entry at the end of `docs/<project>/research-log.md`.
+2. Rewrite the "Running now" and "Next" sections of `docs/<project>/HANDOFF.md` to match, with the time.
+3. Commit both files and push (the convention is to commit log updates): "Status snapshot YYYY-MM-DD".

@@ -20,7 +20,7 @@ running now: `HANDOFF.md`. Main results so far: `hypotheses.md` (Done table).
 | `decisions.md` | decision cards D-001 onward |
 | `ideas.md` | idea backlog |
 | `research-log.md` | reasoning and results in time order, from 22 Nov 2026 |
-| `status.md` | dated snapshots, newest first |
+| `history/status-log.md` | status snapshots up to 2026-12-07 (newer ones are in `research-log.md`) |
 | `results/` | `bal.md` (D-007/D-010), `grid.md` (first grid), `ops.md` (H13/H14), `tags.md` (H18), `h19.md` (H19 probes) |
 | `plans/specs/`, `plans/impl/` | experiment designs (human) and build plans (agent), from the superpowers skills |
 | `prior-art/related-work.md` | the closest papers, compared with our results |

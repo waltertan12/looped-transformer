@@ -24,7 +24,7 @@ project's memory: read `docs/README.md` for how they work.
   GPU), write a decision card with the `decision-brief` skill and ask. Routine execution proceeds
   without asking.
 - Write to the docs as you go (`docs/README.md` lists what goes where). Status snapshots:
-  `status-update` skill. Check results against the pre-registered rules in the project's `plan.md`.
+  `status-update` skill (it updates `HANDOFF.md` and adds a snapshot entry to `research-log.md`). Check results against the pre-registered rules in the project's `plan.md`.
 - Human-facing docs (ideas, hypotheses, plan, decisions, specs, log, results) use plain language
   and glossary terms. Agent-facing docs (`plans/impl/`, HANDOFF how-tos, skills) use ASD-STE100
   style: one imperative instruction per sentence, exact paths and commands.

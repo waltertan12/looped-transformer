@@ -340,10 +340,10 @@ def test_quick_scoreboard_orders_models():
 ### Task 8: Docs
 
 **Files:**
-- Modify: `docs/protein/HANDOFF.md`, `docs/protein/plan.md`, `docs/protein/status.md`, `docs/protein/README.md`
+- Modify: `docs/protein/HANDOFF.md`, `docs/protein/plan.md`, `docs/protein/README.md`
 
 - [ ] **Step 1:** In `plan.md`, mark P1 done in the steps table with the date.
 - [ ] **Step 2:** In `HANDOFF.md`, rewrite "Running now" and "Next", add the commands to start a run (`scripts/protein_train.py ...`), to score a checkpoint (`scripts/protein_scoreboard.py --model ckpt --ckpt ...`) and to refresh the dashboard (`scripts/protein_dashboard_export.py`).
-- [ ] **Step 3:** In `status.md`, add a dated snapshot at the top: what P1 built, the reference scores in one line each, the speed test result, next decision PD-003.
+- [ ] **Step 3:** In `research-log.md`, append a `## <date> · Status snapshot` entry: what P1 built, the reference scores in one line each, the speed test result, next decision PD-003.
 - [ ] **Step 4:** In `README.md`, add the reference scores under "Results" and the dashboard to the file map.
 - [ ] **Step 5: Commit** `docs(protein): P1 done, reference scores, handoff (P1 task 8)` and push.

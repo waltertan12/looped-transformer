@@ -42,9 +42,8 @@ resume, next actions. There is no top-level handoff. Repo-wide structure and tec
 | `decisions.md` | decision cards (D-number): question, options, who decided, outcome | human | before any run that changes what a result means or uses > 30 min GPU |
 | `plans/specs/` | design of one experiment (superpowers brainstorming) | human | before building it |
 | `plans/impl/` | step-by-step build plan (superpowers writing-plans) | agent | after the spec is agreed |
-| `research-log.md` | reasoning and results, in time order | human | after every result, surprise or change of mind |
+| `research-log.md` | reasoning and results, in time order, plus dated "Status snapshot" entries (`status-update` skill) | human | after every result, surprise or change of mind, and at milestones |
 | `results/` | one write-up per finished experiment | human | when an experiment is scored |
-| `status.md` | dated state snapshots, newest first (`status-update` skill) | human | when asked "where are we", and at milestones |
 | `prior-art/` | closest papers, compared with our results | human | when a paper bears on a hypothesis |
 | `history/` | how the direction changed, and stopped approaches | human | when the direction shifts |
 
@@ -53,11 +52,20 @@ resume, next actions. There is no top-level handoff. Repo-wide structure and tec
 ```
 ideas.md  ->  hypotheses.md (H-number)  ->  plans/specs + plans/impl  ->  decisions.md (D-number, Walter decides)
    ->  plan.md (rules written before the run)  ->  run  ->  research-log.md  ->  results/<name>.md
-   ->  verdict in hypotheses.md  ->  status.md + HANDOFF.md  ->  history/ if the direction changed
+   ->  verdict in hypotheses.md  ->  HANDOFF.md (current state) + status snapshot in research-log.md  ->  history/ if the direction changed
 ```
 
 Small or obvious steps can skip `plans/`. A decision card is never skipped for a run that changes
 what a result means or uses more than 30 minutes of GPU.
+
+## One place for each kind of information (since 2026-12-07)
+
+Walter trimmed overlapping files on 2026-12-07. Each kind of information now has one home:
+- **Now:** `HANDOFF.md`. What runs, what's next, how to resume. Overwritten as things change.
+- **History:** `research-log.md`. Everything that happened, in order, including status snapshots. Never rewritten.
+- **Roadmap:** `plan.md`. Steps and the scoreboard. It links decision cards instead of repeating them.
+- **Options and background:** `ideas.md`.
+- Older `status.md` files are kept unchanged in each project's `history/status-log.md`.
 
 ## Two writing styles
 
@@ -74,7 +82,7 @@ with its number, and what it means. Say what a result does *not* show yet (one s
 
 ## Rules for the record
 
-- `research-log.md`, `decisions.md` and `status.md` are append-only. Do not rewrite old entries.
+- `research-log.md` and `decisions.md` are append-only. Do not rewrite old entries.
   To correct one, add a dated note below it.
 - H-numbers and D-numbers are never reused.
 - Use absolute dates with a time zone (`2026-11-24 15:30 EST`), never "yesterday".
@@ -84,7 +92,8 @@ with its number, and what it means. Say what a result does *not* show yet (one s
 ## Starting a new project
 
 1. Create `docs/<project>/README.md` (intent, status, file map) and `notes.md`. That is enough at
-   the idea stage.
+   the idea stage. When the project becomes active, merge `notes.md` into `ideas.md` as a "Background"
+   section.
 2. When the first experiment is planned, add the files in the table above.
 3. Add the project to `index.md` and to the root `README.md`.
 

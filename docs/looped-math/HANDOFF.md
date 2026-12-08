@@ -1,7 +1,7 @@
 # Handoff: read this first in a new session
 
 _Rewritten 2026-12-07 00:00 EST (H26 chain running, results page pending). Update it whenever the running state changes.
-Older updates are in `status.md` and the git history._
+Older updates are in `research-log.md`, `history/status-log.md` (before 2026-12-07) and the git history._
 
 ## What this project is
 Walter (software engineer, newer to ML research) is testing whether **looped transformers**
@@ -52,7 +52,7 @@ Walter wants the width test redone as a fresh set on the improved data. H27 says
 | Closest papers, compared with ours | `docs/looped-math/prior-art/related-work.md` |
 | Every decision (cards D-001…D-015), who made it, outcome | `docs/looped-math/decisions.md` |
 | Reasoning and results, chronological | `docs/looped-math/research-log.md` |
-| State snapshots (newest first) | `docs/looped-math/status.md` |
+| State snapshots | entries in `docs/looped-math/research-log.md`; before 2026-12-07 in `docs/looped-math/history/status-log.md` |
 | Glossary: plain (for Walter) / terse (for agents) | `docs/glossary.md`, `docs/glossary-agent.md` |
 | Visual results page (claude.ai artifact, private to Walter; republish to keep the URL) | https://claude.ai/artifact/BBw1f6Y9HGTgb75UBM1Nfj, source `docs/visual/loop-depth-results.html` |
 | Attention viewer (artifact, private; publish from a scratchpad copy with `attn/*.json` as files) | https://claude.ai/artifact/BrSUsELtTfMcQZrj6rLxbp, source `docs/visual/attention.html`, data `scripts/attn_export.py` |
