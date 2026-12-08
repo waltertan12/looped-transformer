@@ -2,9 +2,19 @@
 
 **Intent.** Learn protein modelling and ML research on a real target. Train ESM-2-style protein models from scratch on one RTX 5090 (masked-letter training on raw sequences), score them against ESM-2 8M on a fixed scoreboard, and compare shallow, looped and deep versions. Then we change training choices that are about biology, one at a time. Loops are one thread, not the whole point.
 
-**Status (2026-12-07).** Active. Direction decided (PD-001). Harness written. Next: build P1 (model, data, scoreboard, dashboard). Open for Walter: PD-002 (shallow and looped layout), PD-003 (first overnight runs). Start at `HANDOFF.md`.
+**Status (2026-12-07).** Active. P1 is done: model, data store, scoreboard and dashboard are built, and the reference models are scored. P2a (deep copy, 2 seeds, 5 billion letters each) is training. P2b (shallow and looped) follows. Start at `HANDOFF.md`.
 
 ## Results
+
+**P1 (2026-12-07): the scoreboard works, and the reference scores are set.** Perplexity is lower-is-better (20 is random guessing). Q3 is the helix/strand/coil probe, best layer (always guessing coil gives 0.44). Contacts are the precision of the top L/5 long-range guesses, on 228 ProteinNet proteins.
+
+| Model | perplexity | Q3 | long-range contacts |
+|---|---|---|---|
+| ESM-2 8M | 12.86 | 0.742 | 0.204 |
+| ESM-2 35M | 10.23 | 0.785 | 0.333 |
+| Random weights | 35 to 37 | 0.511 | 0.017 |
+
+ESM-2 8M beats random weights on all three checks, and 35M beats 8M, so the scoreboard can tell a trained model from an untrained one. Random perplexity is worse than 20 because an untrained model spreads its guesses over all 33 tokens. All three random layouts give the same contact score, so that check cannot tell random models apart. Training speed on the 5090: 410,000 letters per second for one run alone, about 197,000 each with two runs side by side. Details: `research-log.md`.
 
 **P0 (2026-11-24): ESM-2's amino-acid table encodes side-chain chemistry.** In ESM-2 8M, 14 of 20 amino acids (70%) have their nearest neighbour in the same side-chain group. Chance is 14% (label shuffles, 95th percentile 30%). The main direction (PC1) correlates with Kyte–Doolittle hydropathy at r = 0.80. For ESM-2 35M the numbers are 65% and r = 0.74. The nearest-neighbour pairs are K–R, D–E, S–T, F–Y, I–V, N→D and Q→E.
 

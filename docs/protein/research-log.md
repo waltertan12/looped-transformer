@@ -101,3 +101,18 @@ Full scoreboard on five untrained-by-us models. Perplexity (ppl) is lower-is-bet
 | Random looped (3x2) | 34.94 | 0.511 | 2 | 0.017 | 0.028 | 0.030 | 228 |
 
 Gates hold: ESM-2 8M beats every random model on all three checks, and 35M beats 8M on all three. The three random models have identical contact numbers because small random weights give uniform attention, so every model hands the reader the same features; the contact check cannot tell random models apart. Random perplexity (35 to 37) is worse than guessing uniformly among the 20 letters (20), because the untrained head spreads probability over all 33 tokens; read it as "untrained". A quick score (2,000 held-out proteins, last layer only, 100 contact proteins) takes about 9 seconds on the GPU for ESM-2 8M.
+
+## 2026-12-07 · Status snapshot
+
+**P1 is done.** We built an ESM-2-compatible model (deep, shallow and looped layouts; it matches HuggingFace ESM-2 8M exactly), a UniRef50 data store (41.2 million proteins, 12.7 billion letters, held-out set removed), a training script with length-sorted batches, a three-check scoreboard (perplexity, helix/strand/coil probe, contacts from attention), and a dashboard page.
+
+**Reference scores** (perplexity / Q3 / long-range contact precision):
+- ESM-2 8M: 12.86 / 0.742 / 0.204
+- ESM-2 35M: 10.23 / 0.785 / 0.333
+- Random weights: 35 to 37 / 0.511 / 0.017 (contact numbers identical across random layouts)
+
+Both gates hold: ESM-2 8M beats random on all three checks, and 35M beats 8M.
+
+**Speed test.** One deep run alone gets 410,000 letters per second (about 11.8 billion letters per 8 hours). With two runs side by side each gets about 197,000, so a 5 billion letter run takes about 7 hours.
+
+**Now.** P2a (PD-003, decided) is running: deep 6x1, seeds 0 and 1, 5 billion letters each, started 23:06 EST, finishing around 06:00 EST. **Next decision:** after P2a, read the seed noise and the contact curve against the PD-003 rules, then start P2b (shallow and looped, PD-002 option A).

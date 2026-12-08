@@ -44,7 +44,7 @@ A second track uses the same machine to learn protein modelling. We train ESM-2-
 
 We compare the same three shapes as the arithmetic work: deep (ESM-2 8M's 6 blocks), shallow (3 blocks) and looped (3 blocks run twice). After that, we vary training choices one at a time to learn what matters for proteins.
 
-Status: harness written, and the first build step (P1) is next. First result (P0): ESM-2's amino-acid table already groups amino acids by chemistry ([page](https://waltertan12.github.io/looped-transformer/protein/visual/p0-amino-acids.html)). Start at [`docs/protein/README.md`](docs/protein/README.md).
+Status: the scoreboard and dashboard are built (P1 done), reference scores are set (ESM-2 8M: perplexity 12.86, Q3 0.742, long-range contacts 0.204), and the first training runs (P2a) are going. First result (P0): ESM-2's amino-acid table already groups amino acids by chemistry ([page](https://waltertan12.github.io/looped-transformer/protein/visual/p0-amino-acids.html)). Start at [`docs/protein/README.md`](docs/protein/README.md).
 
 ## The task
 

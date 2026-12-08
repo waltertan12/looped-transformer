@@ -1,6 +1,6 @@
 # Handoff: read this first in a new protein session
 
-_Rewritten 2026-12-07 22:00 EST. Update it whenever the running state changes._
+_Rewritten 2026-12-07 23:30 EST. Update it whenever the running state changes._
 
 ## What this project is
 Walter wants to learn protein modelling and ML research. Target (PD-001): train ESM-2-style protein models from scratch on the RTX 5090, score them on a fixed scoreboard against ESM-2 8M, then compare shallow / looped / deep versions and iterate on biology levers. Loops are one thread, not the whole point. Walter decides every open card. In a brainstorm, list options and stop: do not write plans around one option.
@@ -22,7 +22,7 @@ Walter wants to learn protein modelling and ML research. Target (PD-001): train 
 | 4–5 | Scoreboard checks: perplexity and helix/strand/coil (4), contacts (5) | Done: 4 `6867f17`, 5 `f34d959` |
 | 6 | Reference scores: ESM-2 8M, ESM-2 35M, random weights | Done, `66947b5`. Both gates hold; full table in the research log |
 | 7 | Dashboard page: committed to the repo (public at https://waltertan12.github.io/looped-transformer/protein/visual/training.html) and published as a claude.ai artifact | Done, `01024f1` (page in repo; claude.ai artifact next) |
-| 8 | Docs | Next (ferried by the watcher while P2a runs) |
+| 8 | Docs | Done (P1 is finished) |
 
 Fixes to the build plan found so far (the plan is the first draft, the code wins):
 - The padding test's tolerance was tighter than float32 rounding. It is now `atol=1e-4`, with a check that a real padding bug still fails it.
@@ -32,11 +32,34 @@ Fixes to the build plan found so far (the plan is the first draft, the code wins
 
 ## Next
 
-1. Finish P1 (Tasks 3–8). Follow `plans/impl/2026-12-07-p1-scoreboard.md` (design: `plans/specs/2026-12-07-p1-scoreboard.md`).
-2. Gates before P2a (PD-003): ESM-2 8M beats random weights on all three checks, and the speed test is sane.
-3. P2a (PD-003, decided): deep copy, seeds 0 and 1 side by side, about 8 hours each. UniRef50 has 12.7B letters, so 8 hours may pass through it more than once. Check the speed test.
-4. P2b (PD-002 option A, decided): shallow 3×1 and looped 3×2, 2 seeds each, at the budget P2a sets. This tests PH1. If PD-003 rule 3 trips (no contacts appear), stop and leave a note for Walter instead.
-5. The ESM-2 paper is parked (Walter, 2026-12-07). PD-003 uses generic training defaults.
+1. P1 is done (2026-12-07). P2a is running (see above). Do not stop it.
+2. When both P2a runs finish: read the final scores and the seed-to-seed gap from the dashboard, then report to Walter. Apply the stop rules in PD-003. If rule 3 trips (no contacts appear), stop and leave a note for Walter.
+3. P2b (PD-002 option A, decided): shallow 3x1 and looped 3x2, 2 seeds each, at the budget P2a sets. This tests PH1. Use the start command below with `--n_blocks 3 --n_loops 1` or `--n_loops 2`. Write a decision card first if the budget differs from P2a.
+4. The ESM-2 paper is parked (Walter, 2026-12-07). PD-003 uses generic training defaults.
+
+## Commands
+
+Start a run (example: P2a seed 0). Check `scripts/lock.py show` first. At most 2 trainings at a time.
+```
+OMP_NUM_THREADS=6 nice -n 10 .venv/bin/python scripts/protein_train.py --run NAME --seed S --letters_total N --hours H --ckpt_every 250000000 > /tmp/claude-1001/NAME.log 2>&1 &
+```
+- P2a used `--letters_total 5000000000 --hours 8.5`. Default shape is deep 6x1. Use `--n_blocks` and `--n_loops` for other shapes.
+- The learning-rate schedule is tied to `--letters_total`. A run stopped early has not finished decaying.
+- Register the run right after the start: `.venv/bin/python scripts/lock.py add --name NAME --pid PID --track protein --gpu --log /tmp/claude-1001/NAME.log --note "short note"`. Remove it with `lock.py remove --name NAME` when it ends.
+- Resume a stopped run: the same command with `--resume`.
+- Output: `results/protein/runs/NAME/` holds `config.json`, `metrics.jsonl`, `ckpt_<letters>.pt` and `last.pt`. The quick scoreboard runs inside the process at every checkpoint.
+
+Score a checkpoint (full scoreboard, about 20-30 minutes, GPU). Do this only when no training is running, or with Walter's agreement:
+```
+nice -n 10 .venv/bin/python scripts/protein_scoreboard.py --model ckpt --ckpt results/protein/runs/NAME/last.pt
+```
+Add `--quick` for the quick scoreboard. Reference models: `--model esm2_8m`, `esm2_35m`, `random_deep`, `random_shallow`, `random_looped`. Reference results are in `results/protein/reference/*.json`.
+
+Refresh the dashboard, then commit it by explicit path:
+```
+nice -n 10 .venv/bin/python scripts/protein_dashboard_export.py
+git add docs/protein/visual/training.html docs/protein/visual/dashboard.json
+```
 
 ## For the orchestrating session (read after a context reset)
 
