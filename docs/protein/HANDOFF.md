@@ -7,7 +7,7 @@ Walter wants to learn protein modelling and ML research. Target (PD-001): train 
 
 ## Running now (updated 2026-12-07 23:00 EST)
 
-- **P1 Task 4** running (perplexity + helix/strand/coil probe). Task 5 (contacts) is done, `f34d959`: it uses the same 8 Å rule as TAPE, and the cache has only valid (224) and test (40) proteins, no train split. CPU only; the GPU is idle until P2a.
+- **P1 Task 6** running: scoreboard runner plus reference scores (ESM-2 8M and 35M, random weights). Tasks 4 (`6867f17`, ESM-2 8M helix/strand/coil probe Q3 0.74 on 50 CB513 proteins) and 5 (`f34d959`, contacts; same 8 Å rule as TAPE; cache has only valid 224 and test 40 proteins) are done.
 - **Overnight watcher.** One-shot check-in at 22:52 EST, then every 30 minutes (each check-in schedules the next). It reviews finished tasks, starts the next one, refreshes the dashboard, commits the latest updates, and starts P2a when P1 passes its gates.
 
 ## Progress on P1
@@ -17,7 +17,7 @@ Walter wants to learn protein modelling and ML research. Target (PD-001): train 
 | 1 | ESM-2-compatible model, deep / shallow / looped | Done, `685394e`. Matches HuggingFace ESM-2 8M exactly. 7,512,353 weights (deep), 3,813,473 (shallow and looped) |
 | 2 | Data store and held-out set | Done, `f70f47b`. 41,236,271 proteins, 12,724,687,645 letters. 10,326 held-out proteins, 7,253 of them removed from training |
 | 3 | Training script, checkpoint logging, speed test | Done, `1fc0606`. Length-sorted batches cut padding from ~70% to 23%: 410k letters/s for deep and for looped 3×2 (same block passes), about 11.8 billion letters per 8 h |
-| 4–5 | Scoreboard checks: perplexity and helix/strand/coil (4), contacts (5) | Running now, in parallel |
+| 4–5 | Scoreboard checks: perplexity and helix/strand/coil (4), contacts (5) | Done: 4 `6867f17`, 5 `f34d959` |
 | 6 | Reference scores: ESM-2 8M, ESM-2 35M, random weights | After 4 and 5 |
 | 7 | Dashboard page: committed to the repo (public at https://waltertan12.github.io/looped-transformer/protein/visual/training.html) and published as a claude.ai artifact | After 3 and 6 |
 | 8 | Docs | Last |
