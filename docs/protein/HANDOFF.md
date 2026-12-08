@@ -7,7 +7,8 @@ Walter wants to learn protein modelling and ML research. Target (PD-001): train 
 
 ## Running now (updated 2026-12-08 00:00 EST)
 
-- **P2a progress (03:00 EST, 2.7B letters):** 2.5B checkpoint: ppl 15.18 / 15.24, Q3 0.706 / 0.703, strand recall 0.585 / 0.579, long-range contacts 0.098 / 0.093. Rules 1 and 3 hold. Both runs on pace to finish about 06:15 EST.
+- **P2a progress (03:31 EST, 3.1B letters):** 3.0B checkpoint: ppl 15.07 / 15.12, Q3 0.709 / 0.704, strand recall 0.590 / 0.586, long-range contacts 0.102 / 0.097. Rules 1 and 3 hold.
+- **Earlier (03:00 EST, 2.7B letters):** 2.5B checkpoint: ppl 15.18 / 15.24, Q3 0.706 / 0.703, strand recall 0.585 / 0.579, long-range contacts 0.098 / 0.093. Rules 1 and 3 hold. Both runs on pace to finish about 06:15 EST.
 - **Earlier (02:29 EST, 2.4B letters):** 2.25B checkpoint: ppl 15.27 / 15.32, Q3 0.704 / 0.700, strand recall 0.584 / 0.571, long-range contacts 0.086 / 0.083. Q3 and contacts are flattening while perplexity keeps creeping down. Rules 1 and 3 hold.
 - **Earlier (01:58 EST, 2.0B letters):** 2.0B checkpoint: ppl 15.38 / 15.43, Q3 0.703 / 0.699, strand recall 0.585 / 0.576, long-range contacts 0.089 / 0.074. Gains are slowing (ppl -0.1 per 250M). Rules 1 and 3 hold.
 - **Earlier (01:27 EST, 1.65B letters):** 1.5B checkpoint: ppl 15.65 / 15.70, Q3 0.698 / 0.691, strand recall 0.57 / 0.56, long-range contacts 0.084 / 0.075. Both seeds are now above the rule-3 line (random 0.0175 + 0.05 = 0.0675), so contacts do appear at this compute. Rule 1 holds.
