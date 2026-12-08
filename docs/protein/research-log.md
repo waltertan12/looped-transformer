@@ -34,3 +34,5 @@ Walter read the first `hypotheses.md` and said PH1–PH4 were not hypotheses: "o
 Decisions: PD-002 option C starting with A, and PD-003 option A, both approved. P1 is built first, then P2a (deep, 2 seeds, overnight), then P2b (shallow and looped, option A).
 
 The ESM-2 paper is parked (Walter, 2026-12-07): every download route from this machine hits a bot check. PD-003 keeps the generic training defaults. Walter will supply the paper later if he wants the real recipe.
+
+2026-12-07: P1 task 2. Held-out set built: 10,326 unique Swiss-Prot proteins (created 2021-05-01 or later, length 30-1022). They are removed from the UniRef50 training store.
