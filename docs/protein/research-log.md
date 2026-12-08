@@ -83,3 +83,7 @@ Padding fell from about 70% to 23%, and speed rose 3.2 times. The looped model c
 **What `tertiary` holds.** The TAPE code does not name the atom. The pickles from `proteinea/contact_prediction` give shape `(L, 3)` for every protein (valid: 224 proteins, test: 40, none over 1,022 letters). The distance between neighbouring letters averages 3.81 Angstrom, which is the C-alpha to C-alpha spacing. So `tertiary` is one atom per letter, the C-alpha, in Angstrom. Letters with no structure have all-zero coordinates, and `valid_mask` hides them. The rule matches TAPE, so no change is needed.
 
 **Note.** Only `valid.pickle` and `test.pickle` are in the local cache. There is no `train.pickle` for the contact reader, so the 20 reader-fit proteins come from `valid` (as Task 6 plans).
+
+## 2026-12-07 · Scoreboard S1 and S2 code (P1 task 4)
+
+Perplexity (S1) hides 15% of letters per protein with a fixed seed, so every model sees the same hidden positions. The helix / strand / coil probe (S2) fits a logistic regression on per-letter vectors. Sanity check: the pre-trained ESM-2 8M, last layer, fit on 20,000 letters of the training set and scored on the first 50 CB513 proteins, gets q3 = 0.736 (helix recall 0.72, strand 0.63, coil 0.81). Always-coil is 0.44, so the probe works. Code: `src/looptf/protein/score.py`.
