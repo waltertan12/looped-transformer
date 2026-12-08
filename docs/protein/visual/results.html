@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Protein Loop Results</title>
+<meta name="claude:search" content="A research results page for small protein language models trained from scratch: shallow, looped and deep versions compared on perplexity, helix/strand/coil prediction and contacts read from attention, against ESM-2 8M. Charts show how much of the shallow-to-deep gap the looped model closes and how scores grow with training letters, followed by every run, caveats and next steps. Like a lab results write-up or a paper's results section.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap">
+<style>
+/* VOICE work: a results write-up, sibling of the looped-math results page (same type, same series colours)
+   IDEA a paper's results section: finding as title, one figure that carries it, then each finding with its evidence
+   PICTURE "gap closed" rows: per score, shallow at 0 and deep at 100, seed dots, seed-noise band, looped's share large
+   COLOUR plane + ink; shallow blue, looped orange, deep green; ESM-2 grey
+   TYPE Space Grotesk 600 + Inter
+   LAYOUT one reading column up to 920px; figures full column width; tables in scrollers; stacks below 600px */
+:root{color-scheme:light dark;--plane:light-dark(#f9f9f7,#0d0d0d);--surface:light-dark(#fcfcfb,#1a1a19);--ink:light-dark(#0b0b0b,#f0efec);--ink-2:light-dark(#52514e,#c3c2b7);--muted:light-dark(#76746e,#98968f);--grid:light-dark(#e1e0d9,#2c2c2a);--axis:light-dark(#c3c2b7,#383835);--ring:light-dark(rgba(11,11,11,.10),rgba(255,255,255,.10));--s-shallow:light-dark(#2a78d6,#3987e5);--s-looped:light-dark(#eb6834,#d95926);--s-deep:light-dark(#1baf7a,#199e70);--s-ref:light-dark(#6f6d66,#a9a79f);--band:light-dark(rgba(27,175,122,.16),rgba(25,158,112,.22))}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:16px}
+body{margin:0;background:var(--plane);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+main{max-width:920px;margin:0 auto;padding-block:32px 72px;display:grid;gap:44px}
+h1,h2,h3{font-family:"Space Grotesk",system-ui,sans-serif;margin:0;line-height:1.15;letter-spacing:-.01em}
+h1{font-size:clamp(30px,4.6vw,42px);font-weight:600;line-height:1.05;text-wrap:balance}
+h2{font-size:1.4rem;font-weight:600}
+h3{font-size:1.05rem;font-weight:600}
+p{margin:0}
+a{color:inherit}
+.lede{font-size:1.1rem;color:var(--ink-2)}
+section{display:grid;gap:14px}
+.read{color:var(--ink-2)}
+.note{font-size:.85rem;color:var(--muted)}
+.panel{background:var(--surface);border:1px solid var(--ring);border-radius:10px;padding:18px;display:grid;gap:12px}
+.nav{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:.9rem}
+.nav a{color:var(--ink-2);text-decoration:none;border-bottom:1px solid var(--axis)}
+.legend{display:flex;flex-wrap:wrap;gap:16px;font-size:.88rem;color:var(--ink-2)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.dot{width:10px;height:10px;border-radius:50%;display:inline-block}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(9.5em,1fr));gap:12px}
+.figs div{border-top:2px solid var(--ink);padding-top:8px}
+.figs b{display:block;font:600 clamp(26px,3.6vw,34px)/1.1 "Space Grotesk",sans-serif}
+.figs span{font-size:.88rem;color:var(--ink-2)}
+.gap{display:grid;gap:18px}
+.row{display:grid;grid-template-columns:10.5em minmax(0,1fr) 5.5em;gap:14px;align-items:center}
+.row .name b{display:block;font-weight:600}
+.row .name span{font-size:.85rem;color:var(--muted)}
+.track{position:relative;height:46px}
+.track .line{position:absolute;left:0;right:0;top:22px;height:2px;background:var(--axis)}
+.track .band{position:absolute;top:8px;height:30px;background:var(--band);border-radius:3px}
+.track .pt{position:absolute;top:16px;width:14px;height:14px;margin-left:-7px;border-radius:50%;border:2px solid var(--surface)}
+.track .tick{position:absolute;top:40px;font-size:.78rem;color:var(--muted);transform:translateX(-50%);white-space:nowrap}
+.row .pct{font:600 1.7rem/1 "Space Grotesk",sans-serif;color:var(--s-looped);text-align:right;white-space:nowrap}
+.row .pct small{display:block;font:400 .78rem Inter,sans-serif;color:var(--muted);margin-top:4px}
+.shapes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.shape{display:grid;gap:8px;align-content:start}
+.stackb{display:grid;gap:4px;justify-items:start}
+.blk{height:18px;width:100%;max-width:150px;border-radius:3px}
+.loopnote{font-size:.85rem;color:var(--s-looped);font-weight:600}
+.shape p{font-size:.9rem;color:var(--ink-2)}
+dl{margin:0;display:grid;grid-template-columns:max-content minmax(0,1fr);gap:8px 16px}
+dt{font-weight:600}
+dd{margin:0;color:var(--ink-2)}
+.smalls{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px}
+.fig{position:relative;min-height:230px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+svg text{fill:var(--ink-2);font:12px Inter,sans-serif;font-variant-numeric:tabular-nums;paint-order:stroke;stroke:var(--surface);stroke-width:3px}
+.ladder{display:grid;gap:16px}
+.lrow{display:grid;gap:4px}
+.lrow .ltrack{position:relative;height:58px;border-bottom:1px solid var(--axis)}
+.lrow .lp{position:absolute;bottom:-6px;width:12px;height:12px;margin-left:-6px;border-radius:50%}
+.lrow .ll{position:absolute;font-size:.78rem;white-space:nowrap;transform:translateX(-50%);color:var(--ink-2)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;font-size:.88rem;font-variant-numeric:tabular-nums;width:100%}
+th,td{padding:7px 8px;text-align:right;border-bottom:1px solid var(--grid);white-space:nowrap}
+th:first-child,td:first-child,.l{text-align:left}
+th{color:var(--muted);font-weight:600}
+ul,ol{margin:0;padding-left:1.2rem;display:grid;gap:8px;color:var(--ink-2)}
+li b{color:var(--ink)}
+.verdict{display:inline-block;font-size:.8rem;font-weight:600;padding:2px 8px;border-radius:99px;border:1px solid currentColor}
+.ok{color:var(--s-deep)}.no{color:#c03a3a}
+@media(max-width:600px){.row{grid-template-columns:minmax(0,1fr) 4.6em}.row .name{grid-column:1/-1}.shapes{grid-template-columns:minmax(0,1fr)}.blk{max-width:none}table{font-size:13px}th,td{padding:6px 5px}dl{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<main>
+
+<header style="display:grid;gap:14px">
+  <h1>Loops match the deep model on protein structure, not on guessing letters</h1>
+  <p class="lede">Three small ESM-2-style protein models, trained from scratch on the same 2.5 billion amino-acid letters. Running 3 blocks twice (looped) matches 6 distinct blocks (deep) on helix / strand / coil and long-range contacts, with half the weights. On perplexity it only gets about halfway.</p>
+  <nav class="nav" aria-label="Sections"><a href="#setup">What we test</a><a href="#f1">Structure</a><a href="#f2">Perplexity</a><a href="#f3">Against ESM-2</a><a href="#runs">Every run</a><a href="#limits">How far to trust this</a><a href="#road">What's next</a></nav>
+</header>
+
+<section aria-labelledby="h-gap">
+  <div class="figs" id="figs"></div>
+  <div class="panel">
+    <h2 id="h-gap">How much of the shallow-to-deep gap the loop closes</h2>
+    <p class="read">Each row puts shallow at 0% and deep at 100% for one score. Dots are seeds. The green band is the seed noise around deep: a looped model inside it matches deep.</p>
+    <div class="gap" id="gap"></div>
+    <div class="legend"><span><i class="dot" style="background:var(--s-shallow)"></i>Shallow 3×1</span><span><i class="dot" style="background:var(--s-looped)"></i>Looped 3×2</span><span><i class="dot" style="background:var(--s-deep)"></i>Deep 6×1</span><span><i class="dot" style="background:var(--band);border-radius:2px"></i>Seed noise around deep</span></div>
+  </div>
+</section>
+
+<section id="setup" aria-labelledby="h-setup">
+  <h2 id="h-setup">What this project tests</h2>
+  <p class="read">The models read raw amino-acid sequences, never 3D structures. They learn by guessing letters that were hidden (15% of each protein), like ESM-2. The deep model is an exact copy of ESM-2 8M's shape. The question, carried over from the looped-math project: can fewer weights, run more times, stand in for more weights?</p>
+  <div class="shapes" id="shapes"></div>
+  <div class="panel">
+    <h3>The three scores</h3>
+    <dl>
+      <dt>Perplexity</dt><dd>How unsure the model is when it guesses a hidden letter, on 10,326 held-out proteins. Lower is better; 20 would be guessing among the 20 amino acids at random.</dd>
+      <dt>Helix / strand / coil (Q3)</dt><dd>A straight-line probe reads each letter's internal vector and predicts its local shape. Fraction correct on the CB513 test set; always guessing coil gives 0.44.</dd>
+      <dt>Long-range contacts</dt><dd>Which letters at least 24 positions apart touch in the folded protein, read from the attention maps by a small fitted reader. Precision of the top L/5 guesses on 228 proteins; random weights give 0.02.</dd>
+    </dl>
+  </div>
+</section>
+
+<section id="f1" aria-labelledby="h-f1">
+  <h2 id="h-f1">Structure: the loop keeps up with depth</h2>
+  <p class="read" id="f1-text"></p>
+  <div class="panel">
+    <h3>Scores at each checkpoint, all three shapes on the same schedule</h3>
+    <div class="smalls" id="curves"></div>
+    <div class="legend"><span><i class="dot" style="background:var(--s-shallow)"></i>Shallow</span><span><i class="dot" style="background:var(--s-looped)"></i>Looped</span><span><i class="dot" style="background:var(--s-deep)"></i>Deep</span><span>One line per seed. Checkpoints use the quick scoreboard; the final numbers above use the full one.</span></div>
+  </div>
+</section>
+
+<section id="f2" aria-labelledby="h-f2">
+  <h2 id="h-f2">Perplexity: the gap to deep grows with training</h2>
+  <p class="read" id="f2-text"></p>
+  <p class="read">This is the split the hypothesis page predicted, and the same pattern as looped math: guessing letters across thousands of protein families leans on memory, which needs distinct weights, while structure leans on steps, which a second pass supplies.</p>
+</section>
+
+<section id="f3" aria-labelledby="h-f3">
+  <h2 id="h-f3">Against ESM-2 8M: more data moves us further than more passes</h2>
+  <p class="read" id="f3-text"></p>
+  <div class="panel">
+    <h3>Where every model lands, worse on the left, better on the right</h3>
+    <div class="ladder" id="ladder"></div>
+    <div class="legend"><span><i class="dot" style="background:var(--s-shallow)"></i>Shallow 2.5B</span><span><i class="dot" style="background:var(--s-looped)"></i>Looped 2.5B</span><span><i class="dot" style="background:var(--s-deep)"></i>Deep 2.5B</span><span><i class="dot" style="background:var(--ink)"></i>Deep 5B</span><span><i class="dot" style="background:var(--s-ref)"></i>ESM-2 8M</span></div>
+  </div>
+  <p class="note">Earlier result (P0): before reading any protein, ESM-2's amino-acid table already groups amino acids by side-chain chemistry. <a href="p0-amino-acids.html">Amino-acid map</a>.</p>
+</section>
+
+<section id="runs" aria-labelledby="h-runs">
+  <h2 id="h-runs">Every run so far</h2>
+  <div class="scroll"><table id="runtab"></table></div>
+  <p class="note">Full scoreboard on each run's last checkpoint. Weights are unique weights; looped reuses its 3 blocks, so it has shallow's weights and deep's compute.</p>
+</section>
+
+<section id="limits" aria-labelledby="h-limits">
+  <h2 id="h-limits">How far to trust this</h2>
+  <ul>
+    <li><b>Two seeds per shape.</b> The noise floor comes from two deep seeds. The two looped seeds differ by more than that on long contacts, so "matches deep on contacts" is the shakiest claim here. A third seed would settle it.</li>
+    <li><b>Only two passes.</b> Looped runs its 3 blocks twice. A loop with more passes and the input fed back in (the looped-math layout) is the stronger test and hasn't run yet.</li>
+    <li><b>Small and short.</b> 2.5 billion letters on one RTX 5090, about 3.6 hours per pair of runs. ESM-2 8M saw far more letters, so absolute scores are well below it.</li>
+    <li><b>Shallow's contact reader has fewer inputs.</b> Contacts are read from every attention map: deep and looped have 6 × 20 maps, shallow 3 × 20. That is part of what shallow is, but it helps explain its low contact score.</li>
+    <li><b>Today's UniRef50 is not ESM-2's.</b> Our training set is newer and larger, and the held-out proteins are newer than ESM-2's data, but relatives may overlap.</li>
+  </ul>
+</section>
+
+<section id="road" aria-labelledby="h-road">
+  <h2 id="h-road">What's next (open decision PD-004)</h2>
+  <ol>
+    <li><b>A third seed for looped and deep</b> (about 3.6 h): firms up the contact match before building on it.</li>
+    <li><b>The looped-math layout</b>: an entry block, one core block run 4 times with the input fed back in, an exit block (about 3.6 h plus a small code change). Do more passes close the perplexity gap?</li>
+    <li><b>More passes of the same blocks</b>, looped 3×4 (about 7 h): the same question without new code, at twice deep's compute.</li>
+    <li><b>Biology levers</b> with deep as the baseline: training on UniRef90 cluster members, crop length and long contacts.</li>
+    <li><b>Strong lottery tickets with loops</b>: random frozen blocks with a learned mask per pass. Parked idea, not ready to run.</li>
+  </ol>
+  <p class="note">Live training charts: <a href="training.html">training dashboard</a>. Notes: <a href="https://github.com/waltertan12/looped-transformer/blob/main/docs/protein/research-log.md">research log</a>, <a href="https://github.com/waltertan12/looped-transformer/blob/main/docs/protein/hypotheses.md">hypotheses</a>, <a href="https://github.com/waltertan12/looped-transformer/blob/main/docs/protein/decisions.md">decisions</a>. Page built <span id="built"></span> by <code>scripts/protein_results_export.py</code>.</p>
+</section>
+
+</main>
+<script>
+{
+const D = {"runs":[{"name":"p2b-shallow-s0","phase":"P2B","shape":"shallow","seed":0,"blocks":3,"loops":1,"letters":2.5,"curve":[[0.25,16.874,0.5829,0.029],[0.5,16.545,0.6258,0.034],[0.75,16.281,0.6494,0.0357],[1.0,16.159,0.6584,0.036],[1.25,16.035,0.6637,0.0378],[1.5,15.966,0.6713,0.0424],[1.75,15.898,0.6718,0.0451],[2.0,15.841,0.6783,0.0503],[2.25,15.779,0.6787,0.0549],[2.5,15.752,0.6795,0.0565]],"full":{"ppl":15.7904,"ss_q3":0.6883,"contact_l5_long":0.0562,"contact_l5_medium":0.0498,"contact_l5_short":0.0639,"ss_best_layer":3}},{"name":"p2b-shallow-s1","phase":"P2B","shape":"shallow","seed":1,"blocks":3,"loops":1,"letters":2.5,"curve":[[0.25,16.848,0.59,0.028],[0.5,16.513,0.6312,0.0283],[0.75,16.255,0.6532,0.0454],[1.0,16.108,0.6691,0.0493],[1.25,16.001,0.6759,0.0474],[1.5,15.91,0.6799,0.0514],[1.75,15.832,0.6844,0.0625],[2.0,15.808,0.6842,0.0601],[2.25,15.75,0.6855,0.0665],[2.5,15.698,0.6872,0.07]],"full":{"ppl":15.7399,"ss_q3":0.6932,"contact_l5_long":0.0617,"contact_l5_medium":0.0608,"contact_l5_short":0.0807,"ss_best_layer":3}},{"name":"p2b-looped-s0","phase":"P2B","shape":"looped","seed":0,"blocks":3,"loops":2,"letters":2.5,"curve":[[0.25,16.891,0.5836,0.0335],[0.5,16.551,0.616,0.0271],[0.75,16.237,0.6625,0.0434],[1.0,16.044,0.6779,0.0458],[1.25,15.901,0.6861,0.0572],[1.5,15.816,0.6906,0.0695],[1.75,15.709,0.6939,0.0762],[2.0,15.647,0.6968,0.0795],[2.25,15.584,0.6986,0.0759],[2.5,15.551,0.6994,0.0796]],"full":{"ppl":15.602,"ss_q3":0.7045,"contact_l5_long":0.0815,"contact_l5_medium":0.0819,"contact_l5_short":0.1006,"ss_best_layer":6}},{"name":"p2b-looped-s1","phase":"P2B","shape":"looped","seed":1,"blocks":3,"loops":2,"letters":2.5,"curve":[[0.25,16.832,0.5853,0.0326],[0.5,16.47,0.635,0.0401],[0.75,16.154,0.6668,0.0436],[1.0,15.983,0.6777,0.0465],[1.25,15.848,0.6844,0.0693],[1.5,15.735,0.6898,0.0862],[1.75,15.67,0.6927,0.0831],[2.0,15.643,0.6915,0.0874],[2.25,15.548,0.6939,0.1007],[2.5,15.485,0.6962,0.1005]],"full":{"ppl":15.5463,"ss_q3":0.7023,"contact_l5_long":0.0928,"contact_l5_medium":0.083,"contact_l5_short":0.0834,"ss_best_layer":6}},{"name":"p2b-deep-s0","phase":"P2B","shape":"deep","seed":0,"blocks":6,"loops":1,"letters":2.5,"curve":[[0.25,16.75,0.5939,0.0232],[0.5,16.396,0.6477,0.0405],[0.75,16.115,0.6686,0.0552],[1.0,15.922,0.6832,0.0666],[1.25,15.767,0.6877,0.0769],[1.5,15.665,0.6929,0.083],[1.75,15.547,0.6971,0.0763],[2.0,15.437,0.6999,0.0839],[2.25,15.328,0.7001,0.0862],[2.5,15.275,0.6999,0.0919]],"full":{"ppl":15.3891,"ss_q3":0.705,"contact_l5_long":0.0886,"contact_l5_medium":0.0829,"contact_l5_short":0.1327,"ss_best_layer":6}},{"name":"p2b-deep-s1","phase":"P2B","shape":"deep","seed":1,"blocks":6,"loops":1,"letters":2.5,"curve":[[0.25,16.802,0.5847,0.0301],[0.5,16.425,0.6478,0.0357],[0.75,16.122,0.6767,0.0487],[1.0,15.958,0.6816,0.0698],[1.25,15.789,0.6891,0.0841],[1.5,15.677,0.6931,0.0849],[1.75,15.545,0.6991,0.0767],[2.0,15.472,0.6982,0.0777],[2.25,15.373,0.7016,0.091],[2.5,15.305,0.7014,0.0903]],"full":{"ppl":15.3969,"ss_q3":0.7071,"contact_l5_long":0.0901,"contact_l5_medium":0.0833,"contact_l5_short":0.1049,"ss_best_layer":6}},{"name":"p2a-deep-s0","phase":"P2A","shape":"deep","seed":0,"blocks":6,"loops":1,"letters":5.0,"curve":[[0.25,16.755,0.5937,0.0261],[0.5,16.415,0.6473,0.0394],[0.75,16.107,0.6726,0.0596],[1.0,15.925,0.6836,0.0809],[1.25,15.788,0.6896,0.0844],[1.5,15.651,0.698,0.0843],[1.75,15.495,0.6989,0.0818],[2.0,15.377,0.7026,0.0888],[2.25,15.265,0.7041,0.0862],[2.5,15.177,0.7058,0.0983],[2.75,15.122,0.7091,0.0962],[3.0,15.071,0.709,0.1023],[3.25,15.036,0.7075,0.0903],[3.5,14.966,0.7121,0.0959],[3.75,14.944,0.7099,0.1001],[4.0,14.897,0.7095,0.103],[4.25,14.876,0.7097,0.1002],[4.5,14.839,0.7096,0.0985],[4.75,14.796,0.7104,0.1021],[5.0,14.766,0.7114,0.1039]],"full":{"ppl":14.9466,"ss_q3":0.7169,"contact_l5_long":0.0942,"contact_l5_medium":0.105,"contact_l5_short":0.1372,"ss_best_layer":6}},{"name":"p2a-deep-s1","phase":"P2A","shape":"deep","seed":1,"blocks":6,"loops":1,"letters":5.0,"curve":[[0.25,16.811,0.5838,0.0307],[0.5,16.433,0.6438,0.0288],[0.75,16.145,0.6721,0.0229],[1.0,15.971,0.6838,0.0418],[1.25,15.797,0.691,0.065],[1.5,15.699,0.6912,0.0755],[1.75,15.555,0.6983,0.082],[2.0,15.431,0.6991,0.0737],[2.25,15.323,0.7002,0.0826],[2.5,15.245,0.703,0.0931],[2.75,15.173,0.7041,0.0892],[3.0,15.119,0.7038,0.0972],[3.25,15.054,0.7061,0.0956],[3.5,15.012,0.7049,0.0983],[3.75,14.961,0.7082,0.1009],[4.0,14.917,0.7074,0.099],[4.25,14.904,0.708,0.0938],[4.5,14.866,0.7083,0.103],[4.75,14.822,0.7083,0.1029],[5.0,14.798,0.7083,0.1036]],"full":{"ppl":14.9685,"ss_q3":0.7134,"contact_l5_long":0.099,"contact_l5_medium":0.0856,"contact_l5_short":0.1038,"ss_best_layer":6}}],"refs":{"esm2_8m":{"ppl":12.863,"ss_q3":0.7422,"contact_l5_long":0.2038,"contact_l5_medium":0.2105,"contact_l5_short":0.2558},"esm2_35m":{"ppl":10.2294,"ss_q3":0.7848,"contact_l5_long":0.3331,"contact_l5_medium":0.3049,"contact_l5_short":0.3492},"random_deep":{"ppl":36.8581,"ss_q3":0.5111,"contact_l5_long":0.0175,"contact_l5_medium":0.0278,"contact_l5_short":0.0299}},"params":{"shallow":3813473,"looped":3813473,"deep":7512353},"noise":{"ppl":0.0219,"ss_q3":0.0035,"contact_l5_long":0.0048},"generated":"2026-12-08"};
+const C = {shallow: "var(--s-shallow)", looped: "var(--s-looped)", deep: "var(--s-deep)"};
+const LABEL = {shallow: "Shallow 3×1", looped: "Looped 3×2", deep: "Deep 6×1"};
+const P2B = D.runs.filter(r => r.phase === "P2B");
+const P2A = D.runs.filter(r => r.phase === "P2A");
+const by = s => P2B.filter(r => r.shape === s);
+const mean = a => a.reduce((x, y) => x + y, 0) / a.length;
+const m = (s, k) => mean(by(s).map(r => r.full[k]));
+const f = (x, d) => x.toFixed(d);
+const SCORES = [
+  {k: "ppl", name: "Perplexity", sub: "lower is better", d: 2, lower: true, noise: D.noise.ppl},
+  {k: "ss_q3", name: "Helix / strand / coil", sub: "Q3, higher is better", d: 3, lower: false, noise: D.noise.ss_q3},
+  {k: "contact_l5_long", name: "Long-range contacts", sub: "top L/5, higher is better", d: 3, lower: false, noise: D.noise.contact_l5_long},
+];
+const share = sc => (m("shallow", sc.k) - m("looped", sc.k)) / (m("shallow", sc.k) - m("deep", sc.k));
+
+// key figures
+const mw = n => (n / 1e6).toFixed(1) + "M";
+document.getElementById("figs").innerHTML = [
+  [mw(D.params.looped) + " vs " + mw(D.params.deep), "unique weights, looped vs deep (same compute)"],
+  [Math.round(share(SCORES[1]) * 100) + "%", "of the gap closed on helix / strand / coil, inside seed noise"],
+  [Math.round(share(SCORES[2]) * 100) + "%", "of the gap closed on long-range contacts, inside seed noise"],
+  [Math.round(share(SCORES[0]) * 100) + "%", "of the gap closed on perplexity, far outside noise"],
+].map(([b, s]) => `<div><b>${b}</b><span>${s}</span></div>`).join("");
+
+// gap-closed rows
+const pos = (sc, v) => (m("shallow", sc.k) - v) / (m("shallow", sc.k) - m("deep", sc.k));
+const clampP = x => Math.max(-0.08, Math.min(1.12, x));
+const X = x => (4 + clampP(x) / 1.2 * 92 + 0.08 / 1.2 * 92).toFixed(2) + "%";
+document.getElementById("gap").innerHTML = SCORES.map(sc => {
+  const span = Math.abs(m("shallow", sc.k) - m("deep", sc.k));
+  const nb = sc.noise / span;
+  const pts = ["shallow", "deep", "looped"].flatMap(s => by(s).map(r =>
+    `<i class="pt" style="left:${X(pos(sc, r.full[sc.k]))};background:${C[s]}" title="${LABEL[s]} seed ${r.seed}: ${f(r.full[sc.k], sc.d)}"></i>`)).join("");
+  const inside = Math.abs(m("looped", sc.k) - m("deep", sc.k)) <= sc.noise;
+  return `<div class="row"><div class="name"><b>${sc.name}</b><span>${sc.sub}</span></div>
+    <div class="track" role="img" aria-label="${sc.name}: shallow ${f(m("shallow", sc.k), sc.d)}, looped ${f(m("looped", sc.k), sc.d)}, deep ${f(m("deep", sc.k), sc.d)}">
+      <div class="line"></div><div class="band" style="left:${X(1 - nb)};width:calc(${X(1)} - ${X(1 - nb)})"></div>${pts}
+      <span class="tick" style="left:${X(0)}">shallow ${f(m("shallow", sc.k), sc.d)}</span><span class="tick" style="left:${X(1)}">deep ${f(m("deep", sc.k), sc.d)}</span></div>
+    <div class="pct">${Math.round(share(sc) * 100)}%<small class="${inside ? "ok" : "no"}">${inside ? "matches deep" : "short of deep"}</small></div></div>`;
+}).join("");
+
+// shapes
+const blocks = (n, col) => `<div class="stackb">${Array.from({length: n}, () => `<i class="blk" style="background:${col}"></i>`).join("")}</div>`;
+document.getElementById("shapes").innerHTML = [
+  ["shallow", 3, "3 distinct blocks, run once. " + mw(D.params.shallow) + " weights, 3 layers of compute.", ""],
+  ["looped", 3, "The same 3 blocks, run twice. " + mw(D.params.looped) + " weights, 6 layers of compute.", "↻ run twice"],
+  ["deep", 6, "6 distinct blocks, run once: ESM-2 8M's shape. " + mw(D.params.deep) + " weights, 6 layers of compute.", ""],
+].map(([s, n, t, loop]) => `<div class="shape panel"><h3 style="color:${C[s]}">${LABEL[s]}</h3>${blocks(n, C[s])}${loop ? `<span class="loopnote">${loop}</span>` : ""}<p>${t}</p></div>`).join("");
+
+// finding text
+const sd = (s, k, d) => f(m(s, k), d);
+document.getElementById("f1-text").textContent =
+  `On helix / strand / coil, looped scores ${sd("looped", "ss_q3", 3)} against deep's ${sd("deep", "ss_q3", 3)} and shallow's ${sd("shallow", "ss_q3", 3)}. On long-range contacts it scores ${sd("looped", "contact_l5_long", 3)} against ${sd("deep", "contact_l5_long", 3)} and ${sd("shallow", "contact_l5_long", 3)}. Both gaps to deep are inside the seed noise (${f(D.noise.ss_q3, 3)} and ${f(D.noise.contact_l5_long, 3)}), and both leads over shallow are several times it. On contacts, looped caught up with deep by about 2 billion letters and stayed level.`;
+const gapAt = b => {
+  const at = s => mean(by(s).map(r => (r.curve.find(c => Math.abs(c[0] - b) < 0.01) || [0, NaN])[1]));
+  return at("looped") - at("deep");
+};
+document.getElementById("f2-text").textContent =
+  `Final perplexity: looped ${sd("looped", "ppl", 2)}, deep ${sd("deep", "ppl", 2)}, shallow ${sd("shallow", "ppl", 2)}. Looped beats shallow by ${f(m("shallow", "ppl") - m("looped", "ppl"), 2)}, about ${Math.round((m("shallow", "ppl") - m("looped", "ppl")) / D.noise.ppl)} times the noise, but trails deep by ${f(m("looped", "ppl") - m("deep", "ppl"), 2)}. The gap did not shrink late in training, it grew: ${f(gapAt(0.75), 2)} at 0.75 billion letters, ${f(gapAt(1.5), 2)} at 1.5 billion, ${f(gapAt(2.5), 2)} at the end (checkpoint scores).`;
+const a = k => mean(P2A.map(r => r.full[k]));
+document.getElementById("f3-text").textContent =
+  `Doubling deep's letters to 5 billion (one night, the first run) improves perplexity by ${f(m("deep", "ppl") - a("ppl"), 2)}, more than the whole looped-to-deep gap. That run reaches ${f(a("ppl"), 2)} perplexity, ${f(a("ss_q3"), 3)} Q3 and ${f(a("contact_l5_long"), 3)} long-range contacts; ESM-2 8M scores ${f(D.refs.esm2_8m.ppl, 2)}, ${f(D.refs.esm2_8m.ss_q3, 3)} and ${f(D.refs.esm2_8m.contact_l5_long, 3)}. Close on local structure, about half on contacts.`;
+
+// small multiples
+const CUR = [{i: 1, name: "Perplexity", d: 1}, {i: 2, name: "Helix / strand / coil (Q3)", d: 2}, {i: 3, name: "Long-range contacts", d: 2}];
+const host = document.getElementById("curves");
+host.innerHTML = CUR.map((c, j) => `<div><h3 style="font-size:.95rem;margin-bottom:6px">${c.name}</h3><div class="fig"><svg id="cv${j}" role="img" aria-label="${c.name} against letters seen"></svg></div></div>`).join("");
+const draws = CUR.map((c, j) => () => {
+  const s = document.getElementById("cv" + j), W = s.clientWidth, H = s.clientHeight;
+  if (!W || !H) return;
+  const L = 44, R = 10, T = 10, B = 28;
+  const ys = P2B.flatMap(r => r.curve.map(p => p[c.i]));
+  let lo = Math.min(...ys), hi = Math.max(...ys);
+  if (c.i === 1) { hi = Math.min(hi, 17.2); }
+  const pad = (hi - lo) * 0.06; lo -= pad; hi += pad;
+  const xs = x => L + x / 2.5 * (W - L - R), yv = v => T + (hi - Math.min(v, hi)) / (hi - lo) * (H - T - B);
+  const nt = 4, ticks = Array.from({length: nt + 1}, (_, i) => lo + (hi - lo) * i / nt);
+  let out = ticks.map(t => `<line x1="${L}" x2="${W - R}" y1="${yv(t)}" y2="${yv(t)}" stroke="var(--grid)"/><text x="${L - 6}" y="${yv(t) + 4}" text-anchor="end">${t.toFixed(c.d)}</text>`).join("");
+  out += [0, 0.5, 1, 1.5, 2, 2.5].filter((x, i) => W > 360 || i % 2 === 0).map(x => `<text x="${xs(x)}" y="${H - 8}" text-anchor="middle">${x}B</text>`).join("");
+  out += P2B.map(r => `<polyline fill="none" stroke="${C[r.shape]}" stroke-width="1.8" points="${r.curve.map(p => xs(p[0]).toFixed(1) + "," + yv(p[c.i]).toFixed(1)).join(" ")}"/>`).join("");
+  s.innerHTML = out;
+});
+const ro = new ResizeObserver(() => draws.forEach(d => d()));
+CUR.forEach((c, j) => ro.observe(document.getElementById("cv" + j)));
+
+// ladder
+const LAD = [{k: "ppl", name: "Perplexity", d: 2, lower: true}, {k: "ss_q3", name: "Helix / strand / coil (Q3)", d: 3}, {k: "contact_l5_long", name: "Long-range contacts", d: 3}];
+document.getElementById("ladder").innerHTML = LAD.map(l => {
+  const pts = [["Shallow", m("shallow", l.k), "var(--s-shallow)"], ["Looped", m("looped", l.k), "var(--s-looped)"], ["Deep", m("deep", l.k), "var(--s-deep)"],
+    ["Deep 5B", a(l.k), "var(--ink)"], ["ESM-2 8M", D.refs.esm2_8m[l.k], "var(--s-ref)"]];
+  const vs = pts.map(p => p[1]), lo = Math.min(...vs), hi = Math.max(...vs);
+  const px = v => 6 + (l.lower ? (hi - v) : (v - lo)) / (hi - lo) * 88;
+  const sorted = [...pts].sort((p, q) => px(p[1]) - px(q[1]));
+  let last = -99, lvl = 0;
+  const marks = sorted.map(p => {
+    const x = px(p[1]); lvl = x - last < 13 ? (lvl + 1) % 3 : 0; last = x;
+    return `<i class="lp" style="left:${x}%;background:${p[2]}"></i><span class="ll" style="left:${x}%;bottom:${10 + lvl * 15}px">${p[0]} ${p[1].toFixed(l.d)}</span>`;
+  }).join("");
+  return `<div class="lrow"><h3 style="font-size:.95rem">${l.name}</h3><div class="ltrack">${marks}</div></div>`;
+}).join("");
+
+// run table
+const rows = [...D.runs.map(r => [r.name, LABEL[r.shape], mw(D.params[r.shape]), r.letters + "B", r.full]),
+  ["ESM-2 8M (Meta)", "6 blocks", "7.5M", "far more", D.refs.esm2_8m],
+  ["ESM-2 35M (Meta)", "12 blocks, wider", "35M", "far more", D.refs.esm2_35m],
+  ["Random weights", "deep shape", mw(D.params.deep), "0", D.refs.random_deep]];
+document.getElementById("runtab").innerHTML = `<thead><tr><th>Run</th><th class="l">Shape</th><th>Weights</th><th>Letters</th><th>Perplexity</th><th>Q3</th><th>Contacts long</th><th>medium</th><th>short</th></tr></thead><tbody>` +
+  rows.map(([n, sh, w, le, s]) => `<tr><td>${n}</td><td class="l">${sh}</td><td>${w}</td><td>${le}</td><td>${f(s.ppl, 2)}</td><td>${f(s.ss_q3, 3)}</td><td>${f(s.contact_l5_long, 3)}</td><td>${f(s.contact_l5_medium, 3)}</td><td>${f(s.contact_l5_short, 3)}</td></tr>`).join("") + "</tbody>";
+document.getElementById("built").textContent = D.generated;
+}
+</script>
+</body>
+</html>

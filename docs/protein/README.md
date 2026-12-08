@@ -15,7 +15,7 @@
 | Deep 6x1 | 7.5M | 15.39 / 15.40 | 0.705 / 0.707 | 0.089 / 0.090 |
 | ESM-2 8M | 7.5M | 12.86 | 0.742 | 0.204 |
 
-Seed noise is about 0.02 perplexity, 0.004 Q3 and 0.005 contacts. Looped beats shallow on every score by well over that. It matches deep within noise on Q3 and long-range contacts, but on perplexity it only gets about halfway from shallow to deep. So PH1 holds for structure and fails for perplexity: guessing letters needs room to remember protein families (distinct weights), while structure needs steps (passes). The two looped seeds differ by 0.012 on contacts, so the contact match is the shakiest part. Details: `research-log.md#log-p2b-done`.
+Seed noise is about 0.02 perplexity, 0.004 Q3 and 0.005 contacts. Looped beats shallow on every score by well over that. It matches deep within noise on Q3 and long-range contacts, but on perplexity it only gets about halfway from shallow to deep. So PH1 holds for structure and fails for perplexity: guessing letters needs room to remember protein families (distinct weights), while structure needs steps (passes). The two looped seeds differ by 0.012 on contacts, so the contact match is the shakiest part. Details: `research-log.md#log-p2b-done`. Page: [protein results](https://waltertan12.github.io/looped-transformer/protein/visual/results.html) (`visual/results.html`).
 
 **P2a (2026-12-08): a from-scratch ESM-2 8M copy, one GPU, one night** (5 billion letters, 7 h, 2 seeds): perplexity 14.95 / 14.97, Q3 0.717 / 0.713, long-range contacts 0.094 / 0.099. That's about half of ESM-2 8M's contact score, which saw far more letters.
 

@@ -32,7 +32,7 @@ ESM-2-style models that read only amino-acid sequences and learn by guessing hid
 - **A from-scratch copy of ESM-2 8M, one GPU, one night** (5B letters, 7 h): perplexity 14.95 (ESM-2 8M: 12.86), helix / strand / coil Q3 0.717 (0.742), long-range contacts 0.094 (0.204).
 - **Loops match the deep model on structure, not on perplexity** (2.5B letters, 2 seeds each). The same 3 blocks run twice (about 4M weights) match the 6-block model (7.5M) on helix / strand / coil (0.703 vs 0.706) and long-range contacts (0.087 vs 0.090), within seed noise, and beat 3 blocks run once. On perplexity they only get halfway: 15.57 vs 15.39 (shallow 15.77). Same pattern as looped math: loops buy steps, weights buy capacity.
 
-[Training dashboard](https://waltertan12.github.io/looped-transformer/protein/visual/training.html) · [hypotheses](docs/protein/hypotheses.md)
+[Results page](https://waltertan12.github.io/looped-transformer/protein/visual/results.html) · [Training dashboard](https://waltertan12.github.io/looped-transformer/protein/visual/training.html) · [hypotheses](docs/protein/hypotheses.md)
 
 ## Setup
 
