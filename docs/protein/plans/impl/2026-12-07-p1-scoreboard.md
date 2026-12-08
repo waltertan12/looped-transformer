@@ -335,7 +335,8 @@ def test_quick_scoreboard_orders_models():
   5. Long-range contact precision (top L/5)
   Above the charts: one short paragraph saying what each chart means in plain language and a table of the latest checkpoint of each run next to ESM-2 8M.
 - [ ] **Step 6: Run** the export with the reference files and no runs. Expected: the page shows the reference lines and the table with references only. Open nothing in a browser (headless browsers hang on this machine).
-- [ ] **Step 7: Commit** `feat(protein): training dashboard (P1 task 7)`. The main session publishes the page as a claude.ai artifact: report the page path when done.
+- [ ] **Step 7: Make the page work on GitHub Pages.** The committed `docs/protein/visual/training.html` is the shareable copy (public URL `https://waltertan12.github.io/looped-transformer/protein/visual/training.html`). It must be a complete standalone document: start with `<!DOCTYPE html>`, include `<meta charset="utf-8">` and a viewport tag, inline the data (no fetch of other files), and load nothing from paths that are gitignored. `docs/housekeeping.md` explains why older pages break on GitHub Pages.
+- [ ] **Step 8: Commit** `docs/protein/visual/training.html`, `docs/protein/visual/dashboard.json`, the export script and the test, with message `feat(protein): training dashboard (P1 task 7)`, and push. Every later refresh also commits and pushes the regenerated page. The main session also publishes the page as a claude.ai artifact: report the page path when done.
 
 ### Task 8: Docs
 

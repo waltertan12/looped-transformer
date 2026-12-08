@@ -19,7 +19,7 @@ Walter wants to learn protein modelling and ML research. Target (PD-001): train 
 | 3 | Training script, checkpoint logging, speed test | Running |
 | 4–5 | Scoreboard checks: perplexity and helix/strand/coil (4), contacts (5) | Next. Can run in parallel |
 | 6 | Reference scores: ESM-2 8M, ESM-2 35M, random weights | After 4 and 5 |
-| 7 | Dashboard page (claude.ai artifact) | After 3 and 6 |
+| 7 | Dashboard page: committed to the repo (public at https://waltertan12.github.io/looped-transformer/protein/visual/training.html) and published as a claude.ai artifact | After 3 and 6 |
 | 8 | Docs | Last |
 
 Fixes to the build plan found so far (the plan is the first draft, the code wins):
