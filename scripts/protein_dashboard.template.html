@@ -55,6 +55,7 @@ svg text { fill: var(--muted); font: 11px var(--f-body); font-variant-numeric: t
   padding: 8px 10px; font-size: 0.8rem; color: var(--ink); box-shadow: 0 4px 14px rgba(0,0,0,0.12); min-width: 160px; font-variant-numeric: tabular-nums; z-index: 2; }
 .tip .row { display: flex; justify-content: space-between; gap: 12px; color: var(--ink-2); }
 .tip .row i { width: 10px; height: 2px; display: inline-block; margin-right: 6px; vertical-align: middle; }
+.note{margin:2px 0 6px;font-size:12px;color:var(--ink-2)}
 </style>
 </head>
 <body>
@@ -157,28 +158,33 @@ const DATA = __DATA__;
     const out = []; for (let v = Math.ceil(lo / step) * step; v <= hi + 1e-9; v += step) out.push(+v.toFixed(10));
     return out;
   };
-  function chart(host, { title, series, refKey, yLabel, fmt, pad = 0.08 }) {
+  function chart(host, { title, series, refKey, yLabel, fmt, pad = 0.08, ylim = null, xlim = null, note = null }) {
     const box = document.createElement("div"); box.className = "chart";
     box.innerHTML = `<h3>${title}</h3>`; host.appendChild(box);
     const W = 460, H = 260, m = { l: 48, r: 12, t: 14, b: 32 };
     const svg = el("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": title }, null); box.appendChild(svg);
     const tip = document.createElement("div"); tip.className = "tip"; tip.hidden = true; box.appendChild(tip);
+    const xm = xlim || xMax;
+    if (note) { const n = document.createElement("p"); n.className = "note"; n.textContent = note; box.appendChild(n); }
     const refVals = refs.map((r) => ({ r, v: DATA.reference[r[0]][refKey] })).filter((x) => num(x.v));
     const all = [...series.flatMap((s) => s.pts.map((p) => p[1])), ...refVals.map((x) => x.v)].filter(num);
     let lo = all.length ? Math.min(...all) : 0, hi = all.length ? Math.max(...all) : 1;
     if (hi - lo < 1e-9) { hi = lo + 1; }
     lo -= (hi - lo) * pad; hi += (hi - lo) * pad;
     if (lo < 0 && Math.min(...all, 1) >= 0) lo = 0;
-    const X = (x) => m.l + (x / xMax) * (W - m.l - m.r);
+    if (ylim) { lo = ylim[0]; hi = ylim[1]; }
+    const X = (x) => m.l + (x / xm) * (W - m.l - m.r);
     const Y = (v) => m.t + (1 - (v - lo) / (hi - lo)) * (H - m.t - m.b);
     const draw = () => {
       svg.innerHTML = "";
+      const cid = "c" + Math.random().toString(36).slice(2);
+      const cp = el("clipPath", { id: cid }, svg); el("rect", { x: m.l, y: m.t, width: W - m.l - m.r, height: H - m.t - m.b }, cp);
       const grid = css("--grid"), axis = css("--axis");
       niceTicks(lo, hi).forEach((v) => {
         el("line", { x1: m.l, x2: W - m.r, y1: Y(v), y2: Y(v), stroke: grid, "stroke-width": 1 }, svg);
         el("text", { x: m.l - 6, y: Y(v) + 4, "text-anchor": "end" }, svg).textContent = fmt(v);
       });
-      niceTicks(0, xMax, 5).forEach((x) => { el("text", { x: X(x), y: H - m.b + 16, "text-anchor": "middle" }, svg).textContent = x; });
+      niceTicks(0, xm, 5).forEach((x) => { el("text", { x: X(x), y: H - m.b + 16, "text-anchor": "middle" }, svg).textContent = +x.toFixed(3); });
       el("line", { x1: m.l, x2: W - m.r, y1: H - m.b, y2: H - m.b, stroke: axis, "stroke-width": 1 }, svg);
       el("text", { x: W - m.r, y: H - 2, "text-anchor": "end" }, svg).textContent = "letters seen (billions)";
       el("text", { x: m.l, y: m.t - 3 }, svg).textContent = yLabel;
@@ -186,7 +192,7 @@ const DATA = __DATA__;
       series.forEach((s) => {
         if (!s.pts.length) return;
         const d = s.pts.map((p, i) => `${i ? "L" : "M"}${X(p[0]).toFixed(1)},${Y(p[1]).toFixed(1)}`).join("");
-        el("path", { d, fill: "none", stroke: css(MODELS[s.model][0]), "stroke-width": 2, "stroke-dasharray": s.dash ? "5 4" : "none", "stroke-linejoin": "round", "stroke-linecap": "round" }, svg);
+        el("path", { d, "clip-path": `url(#${cid})`, fill: "none", stroke: css(MODELS[s.model][0]), "stroke-width": 2, "stroke-dasharray": s.dash ? "5 4" : "none", "stroke-linejoin": "round", "stroke-linecap": "round" }, svg);
         if (s.pts.length === 1) el("circle", { cx: X(s.pts[0][0]), cy: Y(s.pts[0][1]), r: 3, fill: css(MODELS[s.model][0]) }, svg);
         else if (s.marks) s.pts.forEach((p) => el("circle", { cx: X(p[0]), cy: Y(p[1]), r: 2.5, fill: css(MODELS[s.model][0]) }, svg));
       });
@@ -194,11 +200,11 @@ const DATA = __DATA__;
       const hit = el("rect", { x: m.l, y: m.t, width: W - m.l - m.r, height: H - m.t - m.b, fill: "transparent" }, svg);
       hit.addEventListener("pointermove", (ev) => {
         const rc = svg.getBoundingClientRect();
-        const x = Math.max(0, Math.min(xMax, ((((ev.clientX - rc.left) / rc.width) * W - m.l) / (W - m.l - m.r)) * xMax));
+        const x = Math.max(0, Math.min(xm, ((((ev.clientX - rc.left) / rc.width) * W - m.l) / (W - m.l - m.r)) * xm));
         const rowsT = series.map((s) => {
           if (!s.pts.length) return null;
           let best = s.pts[0]; for (const p of s.pts) if (Math.abs(p[0] - x) < Math.abs(best[0] - x)) best = p;
-          return Math.abs(best[0] - x) <= xMax * 0.06 ? { s, p: best } : null;
+          return Math.abs(best[0] - x) <= xm * 0.06 ? { s, p: best } : null;
         }).filter(Boolean);
         if (!rowsT.length) { tip.hidden = true; return; }
         const xs = rowsT[0].p[0], xh = svg.querySelector("#xh");
@@ -214,12 +220,15 @@ const DATA = __DATA__;
     };
     draw(); draws.push(draw);
   }
-  const trainS = runs.map((r) => ({ name: r.run, model: r.model, dash: r.seed === 1, pts: (r.train || []).filter((p) => num(p[1])).map((p) => [p[0] / 1e9, p[1]]) }));
+  const smooth = (pts, w) => pts.map((p, i) => { const lo = Math.max(0, i - w), seg = pts.slice(lo, i + 1); return [p[0], seg.reduce((t, q) => t + q[1], 0) / seg.length]; });
+  const trainRaw = runs.map((r) => ({ name: r.run, model: r.model, dash: r.seed === 1, pts: (r.train || []).filter((p) => num(p[1])).map((p) => [p[0] / 1e9, p[1]]) }));
+  const trainS = trainRaw.map((r) => ({ ...r, pts: smooth(r.pts, 15) }));
   const ckS = (k) => runs.map((r) => ({ name: r.run, model: r.model, dash: r.seed === 1, marks: true,
     pts: (r.ckpt || []).filter((c) => num(c[k])).map((c) => [c.letters / 1e9, c[k]]) }));
   const host = document.getElementById("charts");
   const f3 = (v) => v.toFixed(3);
-  chart(host, { title: "Training loss", series: trainS, yLabel: "loss", fmt: f3, refKey: "_none" });
+  chart(host, { title: "Training loss (zoomed, smoothed)", series: trainS, yLabel: "loss", fmt: f3, refKey: "_none", ylim: [2.4, 2.8], note: "Moving average over about 150 steps. The early steep drop runs off the top; see the next chart." });
+  chart(host, { title: "Training loss, first 0.3B letters", series: trainS, yLabel: "loss", fmt: f3, refKey: "_none", ylim: [2.4, 3.8], xlim: 0.3, note: "Where almost all of the drop happens." });
   chart(host, { title: "Held-out perplexity (lower is better)", series: ckS("ppl"), refKey: "ppl", yLabel: "perplexity", fmt: (v) => v.toFixed(1) });
   chart(host, { title: "Secondary-structure accuracy (Q3)", series: ckS("ss_q3"), refKey: "ss_q3", yLabel: "Q3: helix, strand, coil", fmt: f3 });
   chart(host, { title: "Strand recall", series: ckS("ss_recall_E"), refKey: "ss_recall_E", yLabel: "recall", fmt: f3 });
