@@ -1,22 +1,27 @@
 # Hypotheses
 
-Protein hypotheses are numbered PH1, PH2… so they never clash with the looped-math H-numbers. To re-rank what comes next, reorder its rows. The rules for each test live in its decision card.
+The protein track has one hypothesis. Everything else we track is a question we measure along the way, not something we predict. Hypothesis numbers (PH) never clash with the looped-math H-numbers. The rules for each test live in its decision card.
 
-## Running now
+_Note (2026-12-07): the first draft of this file listed PH1–PH4. Walter pointed out that those were measurements, not hypotheses. They are now questions Q1–Q3 below, and PH1 names the real hypothesis. Nothing had been tested yet._
 
-Nothing.
+## The hypothesis
 
-## Next, in priority order
+| # | Hypothesis | How we'll test it | Status |
+|---|---|---|---|
+| PH1 | **Loops can match a larger model with fewer weights and more passes.** A looped model with about half the unique weights of ESM-2 8M, run for the same amount of compute, scores as well as a deep model of the full ESM-2 8M shape, trained on the same number of letters. | P2b against P2a. "Matches" means the gap is no bigger than the seed noise P2a measures, judged on each score separately: perplexity, helix / strand / coil, long-range contacts. The looped model must also beat the shallow model by more than seed noise, otherwise the loop did nothing and matching is just a sign that the extra weights were never needed. | Waiting on P2a and P2b ([PD-002](decisions.md), [PD-003](decisions.md)) |
 
-| # | Hypothesis | How we'll test it | Cost | Details |
-|---|---|---|---|---|
-| PH1 | An ESM-2 8M copy trained from scratch on one GPU overnight gets close to ESM-2 8M on the scoreboard. "Close" is measured, not assumed: the gap per score is the result | P2a: deep copy, 2 seeds, curves over training | One night | [PD-003](decisions.md) |
-| PH2 | Knowledge appears in order. Guessing letters comes first, then local structure (helix / strand), then contacts last | Same P2a curves: the letters-seen point where each score takes off | Same run | [PD-003](decisions.md) |
-| PH3 | Loops help contacts more than perplexity. Looped beats shallow by more on long-range contacts than on perplexity, and gets closer to deep there | P2b: shallow vs looped vs deep at the P2a budget | About 4 runs | [PD-002](decisions.md) |
-| PH4 | Long-range contacts need long context. Cropping training to 256 letters hurts long-range contacts much more than helix / strand | P3 lever, one change against the P2a baseline | 2 runs | [plan](plan.md#steps) |
+This is the same hypothesis as the looped-math track, moved to proteins. There it holds in part: loops buy sequential steps but not capacity. On proteins the two scores split the question, because perplexity leans on capacity (remembering thousands of protein families) while contacts lean on steps (linked guesses). So PH1 may hold for contacts and fail for perplexity. That split would itself be the result.
+
+## Questions we measure (not predictions)
+
+| # | Question | Where the answer comes from |
+|---|---|---|
+| Q1 | How close does an ESM-2 8M copy trained from scratch on one GPU overnight get to the real ESM-2 8M? | P2a, the gap per score |
+| Q2 | In what order does knowledge appear during training: guessing letters, local structure, contacts? | P2a checkpoint curves, the letters-seen point where each score takes off |
+| Q3 | Do long-range contacts need long context? Does cropping training to 256 letters hurt them more than local structure? | A later P3 lever, one change against the P2a baseline |
 
 ## Done
 
-| # | Hypothesis | Result | Details |
-|---|---|---|---|
-| P0 | ESM-2's amino-acid table groups amino acids by side-chain chemistry | **Yes.** 70% nearest-neighbour group match (chance 14%), PC1 vs hydropathy r = 0.80 | [README](README.md#results) |
+| # | Result | Details |
+|---|---|---|
+| P0 | ESM-2's amino-acid table groups amino acids by side-chain chemistry. 70% nearest-neighbour group match (chance 14%), PC1 against hydropathy r = 0.80 | [README](README.md#results) |

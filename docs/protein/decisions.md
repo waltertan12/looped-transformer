@@ -6,7 +6,7 @@ Card format: **Question** · **Options** (with what each outcome would tell us) 
 
 ---
 
-## PD-003 · First training runs: the 6-layer ESM-2 8M copy, 2 seeds, overnight (open)
+## PD-003 · First training runs: the 6-layer ESM-2 8M copy, 2 seeds, overnight (decided: A, 2026-12-07)
 
 **Question.** Before any shallow vs looped comparison, can we train an ESM-2 8M copy from scratch on this machine? And how many letters does each score need before it stops moving? The answer sets the per-try budget for every later run. We ask now because this is the first run of the track and it uses more than 30 GPU minutes.
 
@@ -36,11 +36,11 @@ Card format: **Question** · **Options** (with what each outcome would tell us) 
 **Recommendation.** A. One night buys the curves, the noise floor and the budget. Every later decision depends on those three.
 
 **Needs Walter?** Yes (more than 30 GPU minutes, and it sets the budget for all later runs).
-**Status.** Open.
+**Status.** Decided: A, by Walter, 2026-12-07 ("start on P1 and then kick off P2a/P2b after that's done"). It starts when P1 is finished and tested. Rule 3 still holds: if contacts never appear, stop and tell Walter before P2b.
 
 ---
 
-## PD-002 · How to build the shallow and looped models from the ESM-2 8M shape (open)
+## PD-002 · How to build the shallow and looped models from the ESM-2 8M shape (decided: C, starting with A, 2026-12-07)
 
 **Question.** The deep model is an exact copy of ESM-2 8M. It has 6 blocks, width 320, 20 heads, feed-forward width 1280 and about 7.5M weights by our count (to be checked in code). How do we cut it to half the weights for shallow and looped?
 
@@ -59,7 +59,9 @@ Card format: **Question** · **Options** (with what each outcome would tell us) 
 
 **Recommendation.** C, starting with A. A is the clean "slice in half" you described. B is the follow-up if A is inconclusive.
 
-**Needs Walter?** Yes. **Status.** Open. Runs only after PD-003 sets the budget.
+**Needs Walter?** Yes. **Status.** Decided: C, starting with A, by Walter, 2026-12-07. P2b runs option A (shallow 3×1 and looped 3×2, 2 seeds each) at the budget P2a sets. Option B waits for that result.
+
+**Note (2026-12-07).** PH1 is Walter's hypothesis: loops match a larger model with fewer weights and more passes. Option A tests it with only 2 passes. If A's looped model lands near shallow, that is weak evidence against PH1, not a verdict, because option B (4 core passes with input injection) is the stronger test.
 
 ---
 

@@ -9,10 +9,9 @@ Walter wants to learn protein modelling and ML research. Target (PD-001): train 
 Nothing.
 
 ## Next
-1. Walter reviews this harness, PD-002 and PD-003.
-2. Build P1. Follow `plans/impl/2026-12-07-p1-scoreboard.md` task by task (design: `plans/specs/2026-12-07-p1-scoreboard.md`). P1 needs no card (PD-001 is decided) and uses only minutes of GPU.
+1. Build P1. Follow `plans/impl/2026-12-07-p1-scoreboard.md` task by task (design: `plans/specs/2026-12-07-p1-scoreboard.md`). P1 needs no card (PD-001 is decided) and uses only minutes of GPU.
 3. Score ESM-2 8M, ESM-2 35M and random weights on the full scoreboard.
-4. Do not start P2a until Walter decides PD-003.
+4. Then P2a (PD-003, decided): deep copy, 2 seeds, about 8 hours each, side by side. Then P2b (PD-002 option A): shallow and looped, 2 seeds each, at the budget P2a sets. P2b tests PH1.
 5. When Walter supplies the ESM-2 paper PDF in `/mnt/data/walter/papers/esm2/` (the curl downloads there on 2026-12-07 are bot-check pages, not PDFs), rerun the prior-art note (`prior-art/esm2.md`), then a language-only pass. Bioinformatics sites block downloads from this machine. Do not bypass the block.
 
 ## How to build P1
@@ -35,7 +34,7 @@ Nothing.
 - Cap CPU work at 12 threads and run it with `nice -n 10`.
 - Write a decision card in `decisions.md` before any run that changes what a result means or uses more than 30 GPU minutes.
 - The quick scoreboard runs inside the training process at checkpoints. Do not start separate GPU evaluations while trainings run.
-- Number protein hypotheses PH1, PH2… and decisions PD-001, PD-002…. Do not reuse numbers.
+- Number protein hypotheses PH1, PH2… and decisions PD-001, PD-002…. Do not reuse numbers. A hypothesis is a claim that can be wrong. A number we simply measure is a question (Q1, Q2…), not a hypothesis.
 - Read `docs/ui-guidelines.md` before any HTML page.
 
 ## Where things are
@@ -47,7 +46,7 @@ Nothing.
 | Brainstorm backlog (all tasks considered) | `ideas.md` |
 | Scoreboard, logging, steps | `plan.md` |
 | P1 design / step-by-step build plan | `plans/specs/2026-12-07-p1-scoreboard.md`, `plans/impl/2026-12-07-p1-scoreboard.md` |
-| Hypotheses PH1… | `hypotheses.md` |
+| The hypothesis (PH1) and the questions we measure | `hypotheses.md` |
 | Decision cards PD-001… | `decisions.md` |
 | Reasoning and results in time order | `research-log.md` |
 | State snapshots | `status.md` |

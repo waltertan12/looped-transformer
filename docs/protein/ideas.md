@@ -24,5 +24,5 @@ Backlog from the 2026-12-07 brainstorm with Walter, and anything that comes up l
 
 ## Non-loop questions
 
-- When does structure knowledge appear during training, and in which heads? (Now PH2.)
+- When does structure knowledge appear during training, and in which heads? (Now question Q2 in `hypotheses.md`.)
 - What does pretraining buy when labelled structures are scarce? Compare a model trained only on labels against a pretrained one as labels go from 1% to 100%.

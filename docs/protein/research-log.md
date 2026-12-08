@@ -26,3 +26,11 @@ Things settled in discussion:
 - arXiv 2611.21885 ("Language Models Can Rewrite Their Own Weights") was checked: it is self-editing at 27B with no teacher, not a way to move knowledge into a small model.
 - A claim Claude made from memory ("cramming" gets close to ESM-2 8M in one GPU-day) is not established. The abstract compares a 67M model with ESM-2 3B. Treat the claim as unknown.
 - The ESM-2 paper could not be downloaded here (403 errors). `prior-art/esm2.md` is partial. The contact method (Rao) and the 8M shape are verified. The training recipe is not.
+
+## 2026-12-07 22:40 EST · PH numbers corrected; P1 starts, P2a and P2b approved {#log-ph1}
+
+Walter read the first `hypotheses.md` and said PH1–PH4 were not hypotheses: "our hypothesis is that loops can match performance of larger models with fewer weights and more passes". He is right. All four were things we planned to measure, not claims that could turn out false. The file now has one hypothesis, PH1, in his words, and the other three are questions Q1–Q3. Nothing had been tested, so no verdict changed.
+
+Decisions: PD-002 option C starting with A, and PD-003 option A, both approved. P1 is built first, then P2a (deep, 2 seeds, overnight), then P2b (shallow and looped, option A).
+
+The ESM-2 paper is parked (Walter, 2026-12-07): every download route from this machine hits a bot check. PD-003 keeps the generic training defaults. Walter will supply the paper later if he wants the real recipe.

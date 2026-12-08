@@ -35,8 +35,8 @@ Method details for S3 come from `prior-art/esm2.md` section 7b (from Rao's disse
 |---|---|---|---|---|
 | P0 | ESM-2's amino-acid table | (before the harness) | CPU seconds | Done 2026-11-24 |
 | P1 | Build the model code, data pipeline, scoreboard and dashboard. Score ESM-2 8M, ESM-2 35M and random weights. [Spec](plans/specs/2026-12-07-p1-scoreboard.md), [build plan](plans/impl/2026-12-07-p1-scoreboard.md) | PD-001 (decided) | Code: 1–2 days. GPU: minutes | Next |
-| P2a | Deep ESM-2 8M copy, 2 seeds, overnight. Sets the per-try budget and the seed noise | PD-003 (open) | About 16 GPU hours | Waiting on P1 and Walter |
-| P2b | Shallow and looped versions (layout from PD-002) at the budget from P2a, 2 seeds | PD-002 (open) + its own card | About 4 runs × budget | After P2a |
+| P2a | Deep ESM-2 8M copy, 2 seeds, overnight. Sets the per-try budget and the seed noise | PD-003 (decided) | About 16 GPU hours | Starts when P1 is done |
+| P2b | Shallow and looped versions (option A of PD-002) at the budget from P2a, 2 seeds. This tests PH1 | PD-002 (decided) | About 4 runs × budget | After P2a |
 | P3 | Iterate on biology levers, one at a time, each with a card | Later | Budget per try | Later |
 
 **P1 checks before any training.** First, our model code must give the same outputs as the HuggingFace ESM-2 8M when loaded with ESM-2 8M's real weights. This is a test, and it proves the copy is exact. Second, the scoreboard must give ESM-2 8M a far better score than random weights on all three checks.
