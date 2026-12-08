@@ -152,3 +152,18 @@ This is the split `hypotheses.md` predicted: perplexity leans on capacity (remem
 **Late payoff (parked question in `ideas.md`).** No sign of it for perplexity: looped's gap to deep at the same letters and schedule grew from about 0.08 at 0.75B to 0.18 at 2.5B. On long contacts looped caught up with deep by 2.0B and stayed level. Doubling deep's letters (P2a, 5B) gains 0.43 perplexity, more than the whole looped-to-deep gap: for perplexity, more data beats more passes at this size.
 
 Next: decision card PD-004 (`decisions.md`). No GPU work is queued.
+
+## 2026-12-08 · Amino-acid map on our own models {#log-p0-ours}
+
+Reran the P0 embedding test (`scripts/protein_p0.py` functions) on the input embedding table of all 8 trained models, an untrained model (init_weights, seed 0) and ESM-2 8M, plus every checkpoint of the two P2a deep runs. CPU only, a few minutes. Script `scripts/protein_p0_ours.py`, output `results/protein/p0/p0_ours.json`.
+
+| Model | nearest in group | r(PC1, hydropathy) | k-means ARI |
+|---|---|---|---|
+| ESM-2 8M | 0.70 | 0.80 | 0.62 |
+| Deep 5B s0 / s1 | 0.70 / 0.60 | 0.82 / 0.77 | 0.42 / 0.39 |
+| Deep 2.5B s0 / s1 | 0.65 / 0.65 | 0.74 / 0.71 | 0.51 / 0.45 |
+| Looped 2.5B s0 / s1 | 0.65 / 0.65 | 0.71 / 0.72 | 0.32 / 0.52 |
+| Shallow 2.5B s0 / s1 | 0.70 / 0.60 | 0.72 / 0.65 | 0.38 / 0.42 |
+| Untrained | 0.10 | 0.28 | -0.03 |
+
+Chance for nearest-in-group is 0.14 (95th percentile 0.30); no label shuffle reached any trained model. Our models match ESM-2 on nearest neighbours and hydropathy and trail it on unlabelled clustering. Shape makes no difference beyond seed spread, as expected: all shapes share the same embedding table. Over training (P2a deep), nearest-in-group reaches 0.50–0.55 by 0.75B letters, while hydropathy r rises steadily from about 0.5 at 0.75B to 0.77–0.82 at 5B. k-means puts cysteine (7 of 8) and histidine (6 of 8) with the aromatics, VLIM is always one cluster; ESM-2 puts histidine with the bases. PC1 signs are flipped to point toward greasy (signs are arbitrary). Page: `docs/protein/visual/amino-acids-ours.html`.

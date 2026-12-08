@@ -21,7 +21,7 @@ html{scroll-padding-top:16px}
 body{margin:0;background:var(--plane);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
 main{max-width:920px;margin:0 auto;padding-block:32px 72px;display:grid;gap:44px}
 h1,h2,h3{font-family:"Space Grotesk",system-ui,sans-serif;margin:0;line-height:1.15;letter-spacing:-.01em}
-h1{font-size:clamp(30px,4.6vw,42px);font-weight:600;line-height:1.05;text-wrap:balance}
+h1{font-size:clamp(30px,4.6vw,42px);font-weight:600;line-height:1.05}
 h2{font-size:1.4rem;font-weight:600}
 h3{font-size:1.05rem;font-weight:600}
 p{margin:0}
@@ -30,7 +30,8 @@ a{color:inherit}
 section{display:grid;gap:14px}
 .read{color:var(--ink-2)}
 .note{font-size:.85rem;color:var(--muted)}
-.panel{background:var(--surface);border:1px solid var(--ring);border-radius:10px;padding:18px;display:grid;gap:12px}
+.panel{display:grid;gap:12px}
+main>section+section{border-top:1px solid var(--grid);padding-top:28px}
 .nav{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:.9rem}
 .nav a{color:var(--ink-2);text-decoration:none;border-bottom:1px solid var(--axis)}
 .legend{display:flex;flex-wrap:wrap;gap:16px;font-size:.88rem;color:var(--ink-2)}
@@ -144,7 +145,7 @@ li b{color:var(--ink)}
 <section id="runs" aria-labelledby="h-runs">
   <h2 id="h-runs">Every run so far</h2>
   <div class="scroll"><table id="runtab"></table></div>
-  <p class="note">Full scoreboard on each run's last checkpoint. Weights are unique weights; looped reuses its 3 blocks, so it has shallow's weights and deep's compute.</p>
+  <p class="note">Full scoreboard on each run's last checkpoint. Weights are unique weights. Looped reuses its 3 blocks, so it has shallow's weights and deep's compute.</p>
 </section>
 
 <section id="limits" aria-labelledby="h-limits">
@@ -159,7 +160,7 @@ li b{color:var(--ink)}
 </section>
 
 <section id="road" aria-labelledby="h-road">
-  <h2 id="h-road">What's next (open decision PD-004)</h2>
+  <h2 id="h-road">What's next (an open decision)</h2>
   <ol>
     <li><b>A third seed for looped and deep</b> (about 3.6 h): firms up the contact match before building on it.</li>
     <li><b>The looped-math layout</b>: an entry block, one core block run 4 times with the input fed back in, an exit block (about 3.6 h plus a small code change). Do more passes close the perplexity gap?</li>
@@ -235,7 +236,7 @@ document.getElementById("f2-text").textContent =
   `Final perplexity: looped ${sd("looped", "ppl", 2)}, deep ${sd("deep", "ppl", 2)}, shallow ${sd("shallow", "ppl", 2)}. Looped beats shallow by ${f(m("shallow", "ppl") - m("looped", "ppl"), 2)}, about ${Math.round((m("shallow", "ppl") - m("looped", "ppl")) / D.noise.ppl)} times the noise, but trails deep by ${f(m("looped", "ppl") - m("deep", "ppl"), 2)}. The gap did not shrink late in training, it grew: ${f(gapAt(0.75), 2)} at 0.75 billion letters, ${f(gapAt(1.5), 2)} at 1.5 billion, ${f(gapAt(2.5), 2)} at the end (checkpoint scores).`;
 const a = k => mean(P2A.map(r => r.full[k]));
 document.getElementById("f3-text").textContent =
-  `Doubling deep's letters to 5 billion (one night, the first run) improves perplexity by ${f(m("deep", "ppl") - a("ppl"), 2)}, more than the whole looped-to-deep gap. That run reaches ${f(a("ppl"), 2)} perplexity, ${f(a("ss_q3"), 3)} Q3 and ${f(a("contact_l5_long"), 3)} long-range contacts; ESM-2 8M scores ${f(D.refs.esm2_8m.ppl, 2)}, ${f(D.refs.esm2_8m.ss_q3, 3)} and ${f(D.refs.esm2_8m.contact_l5_long, 3)}. Close on local structure, about half on contacts.`;
+  `Doubling deep's letters to 5 billion (one night, the first run) improves perplexity by ${f(m("deep", "ppl") - a("ppl"), 2)}, more than the whole looped-to-deep gap. That run reaches ${f(a("ppl"), 2)} perplexity, ${f(a("ss_q3"), 3)} Q3 and ${f(a("contact_l5_long"), 3)} long-range contacts. ESM-2 8M scores ${f(D.refs.esm2_8m.ppl, 2)}, ${f(D.refs.esm2_8m.ss_q3, 3)} and ${f(D.refs.esm2_8m.contact_l5_long, 3)}. Close on local structure, about half on contacts.`;
 
 // small multiples
 const CUR = [{i: 1, name: "Perplexity", d: 1}, {i: 2, name: "Helix / strand / coil (Q3)", d: 2}, {i: 3, name: "Long-range contacts", d: 2}];

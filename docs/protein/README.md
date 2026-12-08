@@ -6,6 +6,8 @@
 
 ## Results
 
+**Our amino-acid map (2026-12-08): our models learned the same amino-acid chemistry as ESM-2.** The P0 test rerun on the input embedding tables of our 8 trained models (plus an untrained one and ESM-2 8M). Nearest neighbour in the same side-chain group: 60–70% for ours, 70% for ESM-2 8M, 10% untrained (chance 14%). Main direction vs hydropathy: r 0.65–0.82 (ESM-2 8M 0.80, untrained 0.28). Finding the six groups with no labels (k-means ARI): 0.32–0.52, below ESM-2's 0.62. Shape makes no clear difference (all share the same embedding table). The nearest-neighbour score is mostly there by 0.75B letters; hydropathy keeps sharpening to 5B. Script `scripts/protein_p0_ours.py`, output `results/protein/p0/p0_ours.json`, page [amino-acids-ours](https://waltertan12.github.io/looped-transformer/protein/visual/amino-acids-ours.html) (`visual/amino-acids-ours.html`).
+
 **P2b (2026-12-08): loops match the deep model on structure, not on perplexity.** Shallow (3 blocks once), looped (the same 3 blocks twice) and deep (6 blocks, the ESM-2 8M shape) were each trained on 2.5 billion letters, 2 seeds each, same schedule. Seed 0 / seed 1:
 
 | Model | unique weights | perplexity | Q3 | long-range contacts |
