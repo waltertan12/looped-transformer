@@ -36,15 +36,15 @@ Closest prior work: Saunshi et al., *Reasoning with Latent Thoughts* (ICLR 2025)
 
 ## Second project: protein models
 
-A second track uses the same machine to learn protein modelling. We train ESM-2-style protein language models from scratch: models that read only amino-acid sequences and learn by guessing hidden letters, with no 3D structures. Then we score them against Meta's ESM-2 8M on a fixed scoreboard:
+A second track uses the same machine to learn protein modelling. We train ESM-2-style protein language models from scratch: These are models that read only amino-acid sequences and learn by guessing hidden letters, with no 3D structures. We then score them against Meta's ESM-2 8M on a fixed scoreboard:
 
 - **Perplexity:** how well the model guesses hidden letters in proteins it never saw.
 - **Helix / strand / coil probe:** whether its per-letter vectors hold local structure.
 - **Contacts from attention:** whether its attention maps know which residues touch in 3D.
 
-We compare the same three shapes as the arithmetic work: deep (ESM-2 8M's 6 blocks), shallow (3 blocks) and looped (3 blocks run twice). Training choices are then varied one at a time to learn what matters for proteins.
+We compare the same three shapes as the arithmetic work: deep (ESM-2 8M's 6 blocks), shallow (3 blocks) and looped (3 blocks run twice). After that, we vary training choices one at a time to learn what matters for proteins.
 
-Status: harness written, first build step (P1) next. First result (P0): ESM-2's amino-acid table already groups amino acids by chemistry ([page](https://waltertan12.github.io/looped-transformer/protein/visual/p0-amino-acids.html)). Start at [`docs/protein/README.md`](docs/protein/README.md).
+Status: harness written, and the first build step (P1) is next. First result (P0): ESM-2's amino-acid table already groups amino acids by chemistry ([page](https://waltertan12.github.io/looped-transformer/protein/visual/p0-amino-acids.html)). Start at [`docs/protein/README.md`](docs/protein/README.md).
 
 ## The task
 

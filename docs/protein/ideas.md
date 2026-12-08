@@ -1,6 +1,6 @@
 # Ideas
 
-Backlog from the 2026-12-07 brainstorm with Walter, and anything that comes up later. Not decisions: PD-001 picked the direction. Numbers marked "from memory" are unverified.
+Backlog from the 2026-12-07 brainstorm with Walter, and anything that comes up later. These are not decisions. PD-001 picked the direction. Numbers marked "from memory" are unverified.
 
 ## Target-task candidates considered (2026-12-07)
 
@@ -17,9 +17,9 @@ Backlog from the 2026-12-07 brainstorm with Walter, and anything that comes up l
 
 ## Ways to use ESM-2 that were discussed
 
-- **Distillation:** a small or looped student copies ESM-2's outputs or vectors. Not chosen: we want to learn from data, with ESM-2 as the yardstick.
+- **Distillation:** a small or looped student copies ESM-2's outputs or vectors. Not chosen, because we want to learn from data, with ESM-2 as the yardstick.
 - **Layer-by-layer distillation into a loop:** pass k of a shared block copies ESM-2 layer k. A clean test of whether one block can imitate a stack. Possible follow-up.
-- **Transplant then loop:** build a looped model from ESM-2's own weights. Risky: close to the stopped Qwen retrofit (`../looped-math/history/`).
+- **Transplant then loop:** build a looped model from ESM-2's own weights. Risky, because it is close to the stopped Qwen retrofit (`../looped-math/history/`).
 - **Self-rewriting weights** (Fan et al. 2026, arXiv 2611.21885): a 27B model edits its own weights. Smaller models broke themselves. Not doable at our scale.
 
 ## Non-loop questions

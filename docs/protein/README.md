@@ -1,22 +1,19 @@
 # Protein: ESM-style protein models from scratch
 
-**Intent.** Learn protein modelling and ML research on a real target. Train ESM-2-style protein models from scratch on one RTX 5090 (masked-letter training on raw sequences), score them against ESM-2 8M on a fixed scoreboard, compare shallow / looped / deep versions, and iterate on training choices that are about biology. Loops are one thread, not the whole point.
+**Intent.** Learn protein modelling and ML research on a real target. Train ESM-2-style protein models from scratch on one RTX 5090 (masked-letter training on raw sequences), score them against ESM-2 8M on a fixed scoreboard, and compare shallow, looped and deep versions. Then we change training choices that are about biology, one at a time. Loops are one thread, not the whole point.
 
 **Status (2026-12-07).** Active. Direction decided (PD-001). Harness written. Next: build P1 (model, data, scoreboard, dashboard). Open for Walter: PD-002 (shallow and looped layout), PD-003 (first overnight runs). Start at `HANDOFF.md`.
 
 ## Results
 
-**P0 (2026-11-24): ESM-2's amino-acid table encodes side-chain chemistry.** In ESM-2 8M, 14 of
-20 amino acids (70%) have their nearest neighbour in the same side-chain group. Chance is 14%
-(label shuffles, 95th percentile 30%). The main direction (PC1) correlates with Kyte–Doolittle
-hydropathy at r = 0.80. ESM-2 35M: 65%, r = 0.74. Pairs: K–R, D–E, S–T, F–Y, I–V, N→D, Q→E.
-Clustering with no labels (6 clusters, scored by adjusted Rand index against the 6 side-chain
-groups; 0 = random, 1 = exact): k-means ARI 0.62 for 8M, 0.52 for 35M; hierarchical 0.39 / 0.45.
-Chance ARI is about 0 (95th percentile 0.12–0.14). k-means 8M clusters: A G P C | V L I M | F W Y |
-S T | N D E | Q K R H. It splits our polar group and puts each amide (N, Q) with charged neighbours.
-Not shown: anything about structure (these are the 20 input embeddings, before any protein is read).
+**P0 (2026-11-24): ESM-2's amino-acid table encodes side-chain chemistry.** In ESM-2 8M, 14 of 20 amino acids (70%) have their nearest neighbour in the same side-chain group. Chance is 14% (label shuffles, 95th percentile 30%). The main direction (PC1) correlates with Kyte–Doolittle hydropathy at r = 0.80. For ESM-2 35M the numbers are 65% and r = 0.74. The nearest-neighbour pairs are K–R, D–E, S–T, F–Y, I–V, N→D and Q→E.
+
+We also clustered the amino acids with no labels. We used 6 clusters and scored them with the adjusted Rand index (ARI) against the 6 side-chain groups. ARI is 0 for random and 1 for an exact match. k-means gives ARI 0.62 for 8M and 0.52 for 35M. Hierarchical clustering gives 0.39 and 0.45. Chance ARI is about 0 (95th percentile 0.12–0.14). The k-means clusters for 8M are A G P C | V L I M | F W Y | S T | N D E | Q K R H. They split our polar group and put each amide (N, Q) with charged neighbours.
+
+Not shown: anything about structure. These are the 20 input embeddings, before any protein is read.
+
 Script `scripts/protein_p0.py`, output `results/protein/p0/p0.json`, page `visual/p0-amino-acids.html`
-(artifact https://claude.ai/artifact/9oU5iL23HiH9cMV6efM1ri, public: https://waltertan12.github.io/looped-transformer/protein/visual/p0-amino-acids.html). CPU only, 6 threads, under 10 s, 1 GB RAM. Page template:
+(artifact https://claude.ai/artifact/9oU5iL23HiH9cMV6efM1ri, public: https://waltertan12.github.io/looped-transformer/protein/visual/p0-amino-acids.html). It ran on CPU only, with 6 threads, in under 10 s and 1 GB RAM. Page template:
 `scripts/protein_p0_page.template.html` (data goes in at `__DATA__`).
 
 ## Files

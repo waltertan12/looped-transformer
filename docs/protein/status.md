@@ -1,6 +1,6 @@
 # Status log
 
-Dated snapshots of where the protein track is. Newest first. Written with the `status-update` skill. The research log holds the reasoning; this file holds the state.
+Dated snapshots of where the protein track is. Newest first. Written with the `status-update` skill. The research log holds the reasoning. This file holds the state.
 
 ---
 

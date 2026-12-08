@@ -8,13 +8,13 @@ Card format: **Question** · **Options** (with what each outcome would tell us) 
 
 ## PD-003 · First training runs: the 6-layer ESM-2 8M copy, 2 seeds, overnight (open)
 
-**Question.** Before any shallow vs looped comparison, can we train an ESM-2 8M copy from scratch on this machine, and how many letters does each score need before it stops moving? The answer sets the per-try budget for every later run. Asked now because it is the first run of the track and it uses more than 30 GPU minutes.
+**Question.** Before any shallow vs looped comparison, can we train an ESM-2 8M copy from scratch on this machine? And how many letters does each score need before it stops moving? The answer sets the per-try budget for every later run. We ask now because this is the first run of the track and it uses more than 30 GPU minutes.
 
 **Design (Claude's proposal, Walter can change any line).**
 - Model: the deep model from PD-002 (exact ESM-2 8M shape, random start).
-- Data: UniRef50, current release (9.2 GB compressed), minus the held-out proteins of the scoreboard (`plan.md#scoreboard`). Train on each cluster's representative sequence (one per cluster). ESM-2 reportedly sampled cluster members from UniRef90 instead (not verified, see `prior-art/esm2.md`). That is a biology lever for later: it changes how much variation within a family the model sees.
-- Training recipe: copy ESM-2's recipe once the paper is read (masking, crop length, optimizer, learning rate). Until then, the defaults are 15% masking with the standard 80/10/10 split, crops of 1,022 letters, AdamW, learning rate 4e-4 with warmup and decay, batches of about 250k letters. These are generic choices, not the experiment.
-- Budget: 2 seeds side by side (the 2-trainings limit), about 8 hours each, overnight. A 5-minute speed test first turns hours into letters.
+- Data: UniRef50, current release (9.2 GB compressed), minus the held-out proteins of the scoreboard (`plan.md#scoreboard`). We train on each cluster's representative sequence (one per cluster). ESM-2 reportedly sampled cluster members from UniRef90 instead (not verified, see `prior-art/esm2.md`). That is a biology lever for later, because it changes how much variation within a family the model sees.
+- Training recipe: copy ESM-2's recipe (masking, crop length, optimizer, learning rate) once the paper is read. Until then we use these defaults: 15% masking with the standard 80/10/10 split, crops of 1,022 letters, AdamW, learning rate 4e-4 with warmup and decay, and batches of about 250k letters. These are generic choices, not the experiment.
+- Budget: 2 seeds side by side (the 2-trainings limit), about 8 hours each, overnight. A 5-minute speed test first turns hours into a number of letters.
 - Checkpoints: every 250M letters. At each one, the quick scoreboard runs inside the training process and appends a line to `metrics.jsonl`. The full scoreboard runs on the last checkpoint.
 
 **Options.**
@@ -23,17 +23,17 @@ Card format: **Question** · **Options** (with what each outcome would tell us) 
 - **C. 2 seeds, 2 hours each.** Fast, but if contacts appear late we would not see it, and we would guess the budget.
 
 **Rules, written before the runs.**
-1. Sanity: by 1B letters, held-out perplexity must be clearly below the letter-frequency baseline (the perplexity of guessing from how common each amino acid is, computed from the data, about 17–18 from memory). If not, stop and look for a bug.
-2. Budget: the per-try budget for later runs is the first checkpoint where, in both seeds, the helix/strand/coil probe and long-range contact precision have both reached 80% of their final gain over the random-weights model.
-3. If long-range contact precision never beats the random-weights model by at least +0.05, contacts do not appear at this compute. Then we talk before PD-002: either longer runs or a scoreboard that leans on the other two scores.
-4. Seed noise: the end-of-run gap between the 2 seeds, per score, is the noise floor. Later changes smaller than that are not signal.
-5. Gap to ESM-2 8M: report it per score. No pass or fail. ESM-2 trained on far more letters (number not verified), so being behind is expected. The curve shows how fast the gap closes.
+1. Sanity: by 1B letters, held-out perplexity must be clearly below the letter-frequency baseline. That baseline is the perplexity of guessing from how common each amino acid is. We compute it from the data, and it is about 17–18 from memory. If perplexity is not clearly below it, stop and look for a bug.
+2. Budget: the per-try budget for later runs is the first checkpoint where both seeds have reached 80% of their final gain over the random-weights model. This must hold for the helix/strand/coil probe and for long-range contact precision.
+3. If long-range contact precision never beats the random-weights model by at least +0.05, contacts do not appear at this compute. Then we talk before PD-002. The choice is longer runs, or a scoreboard that leans on the other two scores.
+4. Seed noise: the end-of-run gap between the 2 seeds, per score, is the noise floor. Later changes smaller than that gap are not signal.
+5. Gap to ESM-2 8M: report it per score. There is no pass or fail. ESM-2 trained on far more letters (number not verified), so being behind is expected. The curve shows how fast the gap closes.
 
-**Confounds.** UniRef50 today is larger than ESM-2's 2021 copy, and the held-out proteins were made after ESM-2's data, so ESM-2 never saw them but may have seen close relatives. Same for our model. The quick scoreboard at checkpoints is smaller than the full one, so checkpoint scores are noisier than the final ones.
+**Confounds.** UniRef50 today is larger than ESM-2's 2021 copy. The held-out proteins were made after ESM-2's data, so ESM-2 never saw them but may have seen close relatives. The same is true for our model. The quick scoreboard at checkpoints is smaller than the full one, so checkpoint scores are noisier than the final ones.
 
-**Cost.** About 16 GPU hours, 2 runs side by side, one night. Data download and conversion: CPU, about 1–2 hours, before the night.
+**Cost.** About 16 GPU hours, as 2 runs side by side in one night. Data download and conversion use the CPU for about 1–2 hours before the night.
 
-**Recommendation.** A. One night buys the curves, the noise floor and the budget, and every later decision depends on those three.
+**Recommendation.** A. One night buys the curves, the noise floor and the budget. Every later decision depends on those three.
 
 **Needs Walter?** Yes (more than 30 GPU minutes, and it sets the budget for all later runs).
 **Status.** Open.
@@ -42,22 +42,22 @@ Card format: **Question** · **Options** (with what each outcome would tell us) 
 
 ## PD-002 · How to build the shallow and looped models from the ESM-2 8M shape (open)
 
-**Question.** The deep model is an exact copy of ESM-2 8M: 6 blocks, width 320, 20 heads, feed-forward width 1280, about 7.5M weights by our count (to be checked in code). How do we cut it to half the weights for shallow and looped?
+**Question.** The deep model is an exact copy of ESM-2 8M. It has 6 blocks, width 320, 20 heads, feed-forward width 1280 and about 7.5M weights by our count (to be checked in code). How do we cut it to half the weights for shallow and looped?
 
 **Options.**
-- **A. Slice in half.** Shallow = 3 blocks run once (3 layers of compute, about 4M weights). Looped = the same 3 blocks run twice (6 layers of compute, about 4M weights). Embeddings, final norm and letter-guessing head stay the same in all three. This is the simplest reading of "half the weights, same compute as deep".
-  Outcome: looped vs shallow tells us if repeating helps. Looped vs deep tells us if repeating replaces the missing weights. Only 2 passes, so it is a mild loop.
-- **B. The looped-math layout.** 1 entry block + 1 core block run 4 times + 1 exit block, with the input fed back in before each core pass (input injection, as in looped-math). Also 3 unique blocks and 6 layers of compute, but 4 passes instead of 2.
-  Outcome: a stronger loop test, closer to the arithmetic results. More moving parts, so a failure is harder to explain.
+- **A. Slice in half.** Shallow is 3 blocks run once (3 layers of compute, about 4M weights). Looped is the same 3 blocks run twice (6 layers of compute, about 4M weights). Embeddings, final norm and letter-guessing head stay the same in all three. This is the simplest reading of "half the weights, same compute as deep".
+  Outcome: looped vs shallow tells us if repeating helps. Looped vs deep tells us if repeating replaces the missing weights. It has only 2 passes, so it is a mild loop.
+- **B. The looped-math layout.** 1 entry block, 1 core block run 4 times, and 1 exit block. The input is fed back in before each core pass (input injection, as in looped-math). This also has 3 unique blocks and 6 layers of compute, but 4 passes instead of 2.
+  Outcome: a stronger loop test, closer to the arithmetic results. It has more moving parts, so a failure is harder to explain.
 - **C. Both.** A first, B as a follow-up with the same budget.
 
-**What would change our minds.** If looped in A lands right on shallow, 2 passes may be too few to matter, so try B before concluding "loops don't help". If looped in A matches deep, B is less urgent.
+**What would change our minds.** If looped in A lands right on shallow, 2 passes may be too few to matter. Then we try B before concluding "loops don't help". If looped in A matches deep, B is less urgent.
 
-**What to expect (Claude's honest prior).** Looped-math found that loops buy steps while distinct weights buy capacity. Guessing masked letters across thousands of protein families probably leans on capacity, so looped may land closer to shallow on perplexity. Contacts are more step-like (linked guesses), so if loops help anywhere, it should be there.
+**What to expect (Claude's honest prior).** Looped-math found that loops buy steps while distinct weights buy capacity. Guessing masked letters across thousands of protein families probably leans on capacity, so looped may land closer to shallow on perplexity. Contacts are more step-like (linked guesses). If loops help anywhere, it should be there.
 
-**A detail for the contact score.** It reads every attention map. Deep and looped both give 6 × 20 maps (looped gives one set per pass), shallow gives 3 × 20. So the contact reader for shallow has fewer inputs. That is part of what shallow is, not a bug, but we note it in results.
+**A detail for the contact score.** The contact score reads every attention map. Deep and looped both give 6 × 20 maps (looped gives one set per pass). Shallow gives 3 × 20. So the contact reader for shallow has fewer inputs. That is part of what shallow is, not a bug, but we note it in results.
 
-**Recommendation.** C, starting with A. A is the clean "slice in half" you described, and B is the follow-up if A is inconclusive.
+**Recommendation.** C, starting with A. A is the clean "slice in half" you described. B is the follow-up if A is inconclusive.
 
 **Needs Walter?** Yes. **Status.** Open. Runs only after PD-003 sets the budget.
 
@@ -67,9 +67,9 @@ Card format: **Question** · **Options** (with what each outcome would tell us) 
 
 **Question.** What is the protein track's target problem, the thing we iterate on?
 
-**What was considered.** Secondary structure as a stand-alone task; contacts; mutation effects; masked-letter training; synthetic toys (coevolution model, HP lattice); signal peptides; genetic-code tasks; distilling ESM-2 into a small or looped model. The full list with what each means is in `ideas.md`. An earlier draft of this card proposed secondary structure first. It was written before Walter chose and is replaced by this one.
+**What was considered.** Secondary structure as a stand-alone task, contacts, mutation effects, masked-letter training, synthetic toys (coevolution model, HP lattice), signal peptides, genetic-code tasks, and distilling ESM-2 into a small or looped model. The full list, with what each means, is in `ideas.md`. An earlier draft of this card proposed secondary structure first. It was written before Walter chose and is replaced by this one.
 
-**Decision.** Train ESM-2-style protein models from scratch (masked-letter training on raw sequences, no structures, no alignments) on the RTX 5090. Copy ESM-2 8M's shape for the deep model, compare shallow and looped versions (PD-002), and score everything on a fixed scoreboard against ESM-2 8M. This is not distillation: ESM-2 is the yardstick, never the teacher. Loops are one thread, not the whole point. The goal is to learn protein modelling by improving training, focusing on biology levers (sampling across families, context length, masking, when knowledge appears), not generic ML tuning.
+**Decision.** Train ESM-2-style protein models from scratch (masked-letter training on raw sequences, no structures, no alignments) on the RTX 5090. Copy ESM-2 8M's shape for the deep model, compare shallow and looped versions (PD-002), and score everything on a fixed scoreboard against ESM-2 8M. This is not distillation: ESM-2 is the yardstick, never the teacher. Loops are one thread, not the whole point. The goal is to learn protein modelling by improving training. We focus on biology levers (sampling across families, context length, masking, when knowledge appears), not generic ML tuning.
 
 **Parts Walter agreed to (2026-12-07):**
 - Score checkpoints during training (every 250M letters), not only at the end. Log every checkpoint and show the curves on an HTML page, like the looped-math training-curves page.
@@ -77,6 +77,6 @@ Card format: **Question** · **Options** (with what each outcome would tell us) 
 - Use a bigger contact test set than ProteinNet's test set alone.
 - Runs of 1–3 hours each and overnight runs are fine. Steering in less-than-a-day steps is the goal.
 
-**Claude's choices inside it (Walter can override, see `plan.md#scoreboard`):** held-out proteins for perplexity are Swiss-Prot entries created after April 2021 (after ESM-2's data) and are removed from our training data. Mutation effects (ProteinGym) wait for version 2 of the scoreboard.
+**Claude's choices inside it (Walter can override, see `plan.md#scoreboard`):** the held-out proteins for perplexity are Swiss-Prot entries created after April 2021 (after ESM-2's data). We remove them from our training data. Mutation effects (ProteinGym) wait for version 2 of the scoreboard.
 
 **Status.** Decided by Walter, 2026-12-07 ("let's do this", "start codifying all of this intent into the harness").
