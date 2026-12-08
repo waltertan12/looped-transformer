@@ -5,9 +5,11 @@ _Rewritten 2026-12-07 22:00 EST. Update it whenever the running state changes._
 ## What this project is
 Walter wants to learn protein modelling and ML research. Target (PD-001): train ESM-2-style protein models from scratch on the RTX 5090, score them on a fixed scoreboard against ESM-2 8M, then compare shallow / looped / deep versions and iterate on biology levers. Loops are one thread, not the whole point. Walter decides every open card. In a brainstorm, list options and stop: do not write plans around one option.
 
-## Running now (updated 2026-12-07 23:00 EST)
+## Running now (updated 2026-12-07 23:15 EST)
 
-- **P1 Task 6** running: scoreboard runner plus reference scores (ESM-2 8M and 35M, random weights). Tasks 4 (`6867f17`, ESM-2 8M helix/strand/coil probe Q3 0.74 on 50 CB513 proteins) and 5 (`f34d959`, contacts; same 8 Å rule as TAPE; cache has only valid 224 and test 40 proteins) are done.
+- **P2a is running** (started 23:06 EST): deep 6×1, seeds 0 and 1 side by side, 5 billion letters each (about 197k letters/s each, so about 7 h, finishing around 06:00 EST), checkpoint and quick scoreboard every 250M letters. Runs: `results/protein/runs/p2a-deep-s0` and `-s1`, logs `/tmp/claude-1001/p2a-s{0,1}.log`, registered in `lock.py`. Started with `OMP_NUM_THREADS=6` each (CPU cap 12 total). The learning-rate schedule is tied to the 5B letters, so a run that is stopped early has not finished decaying.
+- **Dashboard:** https://waltertan12.github.io/looped-transformer/protein/visual/training.html (refresh: `nice -n 10 .venv/bin/python scripts/protein_dashboard_export.py`, then commit `docs/protein/visual/training.html` and `dashboard.json`). Charts have not been checked in a browser yet.
+- P1 gates passed: ESM-2 8M beats random weights on all three checks, ESM-2 35M beats 8M, speed test sane. Reference scores (ppl / Q3 / long-range contacts): ESM-2 8M 12.86 / 0.742 / 0.204; ESM-2 35M 10.23 / 0.785 / 0.333; random 35-37 / 0.511 / 0.0175.
 - **Overnight watcher.** One-shot check-in at 22:52 EST, then every 30 minutes (each check-in schedules the next). It reviews finished tasks, starts the next one, refreshes the dashboard, commits the latest updates, and starts P2a when P1 passes its gates.
 
 ## Progress on P1
@@ -18,9 +20,9 @@ Walter wants to learn protein modelling and ML research. Target (PD-001): train 
 | 2 | Data store and held-out set | Done, `f70f47b`. 41,236,271 proteins, 12,724,687,645 letters. 10,326 held-out proteins, 7,253 of them removed from training |
 | 3 | Training script, checkpoint logging, speed test | Done, `1fc0606`. Length-sorted batches cut padding from ~70% to 23%: 410k letters/s for deep and for looped 3×2 (same block passes), about 11.8 billion letters per 8 h |
 | 4–5 | Scoreboard checks: perplexity and helix/strand/coil (4), contacts (5) | Done: 4 `6867f17`, 5 `f34d959` |
-| 6 | Reference scores: ESM-2 8M, ESM-2 35M, random weights | After 4 and 5 |
-| 7 | Dashboard page: committed to the repo (public at https://waltertan12.github.io/looped-transformer/protein/visual/training.html) and published as a claude.ai artifact | After 3 and 6 |
-| 8 | Docs | Last |
+| 6 | Reference scores: ESM-2 8M, ESM-2 35M, random weights | Done, `66947b5`. Both gates hold; full table in the research log |
+| 7 | Dashboard page: committed to the repo (public at https://waltertan12.github.io/looped-transformer/protein/visual/training.html) and published as a claude.ai artifact | Done, `01024f1` (page in repo; claude.ai artifact next) |
+| 8 | Docs | Next (ferried by the watcher while P2a runs) |
 
 Fixes to the build plan found so far (the plan is the first draft, the code wins):
 - The padding test's tolerance was tighter than float32 rounding. It is now `atol=1e-4`, with a check that a real padding bug still fails it.
@@ -38,7 +40,7 @@ Fixes to the build plan found so far (the plan is the first draft, the code wins
 
 ## For the orchestrating session (read after a context reset)
 
-- **Watcher:** scheduled task `trig_01Xu4VCr5G2acjjZWJkxr1ot` ("Protein overnight watcher"), a one-shot check-in that reschedules itself every 30 minutes with `send_later` and the same message. If it stops firing, recreate it with `send_later` using the prompt from `get_trigger`.
+- **Watcher:** scheduled task `trig_011fChAdBSVnd6G3pSSBjdQs` ("Protein overnight watcher"), a one-shot check-in that reschedules itself every 30 minutes with `send_later` and the same message. If it stops firing, recreate it with `send_later` using the prompt from `get_trigger`.
 - **How P1 runs:** one Sonnet sub-agent per task, in the background, told to read `CLAUDE.md`, the spec and only its own task's section of the build plan. Then review its work against the plan, commit what is reviewed, and dispatch the next task. Order: 3 → 4 and 5 in parallel → 6 → 7 → 8. Agents stage files by explicit path, because two can commit at once.
 - **If a sub-agent is stopped** (this happens when Walter sends a message mid-task): check `git status` for its partial work, then dispatch a new agent that continues from it.
 - **Walter's standing instructions (2026-12-07):** make decisions to keep things going. Commit and push the latest updates each check-in (not an agent's half-finished code). HTML pages go in the repo and on GitHub Pages, and are published as claude.ai artifacts. Stop and leave a note here only if a sanity gate fails, a test can only pass by weakening it, or a permission block stops a needed step.

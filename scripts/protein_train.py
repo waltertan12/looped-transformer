@@ -10,7 +10,7 @@ import torch
 
 from looptf.protein.train import TrainConfig, train
 
-torch.set_num_threads(12)
+torch.set_num_threads(int(os.environ.get("OMP_NUM_THREADS", "12")))
 
 
 def main():
