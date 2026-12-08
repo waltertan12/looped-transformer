@@ -8,6 +8,18 @@ The docs are the project's memory. Two jobs:
 
 If it is not in the docs, it did not happen. Write as you go, not at the end.
 
+## Pages (every HTML page, public on GitHub Pages)
+
+| page | project | what it shows | public link | source |
+|---|---|---|---|---|
+| Loop-depth results | looped-math | charts, a primer on every term, what we learned, the roadmap | [open](https://waltertan12.github.io/looped-transformer/visual/loop-depth-results.html) | `docs/visual/loop-depth-results.html` |
+| Attention viewer | looped-math | click any character, see where each model looks, pass by pass | [open](https://waltertan12.github.io/looped-transformer/visual/attention.html) | `docs/visual/attention.html` |
+| Training curves | looped-math | loss and accuracy over training for every run | [open](https://waltertan12.github.io/looped-transformer/visual/training-curves.html) | `docs/visual/training-curves.html`. On GitHub Pages it shows no charts yet: its data (`docs/visual/curves/`) is gitignored (see `housekeeping.md`). The claude.ai copy works |
+| Amino-acid map (P0) | protein | a protein model that only read letters sorts amino acids by chemistry | [open](https://waltertan12.github.io/looped-transformer/protein/visual/p0-amino-acids.html) | `docs/protein/visual/p0-amino-acids.html` |
+| Training dashboard | protein | progress, scores against ESM-2 8M, and training curves for every run | [open](https://waltertan12.github.io/looped-transformer/protein/visual/training.html) | `docs/protein/visual/training.html`. Appears after P1 task 7, then refreshes as runs progress |
+
+Rule: when you add an HTML page, add a row here and a link in `index.md`. Pages must be standalone documents (data inlined, no fetch of gitignored files) so they work on GitHub Pages.
+
 ## Layout
 
 ```

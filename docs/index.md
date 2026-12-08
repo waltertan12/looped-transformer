@@ -11,6 +11,7 @@ Does looping add reasoning depth? Tiny models trained from scratch on nested ari
 
 - **[Results page](visual/loop-depth-results.html)**: charts, a primer on every term, what we learned, and the roadmap
 - **[Attention viewer](visual/attention.html)**: click any character and see where each model looks, pass by pass
+- **[Training curves](visual/training-curves.html)**: loss and accuracy over training for every run (charts need the claude.ai copy for now: its data is not committed)
 - [Hypotheses](looped-math/hypotheses.md): what's been tested and what's open
 - [Plan](looped-math/plan.md): next steps, with decision rules written in advance
 - Results: [H13 / H14](looped-math/results/ops.md) (pure addition / subtraction, operator mix) ·
@@ -23,6 +24,7 @@ Does looping add reasoning depth? Tiny models trained from scratch on nested ari
 
 Train ESM-2-style protein models from scratch and score them against ESM-2 8M; compare shallow, looped and deep versions. [README](protein/README.md) · [Plan](protein/plan.md) · [Hypotheses](protein/hypotheses.md) · [Decisions](protein/decisions.md) · [Ideas and background](protein/ideas.md)
 
+- **[Training dashboard](protein/visual/training.html)**: progress, scores against ESM-2 8M, and training curves for every run (live from P1 task 7 on)
 - **[Amino acid map (P0)](protein/visual/p0-amino-acids.html)**: a protein model that only read letters sorts the amino acids by chemistry
 
 ## Virtual cell (idea stage)
@@ -32,3 +34,5 @@ Toy gene-network problems shaped like our arithmetic. [README](virtual-cell/READ
 ---
 
 [Glossary](glossary.md)
+
+Every page in one table: [docs README, Pages](README.md#pages-every-html-page-public-on-github-pages).
