@@ -27,6 +27,44 @@ Backlog from the 2026-12-07 brainstorm with Walter, and anything that comes up l
 - When does structure knowledge appear during training, and in which heads? (Now question Q2 in `hypotheses.md`.)
 - What does pretraining buy when labelled structures are scarce? Compare a model trained only on labels against a pretrained one as labels go from 1% to 100%.
 
+## Parked thoughts (2026-12-08)
+
+### Do loops pay off late in training? (open, Walter asked to hold this)
+
+P2b gives every shape 2.5B letters (PD-003 rule 2). If loops only help late in training, that budget would hide it. Early evidence says the opposite: looped's perplexity gap behind deep, at the same letters seen, grows from about 0.08 (250M-1.5B) to 0.24 (2.0B) and 0.30 (2.5B), even though looped's learning rate had fully decayed and deep's (P2a, 5B schedule) had not. Long-range contacts are about equal (looped 0.080 / 0.100, deep 0.098 / 0.093 at 2.5B). Quick scoreboard only, and against a deep run on a different schedule. The P2b deep rerun at 2.5B settles the fair comparison. If a doubt remains, a looped pair at 5B (about 7 h) against P2a deep at 5B is the direct test.
+
+### Strong lottery tickets with loops (idea, Walter, 2026-12-08)
+
+**The idea in one line.** Instead of training weights, freeze random weights and learn only which ones to keep (a mask). A "strong lottery ticket" is a subnetwork of a random network that already works with no weight training. With loops, one random block could become several different layers by using a different mask on each pass.
+
+**Background (from memory, not verified):**
+- Ramanujan et al. 2020, "What's hidden in a randomly weighted neural network?": the "edge-popup" method learns a score per weight and keeps the top k%; a masked random wide network matched a trained smaller one on image tasks.
+- Zhou et al. 2019, "Deconstructing lottery tickets": masks alone (a "supermask") give far-above-chance accuracy.
+- Malach et al. 2020 and Pensia et al. 2020: proofs that a big enough random network contains a subnetwork close to any target network. "Big enough" means wider or deeper than the target, so a masked random model usually needs more raw weights than a trained one.
+- Hidden-Fold Networks (Lopez Garcia-Arias et al., about 2022): fold a ResNet into a recurrent (looped) network and find a strong ticket in the shared random weights. The closest prior work to this idea; read it first.
+- Supermasks in Superposition (Wortsman et al. 2020): one random network, many masks, one per task.
+
+**Why it fits this project.** PH1 asks whether loops can stand in for unique weights. Masks are a second way to get "different layers" from shared weights. Storage becomes 1 bit per weight plus a random seed. It also asks a biology question cheaply: how much protein knowledge can be carved out of noise?
+
+**Variants, smallest change first:**
+
+| | what is learned | what is shared | what it tests |
+|---|---|---|---|
+| A. Masked random deep | a mask per layer (6 masks), random weights frozen | nothing | does a strong ticket exist for protein masked-letter models at this size? |
+| B. Masked random looped, one mask | one mask on a random 3-block core, reused each pass | weights and mask | the plain looped model, but from noise |
+| C. Masked random looped, a mask per pass | a different mask on each pass of the same random core | weights only | can masks turn one random block into distinct layers? (the Hidden-Fold question) |
+| D. Masks plus small adjustments | C, plus trained LayerNorms, biases and a per-pass scale | weights | "weight adjustment": how much do a few trained numbers add on top of masks? |
+| E. Mask a pretrained model | a mask on ESM-2 35M (or 8M) weights | n/a | pruning instead of distilling: the smallest subnetwork that keeps ESM-2's scores. Ties back to the "edit ESM weights into a tiny model" thread |
+
+**What to compare against.** The trained deep / shallow / looped models from P2b, on the same scoreboard and letter budget. Also a random-weights baseline.
+
+**Costs and catches (honest prior):**
+- Learning masks costs about the same compute as training (forward and backward through scores), and the scores take as much memory as weights. The saving is in storage, not in training cost.
+- Strong tickets usually need a larger random network than the trained network they match. At 8M weights they will probably score well below trained models on perplexity. That gap is the measurement, not a failure.
+- Needs new code: a masked linear layer with straight-through top-k scores (small, but a new module and tests).
+
+**Questions to settle before it becomes a hypothesis:** which variant first (C is the novel one, A is the sanity check); what width of random core; which keep-fraction (papers used about 30-50%); whether the result we care about is perplexity, contacts or storage.
+
 ## Background {#background}
 
 _Merged from `notes.md` on 2026-12-07, unchanged except that its headings moved one level down. `notes.md` was the idea-stage file. Once a project is active, its background lives here._
