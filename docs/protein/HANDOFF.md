@@ -5,10 +5,10 @@ _Rewritten 2026-12-07 22:00 EST. Update it whenever the running state changes._
 ## What this project is
 Walter wants to learn protein modelling and ML research. Target (PD-001): train ESM-2-style protein models from scratch on the RTX 5090, score them on a fixed scoreboard against ESM-2 8M, then compare shallow / looped / deep versions and iterate on biology levers. Loops are one thread, not the whole point. Walter decides every open card. In a brainstorm, list options and stop: do not write plans around one option.
 
-## Running now (updated 2026-12-07 22:25 EST)
+## Running now (updated 2026-12-07 22:40 EST)
 
-- **P1 Task 3** (training script, then a 5-minute speed test for deep and looped). Sub-agent working.
-- **Overnight watcher.** A check-in fires every 30 minutes. It reviews finished tasks, starts the next one, updates this file and the research log, refreshes the dashboard, and starts P2a when P1 passes its gates. Walter asked for this on 2026-12-07 and said to make decisions to keep things going.
+- **P1 Task 3**, third attempt. Sub-agents get stopped when Walter sends a message mid-task, and the watcher restarts them. Adds length-sorted micro-batches: the first deep speed test ran at 128k letters/s because about 70% of each batch was padding. Sorting by length should give roughly 3× (math unchanged). Then a speed test for deep and looped.
+- **Overnight watcher.** One-shot check-in at 22:52 EST, then every 30 minutes (each check-in schedules the next). It reviews finished tasks, starts the next one, refreshes the dashboard, commits the latest updates, and starts P2a when P1 passes its gates.
 
 ## Progress on P1
 
@@ -16,7 +16,7 @@ Walter wants to learn protein modelling and ML research. Target (PD-001): train 
 |---|---|---|
 | 1 | ESM-2-compatible model, deep / shallow / looped | Done, `685394e`. Matches HuggingFace ESM-2 8M exactly. 7,512,353 weights (deep), 3,813,473 (shallow and looped) |
 | 2 | Data store and held-out set | Done, `f70f47b`. 41,236,271 proteins, 12,724,687,645 letters. 10,326 held-out proteins, 7,253 of them removed from training |
-| 3 | Training script, checkpoint logging, speed test | Running |
+| 3 | Training script, checkpoint logging, speed test | Running (attempt 3). Deep speed test #1: 128k letters/s with ~70% padding; fixing |
 | 4–5 | Scoreboard checks: perplexity and helix/strand/coil (4), contacts (5) | Next. Can run in parallel |
 | 6 | Reference scores: ESM-2 8M, ESM-2 35M, random weights | After 4 and 5 |
 | 7 | Dashboard page: committed to the repo (public at https://waltertan12.github.io/looped-transformer/protein/visual/training.html) and published as a claude.ai artifact | After 3 and 6 |
