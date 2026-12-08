@@ -116,3 +116,9 @@ Both gates hold: ESM-2 8M beats random on all three checks, and 35M beats 8M.
 **Speed test.** One deep run alone gets 410,000 letters per second (about 11.8 billion letters per 8 hours). With two runs side by side each gets about 197,000, so a 5 billion letter run takes about 7 hours.
 
 **Now.** P2a (PD-003, decided) is running: deep 6x1, seeds 0 and 1, 5 billion letters each, started 23:06 EST, finishing around 06:00 EST. **Next decision:** after P2a, read the seed noise and the contact curve against the PD-003 rules, then start P2b (shallow and looped, PD-002 option A).
+
+## 2026-12-08 06:30 EST · P2a finished, P2b started {#log-p2a-done}
+
+P2a (deep 6×1, seeds 0 and 1, 5B letters each, 7.1 h) finished. Full scoreboard on the last checkpoints, seed 0 / seed 1: perplexity 14.95 / 14.97, helix-strand-coil Q3 0.717 / 0.713 (strand recall 0.587 / 0.586), long-range contacts 0.094 / 0.099. For comparison, ESM-2 8M scores 12.86 / 0.742 / 0.204 and random weights 35-37 / 0.511 / 0.0175. PD-003 rules 1 and 3 held; the seed gap (rule 4, the noise floor) is 0.02 in perplexity, 0.004 in Q3 and 0.005 in long contacts. Training loss fell from 3.6 to 2.49; most of that happens in the first 100M letters, which is why the raw curve looks flat (the dashboard now zooms and smooths it).
+
+Budget by rule 2: 2.5B letters (both seeds at 80% of final gain on Q3 by 750M, on long contacts by 2.0-2.5B). Decision made while ferrying: P2b also reruns deep 6×1 at 2.5B, because the learning rate schedule is tied to a run's own length, so deep's mid-run checkpoint at 2.5B is not a fair comparison with runs that finish at 2.5B. P2b is six runs (looped 3×2, shallow 3×1, deep 6×1, two seeds each), two at a time, finishing about 15:00 EST.
