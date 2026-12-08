@@ -31,6 +31,8 @@ Backlog from the 2026-12-07 brainstorm with Walter, and anything that comes up l
 
 ### Do loops pay off late in training? (open, Walter asked to hold this)
 
+**Answered (P2b, 2026-12-08): no, not for perplexity.** With all three shapes on the same 2.5B schedule, looped's perplexity gap to deep grew from about 0.08 at 0.75B to 0.18 at the end; on long contacts looped caught up by 2.0B and stayed level. See `research-log.md#log-p2b-done`. The original note follows.
+
 P2b gives every shape 2.5B letters (PD-003 rule 2). If loops only help late in training, that budget would hide it. Early evidence says the opposite: looped's perplexity gap behind deep, at the same letters seen, grows from about 0.08 (250M-1.5B) to 0.24 (2.0B) and 0.30 (2.5B), even though looped's learning rate had fully decayed and deep's (P2a, 5B schedule) had not. Long-range contacts are about equal (looped 0.080 / 0.100, deep 0.098 / 0.093 at 2.5B). Quick scoreboard only, and against a deep run on a different schedule. The P2b deep rerun at 2.5B settles the fair comparison. If a doubt remains, a looped pair at 5B (about 7 h) against P2a deep at 5B is the direct test.
 
 ### Strong lottery tickets with loops (idea, Walter, 2026-12-08)
@@ -64,6 +66,34 @@ P2b gives every shape 2.5B letters (PD-003 rule 2). If loops only help late in t
 - Needs new code: a masked linear layer with straight-through top-k scores (small, but a new module and tests).
 
 **Questions to settle before it becomes a hypothesis:** which variant first (C is the novel one, A is the sanity check); what width of random core; which keep-fraction (papers used about 30-50%); whether the result we care about is perplexity, contacts or storage.
+
+### Retrieval: pair the model with a multiple sequence alignment (idea, Walter, 2026-12-08)
+
+**The idea.** At question time, look up the protein's relatives (homologs) in a sequence database, line them up (an MSA), and give that alongside our model's embedding, so a small model doesn't have to hold every protein family in its weights. Walter's first framing was "an agentic flow that runs MSA"; the useful core is retrieval, and an agent deciding *when* to retrieve is a later optimisation (search costs seconds to minutes per protein, and big families may not need it).
+
+**Why it fits our results.** P2b says our small models are short on memory (perplexity needs distinct weights), not on steps (loops supplied structure). An MSA is memory looked up at question time. Sharper version of PH1: loops supply steps, retrieval supplies memory, so a small looped model plus retrieval might reach scores that otherwise need many more weights. Prediction: retrieval should help small models far more than big ones, because the MSA is built from the same database the model trained on; it adds a lookup, not new information.
+
+**Background (from memory, not verified).** Before protein language models, contacts were predicted from co-variation counted in MSAs (Potts models / plmc, then deep nets on MSA features). AlphaFold 2 starts from an MSA. MSA Transformer (Rao et al. 2021) reads a whole MSA. PoET (Truong and Bepler 2023) conditions generation on a set of homologs (retrieval-augmented). ESMFold (Lin et al. 2023, the ESM-2 paper) went the other way and dropped the MSA.
+
+**Cheapest first test.** We already have UniRef50 on disk. Search the 228 contact-test proteins against it with MMseqs2 (CPU), compute APC-corrected co-variation contacts from each MSA, and score them on our scoreboard next to our models' contacts. That measures how much contact signal sits in the MSA that our model misses, before building anything. Watch out: the test proteins' own relatives must be handled the same way for every method, and some test proteins may have few relatives.
+
+### Ways to improve our models (candidates, 2026-12-08)
+
+Our biggest gap to ESM-2 8M is data: ESM-2 trained on roughly 1 trillion letters (about 500k steps at about 2M letters per batch, from memory, not verified), we trained on 2.5-5 billion, 200-400 times less. P2a showed doubling letters (2.5B to 5B) gains 0.44 perplexity. So levers that buy more letters per hour, or more learning per letter, come first.
+
+| Lever | What it is | Expected effect | Cost |
+|---|---|---|---|
+| Throughput | Pack sequences end to end so no slot is padding (we waste about 23%), `torch.compile`, an attention path that hits the fast (flash) kernel (ours passes a bias mask to `scaled_dot_product_attention`, which likely blocks it) | 1.3-2x more letters per hour, same recipe. Must pass a same-gradient test | Code change and tests, no GPU decision |
+| Distillation | Train our small model to match a big teacher's (ESM-2 35M or 650M) predicted letter probabilities at hidden positions, not just the one true letter | Probably the biggest gain per GPU hour for a small model: the teacher's soft guesses carry family knowledge we can't afford to learn from scratch. Also a clean loop test: distil into looped vs deep | Teacher forward pass on every batch (650M is slow, 35M cheap) or pre-computed targets |
+| UniRef90 member sampling | ESM-2's recipe: pick a UniRef50 cluster, then a random member from its UniRef90 sub-clusters, instead of always the representative | More variety within each family. A biology lever, already listed for P3 | New data build (download UniRef90) |
+| Data quality | Filter fragments, low-complexity and odd sequences (AMPLIFY's emphasis) | Small, unknown | Data rebuild |
+| Masking rate | Hide 20-30% of letters instead of 15% | Unknown for proteins at this size; cheap to test | One run per setting |
+| Modern block parts | SwiGLU feed-forward, RMSNorm, no biases (ESM C and AMPLIFY style) | Small gains each; breaks exact ESM-2 shape compatibility | Code change |
+| More letters | Longer runs | Measured: 2.5B to 5B gave -0.44 perplexity | GPU hours |
+| Loop-specific | Input injection, more passes, a small per-pass part (LayerNorm or scale per pass) | Targets the perplexity gap PH1 left open | Code change, one card |
+| Retrieval | The MSA idea above | Targets memory directly | New pipeline |
+
+Claude's ordering: throughput first (pure engineering, every later run gets cheaper), then distillation as the next experiment (decision card first), then UniRef90 sampling as the first biology lever.
 
 ## Background {#background}
 

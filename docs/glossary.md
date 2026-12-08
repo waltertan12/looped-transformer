@@ -154,6 +154,12 @@ Plain-language definitions, each tied to this project. Terse agent-facing defini
 - **Hydropathy (Kyte–Doolittle).** A textbook scale of how greasy (water-avoiding) each amino acid's
   side chain is, from +4.5 (isoleucine) to −4.5 (arginine).
 - **Residue.** One amino acid in a protein chain. A protein is a string of residues over a 20-letter alphabet.
+- **Amino acid vs residue.** An amino acid is one of the 20 building-block types. Linking it into a chain removes a water molecule, and what's left is a residue. In practice "residue" means one position in a protein. Our pages call them letters.
+- **Homolog and protein family.** Proteins descended from a common ancestor are homologs. They have similar sequences and almost the same 3D shape (the human and yeast versions of one enzyme). A family is a group of homologs.
+- **MSA (multiple sequence alignment).** Take one protein, find hundreds of its homologs in a database, and line them up so each column is "the same position" across species. Columns that never change are important; pairs of columns that change together usually touch in 3D.
+- **Co-variation (co-evolution).** Two positions that change together across evolution, because they touch and have to keep fitting (small with large becomes large with small). Counted from an MSA it predicts contacts. Language models learn the same signal implicitly, which is why their attention holds contacts.
+- **Cross-entropy loss.** The training score. For each hidden letter, the penalty is −log(probability the model gave the true letter): 50% gives 0.69, 5% gives 3.0, 99% gives 0.01. Training lowers the average. Perplexity is e to the power of this loss.
+- **Distillation.** Training a small "student" model to copy a big "teacher" model's predicted probabilities instead of only the true answer. The teacher's near-misses carry extra knowledge.
 - **Masked-letter training (masked language modelling).** Hide about 15% of the letters in a protein and train the model to guess them. ESM-2 is trained only this way: raw sequences, no 3D structures, no alignments.
 - **Perplexity.** How surprised the model is by the hidden letters, on average. 20 = random guessing over 20 amino acids. Lower is better.
 - **Secondary structure.** The local shape each stretch of the chain takes: helix (a spiral, decided by letters about 4 apart), strand (a stretched segment that pairs with another strand, often far away in the chain), coil (everything else).
