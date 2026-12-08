@@ -5,8 +5,9 @@ _Rewritten 2026-12-07 23:30 EST. Update it whenever the running state changes._
 ## What this project is
 Walter wants to learn protein modelling and ML research. Target (PD-001): train ESM-2-style protein models from scratch on the RTX 5090, score them on a fixed scoreboard against ESM-2 8M, then compare shallow / looped / deep versions and iterate on biology levers. Loops are one thread, not the whole point. Walter decides every open card. In a brainstorm, list options and stop: do not write plans around one option.
 
-## Running now (updated 2026-12-08 06:30 EST)
+## Running now (updated 2026-12-08 15:45 EST)
 
+- **Nothing is running. The GPU is free.** P2b is DONE (all six runs ended about 15:15 EST; full scoreboards done 15:24). Verdict: PH1 holds for Q3 and long contacts (looped 3x2 within seed noise of deep 6x1, well above shallow) and fails for perplexity (looped 15.57, deep 15.39, shallow 15.77). Table and reasoning: `research-log.md#log-p2b-done`. Next step is open: PD-004 in `decisions.md` (my recommendation: a third seed for looped and deep, then PD-002 option B). No GPU work is queued; wait for Walter.
 - **P2a is DONE (finished 06:13 EST, 5B letters each, 7.1 h).** Full scoreboard on the last checkpoints (seed 0 / seed 1): perplexity 14.95 / 14.97, Q3 0.717 / 0.713, strand recall 0.587 / 0.586, long-range contacts 0.094 / 0.099 (medium 0.105 / 0.086, short 0.137 / 0.104). ESM-2 8M reference: 12.86 / 0.742 / 0.204 long; random weights: 35-37 / 0.511 / 0.0175. All PD-003 rules held. Seed gap at the end (the noise floor, rule 4): perplexity 0.02, Q3 0.004, long contacts 0.005; differences smaller than those are noise. Gap to ESM-2 8M (rule 5): perplexity +2.1, Q3 -0.027, long contacts about half.
 - **P2b budget (rule 2): 2.5B letters.** Both seeds reached 80% of their final gain on Q3 by 750M and on long contacts by 2.0-2.5B. **My call, flagged for Walter:** the learning rate decays over each run's own length, so deep's mid-run 2.5B checkpoint is not comparable to a run that finishes at 2.5B. So P2b also reruns deep 6x1 at 2.5B (2 seeds), and deep, shallow and looped all share the same schedule. That adds one pair of runs (about 3.5 h).
 - **P2b progress (14:34 EST):** deep 6x1 pair at 2.03B letters, healthy, finishing about 15:15 EST. 2.0B checkpoint, deep / looped / shallow (seed 0, seed 1): ppl 15.44, 15.47 / 15.65, 15.64 / 15.84, 15.81; Q3 0.700, 0.698 / 0.697, 0.691 / 0.678, 0.684; long contacts 0.084, 0.078 / 0.080, 0.087 / 0.050, 0.060. Next check-in at about 15:20 to run the full scoreboards.
@@ -63,10 +64,9 @@ Fixes to the build plan found so far (the plan is the first draft, the code wins
 
 ## Next
 
-1. P1 is done (2026-12-07). P2a is done (2026-12-08). P2b is running (see above). Do not stop it. When all six P2b runs finish: run the full scoreboard on each last checkpoint, refresh the dashboard, then write the PH1 result (looped vs shallow vs deep, against the P2a seed noise) in the research log and README, and leave a decision card for what comes next.
-2. When both P2a runs finish: read the final scores and the seed-to-seed gap from the dashboard, then report to Walter. Apply the stop rules in PD-003. If rule 3 trips (no contacts appear), stop and leave a note for Walter.
-3. P2b (PD-002 option A, decided): shallow 3x1 and looped 3x2, 2 seeds each, at the budget P2a sets. This tests PH1. Use the start command below with `--n_blocks 3 --n_loops 1` or `--n_loops 2`. Write a decision card first if the budget differs from P2a.
-4. The ESM-2 paper is parked (Walter, 2026-12-07). PD-003 uses generic training defaults.
+1. P1, P2a and P2b are done (2026-12-08). Walter decides PD-004 (`decisions.md`). Do not launch GPU work before that.
+2. The GPU is free, so this is the window for the staged multi-person setup (`docs/proposals/2026-12-08-collaboration.md`). Apply it only on Walter's go.
+3. The ESM-2 paper is parked (Walter, 2026-12-07). Parked ideas (late payoff, strong lottery tickets) are in `ideas.md`; the late-payoff question is answered in `research-log.md#log-p2b-done` (no late payoff for perplexity).
 
 ## Commands
 
@@ -94,9 +94,7 @@ git add docs/protein/visual/training.html docs/protein/visual/dashboard.json
 
 ## For the orchestrating session (read after a context reset)
 
-- **Watcher (as of 2026-12-08 09:57 EST):** scheduled task `trig_01T43WUGDFkUCDvt52q13ttN`, next fire 10:25 EST. Each check-in reschedules itself with `send_later` (new trigger id each time) and carries the full instructions: P2b lanes, no full scoreboards while trainings run, the end-of-P2b write-up (PH1 verdict vs P2a seed noise, decision card), dashboard + claude.ai artifact refresh. If it stops firing, read its prompt with `get_trigger` and recreate it.
-- **Dashboard auto-refresh:** `scripts/protein_dashboard_loop.sh 10` (pid in `lock.py` as `dash-loop`, log `/tmp/claude-1001/dashboard-loop.log`) exports and pushes the GitHub Pages dashboard every 10 minutes and exits when no protein training runs. It commits only the two dashboard files. Before your own `git pull --rebase`, expect its commits; if a pull fails with "index contains uncommitted changes", wait 20 s and retry. The claude.ai artifact (slug 8c4a139b-6da9-4b38-a5a0-aa69d9eec57d) is refreshed only by the watcher.
-- **Deferred:** full scoreboard on the two looped runs (and later shallow, deep) waits until all P2b trainings end.
+- **Watcher: stopped** (2026-12-08 15:45 EST, P2b done and written up). The dashboard auto-refresh loop exited on its own when training ended. No scheduled check-ins remain.
 - **Staged, waiting for Walter's go after P2b:** the multi-person setup with fchow, `docs/proposals/2026-12-08-collaboration.md` (also listed in `docs/housekeeping.md`). Onboarding page for fchow: https://claude.ai/artifact/Xvg3GEyQNyx8qpyEpsDFK5. Walter must first run `sudo usermod -aG shareddata walter` and add fchow on GitHub. GPU rule Walter chose: no overlap with the other person's running jobs; a free GPU may be fully used.
 - **Open questions for Walter:** the extra deep 6x1 rerun at 2.5B in P2b was my call (fair learning-rate schedule); training-loss charts were zoomed/smoothed at his request; the legend swatch fix is unverified in a browser.
 - **How P1 runs:** one Sonnet sub-agent per task, in the background, told to read `CLAUDE.md`, the spec and only its own task's section of the build plan. Then review its work against the plan, commit what is reviewed, and dispatch the next task. Order: 3 → 4 and 5 in parallel → 6 → 7 → 8. Agents stage files by explicit path, because two can commit at once.

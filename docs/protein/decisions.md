@@ -6,6 +6,26 @@ Card format: **Question** · **Options** (with what each outcome would tell us) 
 
 ---
 
+## PD-004 · After P2b: what to run next (open, 2026-12-08)
+
+**Question.** P2b says loops match deep on structure and long contacts but not on perplexity ([log](research-log.md#log-p2b-done)). What do we spend the next GPU time on? We ask now because every option below costs more than 30 GPU minutes, and they answer different questions.
+
+**What we know.** Per try at 2.5B letters: two deep (or looped 3x2) runs side by side take about 3.6 h, two shallow runs about 1.9 h. Seed noise from P2a: perplexity 0.02, Q3 0.004, long contacts 0.005, but the two looped seeds differ by 0.012 on long contacts, so the contact "match" rests on thin ground.
+
+**Options.**
+- **A. Third seed for looped 3x2 and deep 6x1 (about 3.6 h).** Firms up the noise floor and the long-contact match. If looped's spread stays wide, the "match on contacts" claim weakens to "close". Cheapest way to make the P2b result solid before building on it.
+- **B. PD-002 option B: the looped-math layout (entry block, one core block run 4 times with input injection, exit block), 2 seeds (about 3.6 h, plus a small code change with tests).** Tests whether more passes close the perplexity gap. If it lands on deep for perplexity, loops can buy capacity after all with enough passes; if it lands where looped 3x2 is, perplexity really needs distinct weights.
+- **C. More passes of the same 3 blocks: looped 3x4 (12 layers of compute), 2 seeds (about 7 h).** Same question as B without new code, but at twice deep's compute, so a win is less clean.
+- **D. Leave the loop question here and start P3 biology levers** (for example UniRef90 member sampling, crop length for long contacts, Q3 in `hypotheses.md`), with deep 6x1 at 2.5B as the baseline. Each lever is one try of about 3.6 h.
+- **E. Strong-lottery-ticket + loops (parked idea, `ideas.md`).** Needs a masked-linear layer and tests first; not ready to run.
+
+**Recommendation.** A, then B. A is short and protects the headline claim; B is the stronger loop test PD-002 already planned and answers the one question P2b left open (perplexity). D after that, whatever B shows.
+
+**Needs Walter?** Yes (GPU time over 30 minutes, and it sets the direction). Also: the GPU is free now, which is the window for the staged multi-person setup (`docs/proposals/2026-12-08-collaboration.md`).
+**Status.** Open.
+
+---
+
 ## PD-003 · First training runs: the 6-layer ESM-2 8M copy, 2 seeds, overnight (decided: A, 2026-12-07)
 
 **Question.** Before any shallow vs looped comparison, can we train an ESM-2 8M copy from scratch on this machine? And how many letters does each score need before it stops moving? The answer sets the per-try budget for every later run. We ask now because this is the first run of the track and it uses more than 30 GPU minutes.

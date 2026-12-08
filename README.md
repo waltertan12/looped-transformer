@@ -9,7 +9,7 @@ Public site with every result page: **[waltertan12.github.io/looped-transformer]
 | project | question | status | start here |
 |---|---|---|---|
 | Looped math | Does running the same layers several times (a looped transformer) add reasoning depth? Tiny models on nested arithmetic. | results in; wider-block follow-up | [`docs/looped-math/`](docs/looped-math/README.md) |
-| Protein models | How close can a small ESM-2-style protein model trained from scratch get to ESM-2 8M, and do loops help it? | first runs done; shallow / looped / deep comparison running | [`docs/protein/`](docs/protein/README.md) |
+| Protein models | How close can a small ESM-2-style protein model trained from scratch get to ESM-2 8M, and do loops help it? | shallow / looped / deep comparison done; next step open | [`docs/protein/`](docs/protein/README.md) |
 | Virtual cell | Toy gene networks shaped like the arithmetic task | idea | [`docs/virtual-cell/`](docs/virtual-cell/README.md) |
 
 ### Looped math
@@ -30,7 +30,7 @@ ESM-2-style models that read only amino-acid sequences and learn by guessing hid
 
 - **ESM-2 already sorts amino acids by chemistry** (P0, [page](https://waltertan12.github.io/looped-transformer/protein/visual/p0-amino-acids.html)).
 - **A from-scratch copy of ESM-2 8M, one GPU, one night** (5B letters, 7 h): perplexity 14.95 (ESM-2 8M: 12.86), helix / strand / coil Q3 0.717 (0.742), long-range contacts 0.094 (0.204).
-- **Shallow vs looped vs deep:** running.
+- **Loops match the deep model on structure, not on perplexity** (2.5B letters, 2 seeds each). The same 3 blocks run twice (about 4M weights) match the 6-block model (7.5M) on helix / strand / coil (0.703 vs 0.706) and long-range contacts (0.087 vs 0.090), within seed noise, and beat 3 blocks run once. On perplexity they only get halfway: 15.57 vs 15.39 (shallow 15.77). Same pattern as looped math: loops buy steps, weights buy capacity.
 
 [Training dashboard](https://waltertan12.github.io/looped-transformer/protein/visual/training.html) · [hypotheses](docs/protein/hypotheses.md)
 

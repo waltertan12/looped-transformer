@@ -2,9 +2,22 @@
 
 **Intent.** Learn protein modelling and ML research on a real target. Train ESM-2-style protein models from scratch on one RTX 5090 (masked-letter training on raw sequences), score them against ESM-2 8M on a fixed scoreboard, and compare shallow, looped and deep versions. Then we change training choices that are about biology, one at a time. Loops are one thread, not the whole point.
 
-**Status (2026-12-07).** Active. P1 is done: model, data store, scoreboard and dashboard are built, and the reference models are scored. P2a (deep copy, 2 seeds, 5 billion letters each) is training. P2b (shallow and looped) follows. Start at `HANDOFF.md`.
+**Status (2026-12-08).** P1, P2a and P2b are done. Next step is open: [PD-004](decisions.md). Start at `HANDOFF.md`.
 
 ## Results
+
+**P2b (2026-12-08): loops match the deep model on structure, not on perplexity.** Shallow (3 blocks once), looped (the same 3 blocks twice) and deep (6 blocks, the ESM-2 8M shape) were each trained on 2.5 billion letters, 2 seeds each, same schedule. Seed 0 / seed 1:
+
+| Model | unique weights | perplexity | Q3 | long-range contacts |
+|---|---|---|---|---|
+| Shallow 3x1 | about 4M | 15.79 / 15.74 | 0.688 / 0.693 | 0.056 / 0.062 |
+| Looped 3x2 | about 4M | 15.60 / 15.55 | 0.704 / 0.702 | 0.081 / 0.093 |
+| Deep 6x1 | 7.5M | 15.39 / 15.40 | 0.705 / 0.707 | 0.089 / 0.090 |
+| ESM-2 8M | 7.5M | 12.86 | 0.742 | 0.204 |
+
+Seed noise is about 0.02 perplexity, 0.004 Q3 and 0.005 contacts. Looped beats shallow on every score by well over that. It matches deep within noise on Q3 and long-range contacts, but on perplexity it only gets about halfway from shallow to deep. So PH1 holds for structure and fails for perplexity: guessing letters needs room to remember protein families (distinct weights), while structure needs steps (passes). The two looped seeds differ by 0.012 on contacts, so the contact match is the shakiest part. Details: `research-log.md#log-p2b-done`.
+
+**P2a (2026-12-08): a from-scratch ESM-2 8M copy, one GPU, one night** (5 billion letters, 7 h, 2 seeds): perplexity 14.95 / 14.97, Q3 0.717 / 0.713, long-range contacts 0.094 / 0.099. That's about half of ESM-2 8M's contact score, which saw far more letters.
 
 **P1 (2026-12-07): the scoreboard works, and the reference scores are set.** Perplexity is lower-is-better (20 is random guessing). Q3 is the helix/strand/coil probe, best layer (always guessing coil gives 0.44). Contacts are the precision of the top L/5 long-range guesses, on 228 ProteinNet proteins.
 

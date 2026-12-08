@@ -126,3 +126,29 @@ Budget by rule 2: 2.5B letters (both seeds at 80% of final gain on Q3 by 750M, o
 ## 2026-12-08 11:58 EST · P2b shallow finished, deep started {#log-p2b-shallow-done}
 
 Shallow 3x1 pair finished at 2.5B letters. Quick scores at the end (seed 0 / 1): perplexity 15.75 / 15.70, Q3 0.680 / 0.687, long contacts 0.057 / 0.070. Looped 3x2 at the same letters and schedule: 15.55 / 15.48, 0.699 / 0.696, 0.080 / 0.100. Looped beats shallow on every score by well over the seed noise (ppl 0.02, Q3 0.004, contacts 0.005): the first half of PH1 holds on quick scores. For a rough look at the second half: the P2a deep runs at their 2.5B checkpoint (mid-schedule, so they underrate a deep run that finishes at 2.5B) were 15.18 / 15.24, 0.706 / 0.703, 0.098 / 0.093, so looped probably falls short of deep on perplexity. The P2b deep pair (started 11:40 EST, ends about 15:15) settles it; full scoreboards follow.
+
+## 2026-12-08 15:45 EST · P2b finished: PH1 holds for structure, fails for perplexity {#log-p2b-done}
+
+All six P2b runs finished at 2.5B letters each (same data, same learning-rate schedule ending at 2.5B, 2 seeds per shape). Full scoreboard on each last checkpoint (`results/protein/reference/p2b-*/full_*.json`, about 35 s each, after all trainings ended):
+
+| Model (unique weights, layers of compute) | perplexity | Q3 | long contacts | medium | short |
+|---|---|---|---|---|---|
+| Shallow 3x1 (about 4M, 3) | 15.79 / 15.74 | 0.688 / 0.693 | 0.056 / 0.062 | 0.050 / 0.061 | 0.064 / 0.081 |
+| Looped 3x2 (about 4M, 6) | 15.60 / 15.55 | 0.704 / 0.702 | 0.081 / 0.093 | 0.082 / 0.083 | 0.101 / 0.083 |
+| Deep 6x1 (7.5M, 6) | 15.39 / 15.40 | 0.705 / 0.707 | 0.089 / 0.090 | 0.083 / 0.083 | 0.133 / 0.105 |
+| Deep 6x1 at 5B letters (P2a) | 14.95 / 14.97 | 0.717 / 0.713 | 0.094 / 0.099 | 0.105 / 0.086 | 0.137 / 0.104 |
+| ESM-2 8M | 12.86 | 0.742 | 0.204 | 0.210 | 0.256 |
+
+Seed noise (P2a): perplexity 0.02, Q3 0.004, long contacts 0.005.
+
+**PH1 verdict, score by score (means of 2 seeds).**
+- Perplexity: looped 15.57 beats shallow 15.77 by 0.19 (10x noise), but trails deep 15.39 by 0.18 (9x noise). Fails "match". Loops recover about half the shallow-to-deep gap.
+- Q3: looped 0.703 beats shallow 0.691 by 0.013 (3x noise) and is 0.003 behind deep 0.706, inside noise. Holds.
+- Long contacts: looped 0.087 beats shallow 0.059 by 0.028 (5x noise) and is 0.002 behind deep 0.090, inside noise. Holds, with a caveat: the two looped seeds differ by 0.012, more than the 0.005 noise floor from P2a, so the floor may be too tight for looped models. A third seed would settle it.
+- Medium contacts match deep (0.083 vs 0.083); short contacts trail deep (0.092 vs 0.119).
+
+This is the split `hypotheses.md` predicted: perplexity leans on capacity (remembering many protein families), which needs distinct weights; structure and long contacts lean on steps, which loops supply. Same pattern as the looped-math track (loops buy steps, weights buy capacity).
+
+**Late payoff (parked question in `ideas.md`).** No sign of it for perplexity: looped's gap to deep at the same letters and schedule grew from about 0.08 at 0.75B to 0.18 at 2.5B. On long contacts looped caught up with deep by 2.0B and stayed level. Doubling deep's letters (P2a, 5B) gains 0.43 perplexity, more than the whole looped-to-deep gap: for perplexity, more data beats more passes at this size.
+
+Next: decision card PD-004 (`decisions.md`). No GPU work is queued.
