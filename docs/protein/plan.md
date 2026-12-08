@@ -11,12 +11,12 @@ The same checks for every model: ESM-2 8M, ESM-2 35M, a random-weights model (th
 | # | Check | What it asks | Data | Score |
 |---|---|---|---|---|
 | S1 | Perplexity | How well does it guess hidden letters in proteins it never saw? | Held-out set: Swiss-Prot entries created after 2021-04-30, at most 1,022 letters, removed from our training data. Same fixed masks for every model | Perplexity (20 = random guessing, lower is better) |
-| S2 | Helix / strand / coil probe | Do its per-letter vectors hold local structure? | NetSurfP-2.0 training proteins to fit a linear classifier, CB513 to score (already downloaded) | Q3 (share of letters right, where always guessing coil = 0.44), plus helix and strand recall separately. Per layer, report the best and the last |
-| S3 | Contacts from attention | Do its attention maps know which residues touch in 3D? | ProteinNet: 20 proteins fit the reader (logistic regression, the Rao et al. method), about 500 others score it (test + validation + a held-out slice of training) | Precision of the top L/5 long-range guesses (pairs 24+ apart), plus short and medium range |
+| S2 | Helix / strand / coil probe | Do its per-letter vectors hold local structure? | NetSurfP-2.0 training proteins to fit a linear classifier, CB513 to score (already downloaded) | Q3 (share of letters right, where always guessing coil = 0.44), plus helix and strand recall separately. Fit one classifier per layer. Report the best layer's Q3, which layer that was, and the last layer's Q3 |
+| S3 | Contacts from attention | Do its attention maps know which residues touch in 3D? | ProteinNet: 20 validation proteins fit the reader (logistic regression, the Rao et al. method), the other 244 score it (224 validation + 40 test, counted 2026-12-07). If that is still too noisy, add a slice of ProteinNet training | Precision of the top L/5 long-range guesses (pairs 24+ apart), plus short and medium range |
 | S4 | Mutation effects (version 2, later) | Does its surprise at a mutation match lab results? | ProteinGym | Rank correlation |
 
 Two sizes:
-- **Quick scoreboard** at every checkpoint, inside the training process: S1 on 2,000 proteins, S2 last layer only on a fixed subset, S3 on 100 proteins. A few minutes.
+- **Quick scoreboard** at every checkpoint, inside the training process: S1 on 2,000 proteins, S2 last layer only on a fixed subset, S3 on 100 of the 244 scored proteins. A few minutes.
 - **Full scoreboard** at the end of a run and on the reference models. About 20–30 minutes.
 
 Method details for S3 come from `prior-art/esm2.md` section 7b (from Rao's dissertation, verified there).
