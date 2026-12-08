@@ -148,7 +148,7 @@ const DATA = __DATA__;
   const sw = (color, dash, label) => `<span><i class="sw" style="border-color:${color};${dash ? "border-top-style:dashed" : ""}"></i>${label}</span>`;
   document.getElementById("legend").innerHTML =
     Object.entries(MODELS).map(([m, [v, l]]) => sw(`var(${v})`, false, l)).join("") + sw("var(--ink-2)", true, "dashed: seed 1") +
-    refs.map((r) => `<span><svg width="22" height="6" style="display:inline-block;vertical-align:middle;margin-right:6px"><line x1="0" x2="22" y1="3" y2="3" stroke="var(--ink-2)" stroke-width="1.5" stroke-dasharray="${r[2]}"/></svg>${r[1]}</span>`).join("");
+    refs.map((r) => `<span><svg width="22" height="6" style="display:inline-block;width:22px;height:6px;vertical-align:middle;margin-right:6px;overflow:visible"><line x1="0" x2="22" y1="3" y2="3" stroke="var(--ink-2)" stroke-width="1.5" stroke-dasharray="${r[2]}"/></svg>${r[1]}</span>`).join("");
 
   // charts
   const xMax = Math.max(0.25, ...runs.map((r) => Math.max(r.letters || 0, ...(r.train || []).map((p) => p[0]), ...(r.ckpt || []).map((c) => c.letters || 0)))) / 1e9;
