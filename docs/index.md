@@ -11,7 +11,7 @@ Does looping add reasoning depth? Tiny models trained from scratch on nested ari
 
 - **[Results page](visual/loop-depth-results.html)**: charts, a primer on every term, what we learned, and the roadmap
 - **[Attention viewer](visual/attention.html)**: click any character and see where each model looks, pass by pass
-- **[Training curves](visual/training-curves.html)**: loss and accuracy over training for every run (charts need the claude.ai copy for now: its data is not committed)
+- **[Training curves](visual/training-curves.html)**: loss and accuracy over training for every run
 - [Hypotheses](looped-math/hypotheses.md): what's been tested and what's open
 - [Plan](looped-math/plan.md): next steps, with decision rules written in advance
 - Results: [H13 / H14](looped-math/results/ops.md) (pure addition / subtraction, operator mix) ·

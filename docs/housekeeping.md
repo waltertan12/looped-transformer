@@ -23,5 +23,4 @@ Add an item when you notice debt. Remove it when it is fixed, and say so in the 
 - **Visual pages on the public site lack a doctype.** They are written for the claude.ai artifact
   viewer, which adds the skeleton. GitHub Pages serves them as-is, so browsers use quirks mode.
   `p0-amino-acids.html` adds its own charset and viewport tags; the three looped-math pages do not.
-  The training-curves page also fetches `curves/*.json`, which is gitignored, so it shows no charts on
-  the public site.
+  (The training-curves page's data was gitignored until 2026-12-07; it is now committed.)
