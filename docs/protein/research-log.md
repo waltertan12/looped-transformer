@@ -58,3 +58,20 @@ Why this does not change learning: sorting happens inside one batch. Each step s
 - One table of every HTML page with its public link: `docs/README.md#pages-every-html-page-public-on-github-pages`.
 - Looped-math training-curves page: its data folder `docs/visual/curves/` was gitignored, so the public page never had charts. Now committed.
 - The protein dashboard (Task 7) will be committed to the repo as a standalone page, public at https://waltertan12.github.io/looped-transformer/protein/visual/training.html, with a progress table (letters, percent, elapsed, ETA per run).
+
+## 2026-12-07 22:41 EST · UniRef50 store and speed test
+
+**Data store built.** 41,236,271 proteins and 12,724,687,645 letters in the training store. 7,253 sequences that also sit in the held-out set were excluded. 0 unknown letters. The held-out set has 10,326 proteins.
+
+**First speed test (deep model, 6 blocks).** 128,000 letters per second. Cause: each 250,000-letter batch was padded to its longest row (usually 1,024 tokens), but the average UniRef50 protein has about 309 letters. About 70% of the compute went to padding.
+
+**Fix.** After a batch is drawn, the rows are sorted by length and split into micro-batches of at most 65,536 padded tokens. Each micro-batch is padded only to its own longest row. Gradients add up over all micro-batches, and the loss is divided by the masked letters of the whole step. One step is still one gradient over the full batch (test `test_microbatch_same_gradient`).
+
+**Speed test again (5 minutes each, same GPU, nothing else running).**
+
+| Model | letters per second | padding (`pad_frac`) | letters per 8 hours |
+|---|---|---|---|
+| Deep, 6 blocks | 410,000 (last line 409,811) | 0.23 | about 11.8 billion |
+| Looped, 3 blocks x 2 loops | 411,000 (last line 411,082) | 0.23 | about 11.8 billion |
+
+Padding fell from about 70% to 23%, and speed rose 3.2 times. The looped model costs the same compute as the deep one (same number of block passes), so equal speed is expected. 8 hours at this speed covers about 11.8 billion letters, close to the planned 10 billion.

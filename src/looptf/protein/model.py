@@ -171,3 +171,18 @@ def load_esm2(name: str) -> ProteinLM:
     # HF uses the stored values, so we copy them too. Computing them fresh gives errors near 4e-3 in cos/sin.
     m.inv_freq.copy_(hf.esm.rotary_embeddings.inv_freq.to(m.inv_freq.dtype))
     return m
+
+
+def init_weights(model: ProteinLM) -> None:
+    """Small-init for a fresh run: weights N(0, 0.02), biases 0, LayerNorm 1/0, pad row 0."""
+    with torch.no_grad():
+        for m in model.modules():
+            if isinstance(m, (nn.Linear, nn.Embedding)):
+                nn.init.normal_(m.weight, mean=0.0, std=0.02)
+                if isinstance(m, nn.Linear) and m.bias is not None:
+                    nn.init.zeros_(m.bias)
+            elif isinstance(m, nn.LayerNorm):
+                nn.init.ones_(m.weight)
+                nn.init.zeros_(m.bias)
+        model.head_bias.zero_()
+        model.embed.weight[model.cfg.pad_id].zero_()
