@@ -7,7 +7,8 @@ Walter wants to learn protein modelling and ML research. Target (PD-001): train 
 
 ## Running now (updated 2026-12-08 00:00 EST)
 
-- **P2a progress (04:33 EST, 3.8B letters):** 3.75B checkpoint: ppl 14.94 / 14.96, Q3 0.710 / 0.708, strand recall 0.585 / 0.587, long-range contacts 0.100 / 0.101. Rules 1 and 3 hold. Finishing about 06:15 EST.
+- **P2a progress (05:04 EST, 4.2B letters):** 4.0B checkpoint: ppl 14.90 / 14.92, Q3 0.710 / 0.707, strand recall 0.587 / 0.591, long-range contacts 0.103 / 0.099. Rules 1 and 3 hold. Finishing about 06:15 EST.
+- **Earlier (04:33 EST, 3.8B letters):** 3.75B checkpoint: ppl 14.94 / 14.96, Q3 0.710 / 0.708, strand recall 0.585 / 0.587, long-range contacts 0.100 / 0.101. Rules 1 and 3 hold. Finishing about 06:15 EST.
 - **Earlier (04:02 EST, 3.45B letters):** 3.25B checkpoint: ppl 15.04 / 15.05, Q3 0.708 / 0.706, strand recall 0.590 / 0.585, long-range contacts 0.090 / 0.096. Scores are flattening; the learning rate is still decaying (now 1.6e-4), which usually gives a late gain. Rules 1 and 3 hold.
 - **Earlier (03:31 EST, 3.1B letters):** 3.0B checkpoint: ppl 15.07 / 15.12, Q3 0.709 / 0.704, strand recall 0.590 / 0.586, long-range contacts 0.102 / 0.097. Rules 1 and 3 hold.
 - **Earlier (03:00 EST, 2.7B letters):** 2.5B checkpoint: ppl 15.18 / 15.24, Q3 0.706 / 0.703, strand recall 0.585 / 0.579, long-range contacts 0.098 / 0.093. Rules 1 and 3 hold. Both runs on pace to finish about 06:15 EST.
