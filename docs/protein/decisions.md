@@ -6,7 +6,51 @@ Card format: **Question** · **Options** (with what each outcome would tell us) 
 
 ---
 
-## PD-004 · After P2b: what to run next (open, 2026-12-08)
+## Open decisions at a glance (2026-12-08, for Walter and fchow)
+
+| Card | Question | Claude's recommendation | GPU cost |
+|---|---|---|---|
+| [PD-004](#pd-004) | Which experiment next: firm up P2b, push the loop question, or move to better training / biology? | A (third seed) then F (distillation), with E (speed) done first as engineering | 3.6 h per option, more for some |
+| [PD-005](#pd-005) | Make training faster before the next run? | Yes | none to decide, about 1 h of short GPU tests |
+| [PD-006](#pd-006) | Set up the shared machine for two people now? | Yes, while the GPU is idle | none |
+
+Snapshot of all work so far, for this discussion: `visual/snapshot.html` ([GitHub Pages](https://waltertan12.github.io/looped-transformer/protein/visual/snapshot.html)).
+
+---
+
+## PD-006 · Set up the shared machine for two people (open, 2026-12-08) {#pd-006}
+
+**Question.** fchow is joining. Do we apply the staged multi-person setup now: one checkout per person, shared data, results and checkpoints under `/mnt/data/shared/loop-transformer/`, one shared GPU lock with an owner field, and the "Working together" rules in `CLAUDE.md` and `docs/README.md`?
+
+**Options.**
+- **A. Apply now.** The GPU is idle, so moving the 31 GB data folder and the checkpoints is safe. Needs Walter first: `sudo usermod -aG shareddata walter`, and add fchow as a GitHub collaborator.
+- **B. Apply after the next experiment.** Keeps things stable for one more run, but every run written before the move has to be moved later.
+- **C. Keep one shared checkout.** Simplest, but two Claude sessions editing one working tree will collide, and commits can't be told apart.
+
+**Recommendation.** A. Full plan and drafts in `docs/proposals/2026-12-08-collaboration.md`, onboarding page for fchow at https://claude.ai/artifact/Xvg3GEyQNyx8qpyEpsDFK5. GPU rule already chosen by Walter: no overlapping someone else's running job, but whoever finds the GPU free may use all of it (up to 2 trainings).
+
+**Needs Walter?** Yes (his go, plus the two steps above). **Status.** Open.
+
+---
+
+## PD-005 · Make training faster before the next run (open, 2026-12-08) {#pd-005}
+
+**Question.** Data is our biggest gap to ESM-2 8M (roughly 1 trillion letters for ESM-2, from memory, against our 2.5-5 billion), and P2a showed more letters keep paying (2.5B to 5B gave -0.44 perplexity). Do we spend engineering time to get more letters per GPU hour before the next experiment?
+
+**What is slow now.** About 23% of every batch is padding. Attention passes a bias mask to `scaled_dot_product_attention`, which likely keeps it off the fastest (flash) kernel. No `torch.compile`. Speed today: about 410k letters/s alone, about 195k each with two runs side by side.
+
+**Options.**
+- **A. Yes: sequence packing, a mask-free attention path, `torch.compile`.** Expected 1.3-2x. Must pass a same-gradient test against the current code on a fixed batch, and a short run must track the old loss curve. Changes no experiment's meaning.
+- **B. Only the cheap part (`torch.compile` and the attention path), no packing.** Less code, maybe 1.2x.
+- **C. Not now.** Run the next experiment at today's speed.
+
+**Recommendation.** A. Every later run gets cheaper, and runs at the old and new speed stay comparable because the recipe is unchanged. About 1 h of short GPU tests, not a training run.
+
+**Needs Walter?** Light: it uses short GPU tests and touches the training code. **Status.** Open.
+
+---
+
+## PD-004 · After P2b: what to run next (open, 2026-12-08, options F-H added in the evening) {#pd-004}
 
 **Question.** P2b says loops match deep on structure and long contacts but not on perplexity ([log](research-log.md#log-p2b-done)). What do we spend the next GPU time on? We ask now because every option below costs more than 30 GPU minutes, and they answer different questions.
 
@@ -17,9 +61,12 @@ Card format: **Question** · **Options** (with what each outcome would tell us) 
 - **B. PD-002 option B: the looped-math layout (entry block, one core block run 4 times with input injection, exit block), 2 seeds (about 3.6 h, plus a small code change with tests).** Tests whether more passes close the perplexity gap. If it lands on deep for perplexity, loops can buy capacity after all with enough passes; if it lands where looped 3x2 is, perplexity really needs distinct weights.
 - **C. More passes of the same 3 blocks: looped 3x4 (12 layers of compute), 2 seeds (about 7 h).** Same question as B without new code, but at twice deep's compute, so a win is less clean.
 - **D. Leave the loop question here and start P3 biology levers** (for example UniRef90 member sampling, crop length for long contacts, Q3 in `hypotheses.md`), with deep 6x1 at 2.5B as the baseline. Each lever is one try of about 3.6 h.
-- **E. Strong-lottery-ticket + loops (parked idea, `ideas.md`).** Needs a masked-linear layer and tests first; not ready to run.
+- **E. Strong-lottery-ticket + loops (parked idea, `ideas.md`).** Needs a masked-linear layer and tests first. Not ready to run.
+- **F. Distillation from ESM-2 (added 2026-12-08).** Train the small model to copy ESM-2 35M's (or 650M's) letter probabilities at hidden positions, not just the true letter. Likely the biggest gain per GPU hour for a small model. Run it on deep and looped (2 seeds each, 2.5B letters, about 7 h): does a teacher close looped's perplexity gap, i.e. is the missing "memory" something a teacher can hand over? Needs a teacher forward pass per batch (35M is cheap) and a decision on the mix of true-letter and teacher loss.
+- **G. Retrieval test, CPU only (added 2026-12-08).** Search the 228 contact-test proteins against our UniRef50 with MMseqs2, compute co-variation contacts from each alignment, and score them on our scoreboard. Measures how much contact signal sits in alignments that our model misses, before building any retrieval model. No GPU.
+- **H. Longer runs (added 2026-12-08).** The cleanest measured lever (2.5B to 5B: -0.44 perplexity), but GPU-hungry. Best after PD-005 speeds training up.
 
-**Recommendation.** A, then B. A is short and protects the headline claim; B is the stronger loop test PD-002 already planned and answers the one question P2b left open (perplexity). D after that, whatever B shows.
+**Recommendation (updated 2026-12-08 evening).** PD-005 first (speed, engineering). Then A (third seed, protects the headline claim). Then choose between B (does more looping close the perplexity gap?) and F (does a teacher close it?). F is likely the bigger win in absolute scores, B is the purer loop question. G can run on the CPU at any time, in parallel. D after that.
 
 **Needs Walter?** Yes (GPU time over 30 minutes, and it sets the direction). Also: the GPU is free now, which is the window for the staged multi-person setup (`docs/proposals/2026-12-08-collaboration.md`).
 **Status.** Open.

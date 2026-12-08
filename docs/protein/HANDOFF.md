@@ -64,7 +64,7 @@ Fixes to the build plan found so far (the plan is the first draft, the code wins
 
 ## Next
 
-1. P1, P2a and P2b are done (2026-12-08). Walter decides PD-004 (`decisions.md`). Do not launch GPU work before that.
+1. P1, P2a and P2b are done (2026-12-08). Three decisions are open, listed at the top of `decisions.md`: PD-004 (next experiment), PD-005 (speed up training first), PD-006 (shared-machine setup with fchow). Walter is discussing them with fchow using the snapshot page (`visual/snapshot.html`). Do not launch GPU work or apply the setup before they decide.
 2. The GPU is free, so this is the window for the staged multi-person setup (`docs/proposals/2026-12-08-collaboration.md`). Apply it only on Walter's go.
 3. The ESM-2 paper is parked (Walter, 2026-12-07). Parked ideas (late payoff, strong lottery tickets) are in `ideas.md`; the late-payoff question is answered in `research-log.md#log-p2b-done` (no late payoff for perplexity).
 
