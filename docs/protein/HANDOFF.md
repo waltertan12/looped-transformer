@@ -5,14 +5,36 @@ _Rewritten 2026-12-07 22:00 EST. Update it whenever the running state changes._
 ## What this project is
 Walter wants to learn protein modelling and ML research. Target (PD-001): train ESM-2-style protein models from scratch on the RTX 5090, score them on a fixed scoreboard against ESM-2 8M, then compare shallow / looped / deep versions and iterate on biology levers. Loops are one thread, not the whole point. Walter decides every open card. In a brainstorm, list options and stop: do not write plans around one option.
 
-## Running now
-Nothing.
+## Running now (updated 2026-12-07 22:25 EST)
+
+- **P1 Task 3** (training script, then a 5-minute speed test for deep and looped). Sub-agent working.
+- **Overnight watcher.** A check-in fires every 30 minutes. It reviews finished tasks, starts the next one, updates this file and the research log, refreshes the dashboard, and starts P2a when P1 passes its gates. Walter asked for this on 2026-12-07 and said to make decisions to keep things going.
+
+## Progress on P1
+
+| Task | What | State |
+|---|---|---|
+| 1 | ESM-2-compatible model, deep / shallow / looped | Done, `685394e`. Matches HuggingFace ESM-2 8M exactly. 7,512,353 weights (deep), 3,813,473 (shallow and looped) |
+| 2 | Data store and held-out set | Done, `f70f47b`. 41,236,271 proteins, 12,724,687,645 letters. 10,326 held-out proteins, 7,253 of them removed from training |
+| 3 | Training script, checkpoint logging, speed test | Running |
+| 4–5 | Scoreboard checks: perplexity and helix/strand/coil (4), contacts (5) | Next. Can run in parallel |
+| 6 | Reference scores: ESM-2 8M, ESM-2 35M, random weights | After 4 and 5 |
+| 7 | Dashboard page (claude.ai artifact) | After 3 and 6 |
+| 8 | Docs | Last |
+
+Fixes to the build plan found so far (the plan is the first draft, the code wins):
+- The padding test's tolerance was tighter than float32 rounding. It is now `atol=1e-4`, with a check that a real padding bug still fails it.
+- ESM-2's checkpoint stores its rotary position numbers rounded. `load_esm2` copies them instead of recomputing them.
+- HuggingFace must load ESM-2 with `attn_implementation="eager"` to return attention maps.
+- Fresh models need small starting weights (normal, std 0.02) as in ESM and BERT. PyTorch's defaults gave a starting loss far too high. Added in Task 3.
 
 ## Next
-1. Build P1. Follow `plans/impl/2026-12-07-p1-scoreboard.md` task by task (design: `plans/specs/2026-12-07-p1-scoreboard.md`). P1 needs no card (PD-001 is decided) and uses only minutes of GPU.
-3. Score ESM-2 8M, ESM-2 35M and random weights on the full scoreboard.
-4. Then P2a (PD-003, decided): deep copy, 2 seeds, about 8 hours each, side by side. Then P2b (PD-002 option A): shallow and looped, 2 seeds each, at the budget P2a sets. P2b tests PH1.
-5. When Walter supplies the ESM-2 paper PDF in `/mnt/data/walter/papers/esm2/` (the curl downloads there on 2026-12-07 are bot-check pages, not PDFs), rerun the prior-art note (`prior-art/esm2.md`), then a language-only pass. Bioinformatics sites block downloads from this machine. Do not bypass the block.
+
+1. Finish P1 (Tasks 3–8). Follow `plans/impl/2026-12-07-p1-scoreboard.md` (design: `plans/specs/2026-12-07-p1-scoreboard.md`).
+2. Gates before P2a (PD-003): ESM-2 8M beats random weights on all three checks, and the speed test is sane.
+3. P2a (PD-003, decided): deep copy, seeds 0 and 1 side by side, about 8 hours each. UniRef50 has 12.7B letters, so 8 hours may pass through it more than once. Check the speed test.
+4. P2b (PD-002 option A, decided): shallow 3×1 and looped 3×2, 2 seeds each, at the budget P2a sets. This tests PH1. If PD-003 rule 3 trips (no contacts appear), stop and leave a note for Walter instead.
+5. The ESM-2 paper is parked (Walter, 2026-12-07). PD-003 uses generic training defaults.
 
 ## How to build P1
 - Put code in `src/looptf/protein/`. Put scripts in `scripts/protein_*.py`. Put tests in `tests/test_protein_*.py`.
