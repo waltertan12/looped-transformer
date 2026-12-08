@@ -22,8 +22,10 @@ def main():
             t = {"str": str, "int": int, "float": float}[f.type if isinstance(f.type, str) else f.type.__name__]
             ap.add_argument(f"--{f.name}", type=t, required=f.default is MISSING, default=None if f.default is MISSING else f.default)
     cfg = TrainConfig(**vars(ap.parse_args()))
-    # Task 6 will supply quick_scoreboard_fn; until then no scoring (checkpoint lines are still written).
-    train(cfg, score_fn=None)
+    from looptf.protein.scoreboard import Scoreboard
+
+    sb = Scoreboard(quick=True, device=cfg.device)
+    train(cfg, score_fn=sb.score)
 
 
 if __name__ == "__main__":

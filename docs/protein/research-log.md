@@ -87,3 +87,17 @@ Padding fell from about 70% to 23%, and speed rose 3.2 times. The looped model c
 ## 2026-12-07 · Scoreboard S1 and S2 code (P1 task 4)
 
 Perplexity (S1) hides 15% of letters per protein with a fixed seed, so every model sees the same hidden positions. The helix / strand / coil probe (S2) fits a logistic regression on per-letter vectors. Sanity check: the pre-trained ESM-2 8M, last layer, fit on 20,000 letters of the training set and scored on the first 50 CB513 proteins, gets q3 = 0.736 (helix recall 0.72, strand 0.63, coil 0.81). Always-coil is 0.44, so the probe works. Code: `src/looptf/protein/score.py`.
+
+## 2026-12-07 · Reference scores (P1 task 6)
+
+Full scoreboard on five untrained-by-us models. Perplexity (ppl) is lower-is-better; Q3 is helix/strand/coil accuracy of the probe on CB513 (best layer); contact precision is the top L/5 predicted pairs on ProteinNet valid + test, split by distance along the chain. 228 proteins scored, 16 skipped (too long or too short). The 20 proteins that fit the contact reader come from `valid`. Random models use seed 0 and the small start weights (std 0.02). Files: `results/protein/reference/*.json`.
+
+| Model | ppl | Q3 | best layer | contacts long | medium | short | proteins |
+|---|---|---|---|---|---|---|---|
+| ESM-2 8M | 12.86 | 0.742 | 6 | 0.204 | 0.211 | 0.256 | 228 |
+| ESM-2 35M | 10.23 | 0.785 | 11 | 0.333 | 0.305 | 0.349 | 228 |
+| Random deep (6x1) | 36.86 | 0.511 | 2 | 0.017 | 0.028 | 0.030 | 228 |
+| Random shallow (3x1) | 35.69 | 0.511 | 2 | 0.017 | 0.028 | 0.030 | 228 |
+| Random looped (3x2) | 34.94 | 0.511 | 2 | 0.017 | 0.028 | 0.030 | 228 |
+
+Gates hold: ESM-2 8M beats every random model on all three checks, and 35M beats 8M on all three. The three random models have identical contact numbers because small random weights give uniform attention, so every model hands the reader the same features; the contact check cannot tell random models apart. Random perplexity is above the uniform-guess level (about 25 for the 20-letter alphabet is not the reference here; the head starts at zero bias over 33 tokens), so read it as "untrained", not as a meaningful number. A quick score (2,000 held-out proteins, last layer only, 100 contact proteins) takes about 9 seconds on the GPU for ESM-2 8M.
