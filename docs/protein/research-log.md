@@ -36,3 +36,25 @@ Decisions: PD-002 option C starting with A, and PD-003 option A, both approved. 
 The ESM-2 paper is parked (Walter, 2026-12-07): every download route from this machine hits a bot check. PD-003 keeps the generic training defaults. Walter will supply the paper later if he wants the real recipe.
 
 2026-12-07: P1 task 2. Held-out set built: 10,326 unique Swiss-Prot proteins (created 2021-05-01 or later, length 30-1022). They are removed from the UniRef50 training store.
+
+## 2026-12-07 22:45 EST · Tonight's build decisions, in one place {#log-overnight-setup}
+
+Walter handed the overnight run to Claude (2026-12-07 ~22:20 EST): "ferry this through. If anything comes up, make decisions to keep things going." He asked for a 30-minute watcher, durable docs, the latest updates committed as they come, and the HTML pages in the repo by morning.
+
+**Plan fixes found while building (the build plan was the first draft; the code wins):**
+- Task 1: the padding test's tolerance (1e-5) was tighter than float32 rounding. Logits are about 40, and batching changes matrix shapes, so the honest difference is up to about 1e-4 (relative 1e-6). A real padding bug gives differences around 0.1 to 1. Now `atol=1e-4`, plus a check that a leaked pad token still fails the test.
+- Task 1: ESM-2's checkpoint stores its rotary position numbers rounded (0.31616, not 0.31623). Recomputing them gave logit errors around 2e-3. `load_esm2` copies the stored values, as HuggingFace does.
+- Task 1: HuggingFace only returns attention maps with `attn_implementation="eager"`.
+- Task 3: PyTorch's default starting weights made a fresh model's logits about 40, so the starting loss was far too high. Now `init_weights` uses normal(0, 0.02) as in ESM and BERT. Starting loss with it: 3.61, near ln(33) = 3.50, the "knows nothing" value.
+
+**Speed and the padding fix (Claude's call).** The first deep speed test ran at 128k letters/s (36.8M letters in 288 s; loss 3.61 → 2.72). The cause is padding: each 250k-letter batch holds about 800 random proteins with a mean length of 309, all padded to the longest (usually 1,024), so about 70% of the GPU's work was padding. At that speed 8 hours is only about 3.7B letters. The fix: sort each batch's proteins by length and split them into micro-batches that pad only to their own longest protein. Expected about 3× faster, so about 11B letters in 8 hours, roughly one pass over UniRef50.
+
+Why this does not change learning: sorting happens inside one batch. Each step still uses the same random batch, and gradients from all micro-batches add up before one weight update. Nothing in the model mixes rows (LayerNorm per letter, token dropout per protein, no BatchNorm). The one trap is averaging the loss per micro-batch, which would overweight short proteins. The loss is therefore divided by the total hidden letters of the whole step, and `test_microbatch_same_gradient` checks that split and unsplit batches give the same gradient. Not done: bucketing across batches (whole steps of only short or only long proteins), which would change training noise.
+
+**Sub-agents get stopped when Walter sends a message mid-task** (3 times tonight: Task 2 after its commit, Task 3 twice). Each restart continues from the partial work in the repo. The watcher restarts any stopped task.
+
+**Other changes tonight:**
+- Docs trim (Walter chose option b): `status.md` moved unchanged to `history/status-log.md` in both projects. Protein `notes.md` merged unchanged into `ideas.md` as "Background". Snapshots now go to HANDOFF (now) and this log (history).
+- One table of every HTML page with its public link: `docs/README.md#pages-every-html-page-public-on-github-pages`.
+- Looped-math training-curves page: its data folder `docs/visual/curves/` was gitignored, so the public page never had charts. Now committed.
+- The protein dashboard (Task 7) will be committed to the repo as a standalone page, public at https://waltertan12.github.io/looped-transformer/protein/visual/training.html, with a progress table (letters, percent, elapsed, ETA per run).

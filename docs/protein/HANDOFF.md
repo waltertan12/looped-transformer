@@ -36,6 +36,14 @@ Fixes to the build plan found so far (the plan is the first draft, the code wins
 4. P2b (PD-002 option A, decided): shallow 3×1 and looped 3×2, 2 seeds each, at the budget P2a sets. This tests PH1. If PD-003 rule 3 trips (no contacts appear), stop and leave a note for Walter instead.
 5. The ESM-2 paper is parked (Walter, 2026-12-07). PD-003 uses generic training defaults.
 
+## For the orchestrating session (read after a context reset)
+
+- **Watcher:** scheduled task `trig_01Xu4VCr5G2acjjZWJkxr1ot` ("Protein overnight watcher"), a one-shot check-in that reschedules itself every 30 minutes with `send_later` and the same message. If it stops firing, recreate it with `send_later` using the prompt from `get_trigger`.
+- **How P1 runs:** one Sonnet sub-agent per task, in the background, told to read `CLAUDE.md`, the spec and only its own task's section of the build plan. Then review its work against the plan, commit what is reviewed, and dispatch the next task. Order: 3 → 4 and 5 in parallel → 6 → 7 → 8. Agents stage files by explicit path, because two can commit at once.
+- **If a sub-agent is stopped** (this happens when Walter sends a message mid-task): check `git status` for its partial work, then dispatch a new agent that continues from it.
+- **Walter's standing instructions (2026-12-07):** make decisions to keep things going. Commit and push the latest updates each check-in (not an agent's half-finished code). HTML pages go in the repo and on GitHub Pages, and are published as claude.ai artifacts. Stop and leave a note here only if a sanity gate fails, a test can only pass by weakening it, or a permission block stops a needed step.
+- **Decisions already made tonight** are in `research-log.md#log-overnight-setup`.
+
 ## How to build P1
 - Put code in `src/looptf/protein/`. Put scripts in `scripts/protein_*.py`. Put tests in `tests/test_protein_*.py`.
 - Write the model to match ESM-2: pre-norm blocks, rotary positions, GELU feed-forward, final LayerNorm, ESM's letter-guessing head, token dropout (`token_dropout: true` in the HF config). Test: load `facebook/esm2_t6_8M_UR50D` weights into it and match HF `EsmForMaskedLM` logits.
