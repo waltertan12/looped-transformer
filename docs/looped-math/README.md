@@ -34,6 +34,44 @@ published as claude.ai artifacts. Links are in `HANDOFF.md`.
 Code `src/looptf/toy/`, scripts `scripts/arith_*.sh` and friends, tests `tests/test_toy_*.py`.
 Run outputs `results/toy/`, checkpoints `checkpoints/toy/`, data `data/` (all gitignored).
 
+## The task
+
+Problems are written as characters and answered one character at a time, ending with `#`:
+
+```
+7*8=56#
+(8-3)*(4-6)+7=-3#
+352+47=399#
+```
+
+Two independent difficulty dials: **depth** (operations that must happen in sequence) and
+**number size** (digits in the inputs and answer). Answers are exact integers, unbounded.
+
+## Reproduce (moved here from the root README on 2026-12-08)
+
+```bash
+# Build the frozen datasets (deterministic) and check every answer independently
+.venv/bin/python scripts/build_data.py --which nested_bal --out data     # ~6 min, 2.6 GB
+.venv/bin/python scripts/verify_data.py --root data/nested_bal
+.venv/bin/python scripts/build_ops.py --kind add --out data/nested_add  # test-only sets
+.venv/bin/python scripts/build_ops.py --kind sub --out data/nested_sub
+
+# Train one model (looped 2x8, place-value tags, 120k steps)
+.venv/bin/python -m looptf.toy.train --name long/c2k8-s0 --data data/nested_bal --place_emb \
+  --n_core 2 --train_loops 8 --train_depth 1-8 --lr 3e-4 --steps 120000 --seed 0
+
+# The main experiment: shallow / looped / deep x 2 seeds
+scripts/arith_long.sh "--place_emb"
+
+# Score saved models on the add-only / sub-only sets, then write the report
+scripts/eval_ops.sh && .venv/bin/python scripts/ops_report.py --out docs/looped-math/results/ops.md
+
+.venv/bin/python -m pytest tests -q -k toy
+```
+
+Each run writes `results/toy/<name>/` (config, training log, per-example correctness) and a
+checkpoint in `checkpoints/toy/`.
+
 ## Known path debt
 
 Some report scripts still write to the old flat docs paths, and `docs/visual/` has not moved yet.

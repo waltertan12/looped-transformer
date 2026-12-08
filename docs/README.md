@@ -31,12 +31,12 @@ docs/
   glossary-agent.md    shared terms, terse (for agents)
   visual/              HTML pages published as claude.ai artifacts (looped-math; see below)
   ui-guidelines.md     rules for every HTML page (read before writing one)
-  looped-math/         ACTIVE project: do looped transformers add reasoning depth? (tiny arithmetic models)
-  protein/             ACTIVE project: ESM-style protein models from scratch (shallow / looped / deep)
-  virtual-cell/        IDEA stage: toy gene networks shaped like the arithmetic task
+  looped-math/         do looped transformers add reasoning depth? (tiny arithmetic models)
+  protein/             ESM-style protein models from scratch (shallow / looped / deep)
+  virtual-cell/        toy gene networks shaped like the arithmetic task
 ```
 
-Each project folder starts with a `README.md`: intent, current question, status, file map.
+Each project folder starts with a `README.md`: intent, current question, status, file map. Status lives there, not here.
 
 **Handoffs.** Each project has its own `HANDOFF.md` with its research state: what runs, how to
 resume, next actions. There is no top-level handoff. Repo-wide structure and tech debt go in

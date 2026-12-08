@@ -1,63 +1,38 @@
 # looped-transformer
 
-Does running the same transformer layers several times in a row (a **looped transformer**) add
-reasoning depth? This project trains tiny transformers from scratch on nested PEMDAS arithmetic,
-where difficulty is controlled exactly, and compares three models:
+A small research monorepo. Each project trains tiny models from scratch on one GPU, asks one question at a time, and writes down every decision and result. The projects share code conventions, a docs harness and the machine.
 
-| model | core | weights | layers run |
+Public site with every result page: **[waltertan12.github.io/looped-transformer](https://waltertan12.github.io/looped-transformer/)**
+
+## Projects
+
+| project | question | status | start here |
 |---|---|---|---|
-| shallow | 2 blocks, once | 4.4M | 4 |
-| looped | the same 2 blocks, 8 times | 4.4M | 18 |
-| deep | 16 distinct blocks, once | 19M | 18 |
+| Looped math | Does running the same layers several times (a looped transformer) add reasoning depth? Tiny models on nested arithmetic. | results in; wider-block follow-up | [`docs/looped-math/`](docs/looped-math/README.md) |
+| Protein models | How close can a small ESM-2-style protein model trained from scratch get to ESM-2 8M, and do loops help it? | first runs done; shallow / looped / deep comparison running | [`docs/protein/`](docs/protein/README.md) |
+| Virtual cell | Toy gene networks shaped like the arithmetic task | idea | [`docs/virtual-cell/`](docs/virtual-cell/README.md) |
 
-Looped vs shallow asks whether repeating helps; looped vs deep asks whether repeating is as good
-as more distinct layers at the same compute.
+### Looped math
 
-## Results so far
+Three models on nested PEMDAS arithmetic, where the number of steps and the number size are separate dials: shallow (2 blocks once, 4.4M weights), looped (the same 2 blocks 8 times, 4.4M), deep (16 blocks, 19M).
 
-120k training steps, two seeds each. Full write-up with charts and a primer on every term:
-**[results page](https://waltertan12.github.io/looped-transformer/visual/loop-depth-results.html)**
-(all docs: [waltertan12.github.io/looped-transformer](https://waltertan12.github.io/looped-transformer/)). Tables: [`docs/looped-math/results/ops.md`](docs/looped-math/results/ops.md),
-[`docs/looped-math/hypotheses.md`](docs/looped-math/hypotheses.md).
-To see where each model looks while it solves a problem, pass by pass:
-**[attention viewer](https://waltertan12.github.io/looped-transformer/visual/attention.html)**.
+- **Loops buy steps.** On many-step problems with small answers, looped beats shallow by +0.11 to +0.25 and matches deep within ±0.03, including past the training depth.
+- **Weights buy number size.** On big answers and big inputs, deep beats looped by +0.05 to +0.15.
+- **Place-value tags break on longer numbers**, and a model trained at 8 loops works only at 8 loops.
 
-- **Loops buy steps.** On many-step problems with small answers, looped beats shallow by +0.11
-  (4 steps) to +0.25 (8 steps) and matches deep within ±0.03, including past the training depth.
-- **Weights buy number size.** On big answers and big inputs, deep beats looped by +0.05 to +0.15,
-  with or without multiplication.
-- **Operator mix doesn't matter** once depth and number size are fixed.
-- **Place-value tags break on longer numbers.** No model handles 4-digit inputs; with tags the
-  answers are garbage, without tags they are approximately right.
-- **A model trained at 8 loops works only at 8 loops.**
+[Results page](https://waltertan12.github.io/looped-transformer/visual/loop-depth-results.html) · [attention viewer](https://waltertan12.github.io/looped-transformer/visual/attention.html) · [hypotheses](docs/looped-math/hypotheses.md) · [how to reproduce](docs/looped-math/README.md#reproduce-moved-here-from-the-root-readme-on-2026-12-08)
 
-Closest prior work: Saunshi et al., *Reasoning with Latent Thoughts* (ICLR 2025) and McLeish et al.,
-*Transformers Can Do Arithmetic with the Right Embeddings* (NeurIPS 2024). See `docs/looped-math/prior-art/related-work.md`.
+Closest prior work: Saunshi et al., *Reasoning with Latent Thoughts* (ICLR 2025) and McLeish et al., *Transformers Can Do Arithmetic with the Right Embeddings* (NeurIPS 2024). See `docs/looped-math/prior-art/related-work.md`.
 
-## Second project: protein models
+### Protein models
 
-A second track uses the same machine to learn protein modelling. We train ESM-2-style protein language models from scratch: These are models that read only amino-acid sequences and learn by guessing hidden letters, with no 3D structures. We then score them against Meta's ESM-2 8M on a fixed scoreboard:
+ESM-2-style models that read only amino-acid sequences and learn by guessing hidden letters, with no 3D structures. They are scored against Meta's ESM-2 8M on perplexity, a helix / strand / coil probe, and contacts read from attention. Same three shapes as looped math: deep (6 blocks), shallow (3 blocks), looped (3 blocks run twice).
 
-- **Perplexity:** how well the model guesses hidden letters in proteins it never saw.
-- **Helix / strand / coil probe:** whether its per-letter vectors hold local structure.
-- **Contacts from attention:** whether its attention maps know which residues touch in 3D.
+- **ESM-2 already sorts amino acids by chemistry** (P0, [page](https://waltertan12.github.io/looped-transformer/protein/visual/p0-amino-acids.html)).
+- **A from-scratch copy of ESM-2 8M, one GPU, one night** (5B letters, 7 h): perplexity 14.95 (ESM-2 8M: 12.86), helix / strand / coil Q3 0.717 (0.742), long-range contacts 0.094 (0.204).
+- **Shallow vs looped vs deep:** running.
 
-We compare the same three shapes as the arithmetic work: deep (ESM-2 8M's 6 blocks), shallow (3 blocks) and looped (3 blocks run twice). After that, we vary training choices one at a time to learn what matters for proteins.
-
-Status: the scoreboard and dashboard are built (P1 done), reference scores are set (ESM-2 8M: perplexity 12.86, Q3 0.742, long-range contacts 0.204), and the first training runs (P2a) are going. First result (P0): ESM-2's amino-acid table already groups amino acids by chemistry ([page](https://waltertan12.github.io/looped-transformer/protein/visual/p0-amino-acids.html)). Start at [`docs/protein/README.md`](docs/protein/README.md).
-
-## The task
-
-Problems are written as characters and answered one character at a time, ending with `#`:
-
-```
-7*8=56#
-(8-3)*(4-6)+7=-3#
-352+47=399#
-```
-
-Two independent difficulty dials: **depth** (operations that must happen in sequence) and
-**number size** (digits in the inputs and answer). Answers are exact integers, unbounded.
+[Training dashboard](https://waltertan12.github.io/looped-transformer/protein/visual/training.html) · [hypotheses](docs/protein/hypotheses.md)
 
 ## Setup
 
@@ -66,41 +41,11 @@ python3 -m venv .venv && .venv/bin/pip install torch --index-url https://downloa
 .venv/bin/pip install -e ".[dev]"
 ```
 
-Hardware used: one RTX 5090 (32 GB). Each 120k-step run takes 0.6–2.5 h.
-
-## Reproduce
-
-```bash
-# Build the frozen datasets (deterministic) and check every answer independently
-.venv/bin/python scripts/build_data.py --which nested_bal --out data     # ~6 min, 2.6 GB
-.venv/bin/python scripts/verify_data.py --root data/nested_bal
-.venv/bin/python scripts/build_ops.py --kind add --out data/nested_add  # test-only sets
-.venv/bin/python scripts/build_ops.py --kind sub --out data/nested_sub
-
-# Train one model (looped 2x8, place-value tags, 120k steps)
-.venv/bin/python -m looptf.toy.train --name long/c2k8-s0 --data data/nested_bal --place_emb \
-  --n_core 2 --train_loops 8 --train_depth 1-8 --lr 3e-4 --steps 120000 --seed 0
-
-# The main experiment: shallow / looped / deep x 2 seeds
-scripts/arith_long.sh "--place_emb"
-
-# Score saved models on the add-only / sub-only sets, then write the report
-scripts/eval_ops.sh && .venv/bin/python scripts/ops_report.py --out docs/looped-math/results/ops.md
-
-.venv/bin/python -m pytest tests -q -k toy
-```
-
-Each run writes `results/toy/<name>/` (config, training log, per-example correctness) and a
-checkpoint in `checkpoints/toy/`.
+Hardware: one RTX 5090 (32 GB). Each project's README says how to rebuild its data and reproduce its runs.
 
 ## Layout
 
-- `src/looptf/toy/`: data generators (`data.py`, `chain.py`, `ops_data.py`), frozen dataset loader
-  (`dataset.py`), model (`model.py`: prelude / looped core / coda, input injection, place-value tags),
-  training (`train.py`)
-- `scripts/`: dataset build and verify, experiment runners (`arith_*.sh`), scoring and reports
-- `docs/`: the project's written memory, one folder per project. Start with `docs/README.md`
-  (how the docs work), then `docs/looped-math/HANDOFF.md`. Projects: `looped-math/` (active),
-  `protein/` (active), `virtual-cell/` (idea stage)
-- `src/looptf/model.py`, `evaluate.py`, `train.py`, `configs/`: the earlier Qwen-retrofit approach
-  (stopped), see `docs/looped-math/history/README.md`
+- `src/looptf/<project>/`: code per project (`toy/` is looped math, `protein/`)
+- `scripts/`: data builds, run queues, scoring, page exports; `scripts/lock.py` coordinates the GPU
+- `docs/`: the written memory, one folder per project. Start with `docs/README.md`
+- `src/looptf/model.py`, `evaluate.py`, `train.py`, `configs/`: an earlier, stopped approach (Qwen retrofit), see `docs/looped-math/history/`
