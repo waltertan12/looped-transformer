@@ -14,7 +14,7 @@ Card format: **Question** · **Options** (with what each outcome would tell us) 
 | [PD-005](#pd-005) | Make training faster before the next run? | Yes | none to decide, about 1 h of short GPU tests |
 | [PD-006](#pd-006) | Set up the shared machine for two people now? | Yes, while the GPU is idle | none |
 
-Snapshot of all work so far, for this discussion: `visual/snapshot.html` ([GitHub Pages](https://waltertan12.github.io/looped-transformer/protein/visual/snapshot.html)).
+Snapshot of all work so far, for this discussion: `visual/snapshot.html` ([GitHub Pages](https://waltertan12.github.io/looped-transformer/protein/visual/snapshot.html), [claude.ai copy](https://claude.ai/artifact/NUfsYbJ1zTRN2Hmc19VM4X), slug adecf2f4-2967-46b3-9264-35641e2bd33c).
 
 ---
 
