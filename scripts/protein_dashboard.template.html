@@ -7,6 +7,7 @@
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap">
+<script src="https://cdn.plot.ly/plotly-basic-2.35.2.min.js" charset="utf-8"></script>
 <style>
 /* Layout: one reading column. Progress table first, one paragraph on the charts, scores table, then
    five charts. Series color = model, dashed = seed 1, grey lines = reference models. */
@@ -56,6 +57,17 @@ svg text { fill: var(--muted); font: 11px var(--f-body); font-variant-numeric: t
 .tip .row { display: flex; justify-content: space-between; gap: 12px; color: var(--ink-2); }
 .tip .row i { width: 10px; height: 2px; display: inline-block; margin-right: 6px; vertical-align: middle; }
 .note{margin:2px 0 6px;font-size:12px;color:var(--ink-2)}
+.controls { display: grid; gap: 10px; position: sticky; top: 0; z-index: 3; background: var(--plane); padding: 10px 0; border-bottom: 1px solid var(--grid); }
+.crow { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.crow > b { font-size: 0.8rem; color: var(--muted); font-weight: 600; min-width: 5.5em; }
+.chip { font: 500 0.8rem var(--f-body); color: var(--ink-2); background: var(--surface); border: 1px solid var(--ring); border-radius: 99px;
+  padding: 4px 10px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+.chip[aria-pressed="false"] { opacity: 0.45; text-decoration: line-through; }
+.chip[aria-pressed="mixed"] { border-style: dashed; }
+.chip i { width: 14px; height: 0; border-top: 2px solid; display: inline-block; }
+.chip:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.crow input[type=range] { width: 140px; }
+.plot { width: 100%; height: 300px; }
 </style>
 </head>
 <body>
@@ -88,9 +100,10 @@ svg text { fill: var(--muted); font: 11px var(--f-body); font-variant-numeric: t
 
   <section>
     <h2>Curves</h2>
-    <div class="legend" id="legend"></div>
+    <p class="note">Drag on a chart to zoom, double-click to reset. Zooming the x-axis zooms every chart. Hover for values. Click the buttons to show or hide runs: by experiment, shape, seed, or one run at a time. Your choice is remembered on this device. Color is the model shape, line style is the experiment.</p>
+    <div class="controls" id="controls"></div>
     <div class="charts" id="charts"></div>
-    <p class="note">The x axis is billions of letters seen. Hover a chart for values. Data: <code>results/protein/runs/*/metrics.jsonl</code> and <code>results/protein/reference/*.json</code>, exported by <code>scripts/protein_dashboard_export.py</code>.</p>
+    <p class="note">The x axis is billions of letters seen. Data: <code>results/protein/runs/*/metrics.jsonl</code> and <code>results/protein/reference/*.json</code>, exported by <code>scripts/protein_dashboard_export.py</code>.</p>
   </section>
 </main>
 
@@ -144,97 +157,126 @@ const DATA = __DATA__;
       ? `<tr><td>${esc(x.name)}</td><td>${x.at === null ? "–" : f(x.at / 1e9, 3)}</td><td>${f(x.s.ppl, 2)}</td><td>${f(x.s.ss_q3)}</td><td>${f(x.s.ss_recall_E)}</td><td>${f(x.s.contact_l5_long)}</td></tr>`
       : `<tr><td>${esc(x.name)}</td><td colspan="5" style="text-align:left;color:var(--muted)">no checkpoint scored yet</td></tr>`).join("") + "</tbody>";
 
-  // legend
-  const sw = (color, dash, label) => `<span><i class="sw" style="border-color:${color};${dash ? "border-top-style:dashed" : ""}"></i>${label}</span>`;
-  document.getElementById("legend").innerHTML =
-    Object.entries(MODELS).map(([m, [v, l]]) => sw(`var(${v})`, false, l)).join("") + sw("var(--ink-2)", true, "dashed: seed 1") +
-    refs.map((r) => `<span><svg width="22" height="6" style="display:inline-block;width:22px;height:6px;vertical-align:middle;margin-right:6px;overflow:visible"><line x1="0" x2="22" y1="3" y2="3" stroke="var(--ink-2)" stroke-width="1.5" stroke-dasharray="${r[2]}"/></svg>${r[1]}</span>`).join("");
+  // ---------- interactive charts (Plotly) ----------
+  const EXP = { p2a: ["P2a · first deep runs, 5B", "dot"], p2b: ["P2b · UniRef50", "solid"], p2c: ["P2c · UniRef90 sampling", "dash"] };
+  const expOf = (r) => r.run.split("-")[0];
+  const expLabel = (e) => (EXP[e] ? EXP[e][0] : e.toUpperCase());
+  const expDash = (e) => (EXP[e] ? EXP[e][1] : "dashdot");
+  const exps = [...new Set(runs.map(expOf))];
+  const KEY = "protein-dashboard-hidden-v1";
+  let hidden = new Set();
+  try { hidden = new Set(JSON.parse(localStorage.getItem(KEY) || "[]")); } catch (e) {}
+  if (!localStorage.getItem(KEY)) runs.filter((r) => expOf(r) === "p2a").forEach((r) => hidden.add(r.run)); // default: latest experiments
+  let showRefs = localStorage.getItem(KEY + "-refs") !== "0";
+  let smoothW = +(localStorage.getItem(KEY + "-smooth") || 5);
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify([...hidden])); localStorage.setItem(KEY + "-refs", showRefs ? "1" : "0"); localStorage.setItem(KEY + "-smooth", String(smoothW)); } catch (e) {} };
+  const on = (r) => !hidden.has(r.run);
+  const groupState = (rs) => { const n = rs.filter(on).length; return n === 0 ? "false" : n === rs.length ? "true" : "mixed"; };
+  const setGroup = (rs) => { const st = groupState(rs); rs.forEach((r) => (st === "true" ? hidden.add(r.run) : hidden.delete(r.run))); };
+  const color = (m) => css(MODELS[m][0]);
+  const dashCss = (d) => (d === "solid" ? "solid" : d === "dot" ? "dotted" : "dashed");
 
-  // charts
-  const xMax = Math.max(0.25, ...runs.map((r) => Math.max(r.letters || 0, ...(r.train || []).map((p) => p[0]), ...(r.ckpt || []).map((c) => c.letters || 0)))) / 1e9;
-  const niceTicks = (lo, hi, n = 4) => {
-    const span = hi - lo, raw = span / n, mag = Math.pow(10, Math.floor(Math.log10(raw)));
-    const step = [1, 2, 2.5, 5, 10].map((k) => k * mag).find((s) => s >= raw);
-    const out = []; for (let v = Math.ceil(lo / step) * step; v <= hi + 1e-9; v += step) out.push(+v.toFixed(10));
-    return out;
-  };
-  function chart(host, { title, series, refKey, yLabel, fmt, pad = 0.08, ylim = null, xlim = null, note = null }) {
-    const box = document.createElement("div"); box.className = "chart";
-    box.innerHTML = `<h3>${title}</h3>`; host.appendChild(box);
-    const W = 460, H = 260, m = { l: 48, r: 12, t: 14, b: 32 };
-    const svg = el("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": title }, null); box.appendChild(svg);
-    const tip = document.createElement("div"); tip.className = "tip"; tip.hidden = true; box.appendChild(tip);
-    const xm = xlim || xMax;
-    if (note) { const n = document.createElement("p"); n.className = "note"; n.textContent = note; box.appendChild(n); }
-    const refVals = refs.map((r) => ({ r, v: DATA.reference[r[0]][refKey] })).filter((x) => num(x.v));
-    const all = [...series.flatMap((s) => s.pts.map((p) => p[1])), ...refVals.map((x) => x.v)].filter(num);
-    let lo = all.length ? Math.min(...all) : 0, hi = all.length ? Math.max(...all) : 1;
-    if (hi - lo < 1e-9) { hi = lo + 1; }
-    lo -= (hi - lo) * pad; hi += (hi - lo) * pad;
-    if (lo < 0 && Math.min(...all, 1) >= 0) lo = 0;
-    if (ylim) { lo = ylim[0]; hi = ylim[1]; }
-    const X = (x) => m.l + (x / xm) * (W - m.l - m.r);
-    const Y = (v) => m.t + (1 - (v - lo) / (hi - lo)) * (H - m.t - m.b);
-    const draw = () => {
-      svg.innerHTML = "";
-      const cid = "c" + Math.random().toString(36).slice(2);
-      const cp = el("clipPath", { id: cid }, svg); el("rect", { x: m.l, y: m.t, width: W - m.l - m.r, height: H - m.t - m.b }, cp);
-      const grid = css("--grid"), axis = css("--axis");
-      niceTicks(lo, hi).forEach((v) => {
-        el("line", { x1: m.l, x2: W - m.r, y1: Y(v), y2: Y(v), stroke: grid, "stroke-width": 1 }, svg);
-        el("text", { x: m.l - 6, y: Y(v) + 4, "text-anchor": "end" }, svg).textContent = fmt(v);
-      });
-      niceTicks(0, xm, 5).forEach((x) => { el("text", { x: X(x), y: H - m.b + 16, "text-anchor": "middle" }, svg).textContent = +x.toFixed(3); });
-      el("line", { x1: m.l, x2: W - m.r, y1: H - m.b, y2: H - m.b, stroke: axis, "stroke-width": 1 }, svg);
-      el("text", { x: W - m.r, y: H - 2, "text-anchor": "end" }, svg).textContent = "letters seen (billions)";
-      el("text", { x: m.l, y: m.t - 3 }, svg).textContent = yLabel;
-      refVals.forEach(({ r, v }) => el("line", { x1: m.l, x2: W - m.r, y1: Y(v), y2: Y(v), stroke: css("--ink-2"), "stroke-width": 1.2, "stroke-dasharray": r[2], opacity: 0.8 }, svg));
-      series.forEach((s) => {
-        if (!s.pts.length) return;
-        const d = s.pts.map((p, i) => `${i ? "L" : "M"}${X(p[0]).toFixed(1)},${Y(p[1]).toFixed(1)}`).join("");
-        el("path", { d, "clip-path": `url(#${cid})`, fill: "none", stroke: css(MODELS[s.model][0]), "stroke-width": 2, "stroke-dasharray": s.dash ? "5 4" : "none", "stroke-linejoin": "round", "stroke-linecap": "round" }, svg);
-        if (s.pts.length === 1) el("circle", { cx: X(s.pts[0][0]), cy: Y(s.pts[0][1]), r: 3, fill: css(MODELS[s.model][0]) }, svg);
-        else if (s.marks) s.pts.forEach((p) => el("circle", { cx: X(p[0]), cy: Y(p[1]), r: 2.5, fill: css(MODELS[s.model][0]) }, svg));
-      });
-      el("line", { id: "xh", x1: 0, x2: 0, y1: m.t, y2: H - m.b, stroke: axis, "stroke-width": 1, visibility: "hidden" }, svg);
-      const hit = el("rect", { x: m.l, y: m.t, width: W - m.l - m.r, height: H - m.t - m.b, fill: "transparent" }, svg);
-      hit.addEventListener("pointermove", (ev) => {
-        const rc = svg.getBoundingClientRect();
-        const x = Math.max(0, Math.min(xm, ((((ev.clientX - rc.left) / rc.width) * W - m.l) / (W - m.l - m.r)) * xm));
-        const rowsT = series.map((s) => {
-          if (!s.pts.length) return null;
-          let best = s.pts[0]; for (const p of s.pts) if (Math.abs(p[0] - x) < Math.abs(best[0] - x)) best = p;
-          return Math.abs(best[0] - x) <= xm * 0.06 ? { s, p: best } : null;
-        }).filter(Boolean);
-        if (!rowsT.length) { tip.hidden = true; return; }
-        const xs = rowsT[0].p[0], xh = svg.querySelector("#xh");
-        xh.setAttribute("x1", X(xs)); xh.setAttribute("x2", X(xs)); xh.setAttribute("visibility", "visible");
-        tip.innerHTML = `<b>${xs.toFixed(3)}B letters</b>` + rowsT.map(({ s, p }) =>
-          `<div class="row"><span><i style="background:var(${MODELS[s.model][0]})"></i>${esc(s.name)}</span><span>${fmt(p[1])}</span></div>`).join("");
-        tip.hidden = false;
-        const bx = box.getBoundingClientRect();
-        let left = ev.clientX - bx.left + 14; if (left + 200 > bx.width) left = ev.clientX - bx.left - 210;
-        tip.style.left = Math.max(0, left) + "px"; tip.style.top = (ev.clientY - bx.top - 10) + "px";
-      });
-      hit.addEventListener("pointerleave", () => { tip.hidden = true; svg.querySelector("#xh")?.setAttribute("visibility", "hidden"); });
-    };
-    draw(); draws.push(draw);
+  const ctl = document.getElementById("controls");
+  function renderControls() {
+    const chip = (attrs, label, pressed, sw) => `<button class="chip" ${attrs} aria-pressed="${pressed}">${sw || ""}${esc(label)}</button>`;
+    const shapes = Object.keys(MODELS).filter((m) => runs.some((r) => r.model === m));
+    ctl.innerHTML =
+      `<div class="crow"><b>Experiment</b>${exps.map((e) => chip(`data-exp="${e}"`, expLabel(e), groupState(runs.filter((r) => expOf(r) === e)), `<i style="border-color:var(--ink-2);border-top-style:${dashCss(expDash(e))}"></i>`)).join("")}</div>` +
+      `<div class="crow"><b>Shape</b>${shapes.map((m) => chip(`data-shape="${m}"`, MODELS[m][1], groupState(runs.filter((r) => r.model === m)), `<i style="border-color:var(${MODELS[m][0]})"></i>`)).join("")}` +
+      `${[0, 1].map((sd) => chip(`data-seed="${sd}"`, "seed " + sd, groupState(runs.filter((r) => r.seed === sd)))).join("")}` +
+      `${chip('data-refs="1"', "ESM-2 and random lines", showRefs ? "true" : "false")}</div>` +
+      `<div class="crow"><b>Runs</b>${runs.map((r) => chip(`data-run="${esc(r.run)}"`, r.run, on(r) ? "true" : "false", `<i style="border-color:var(${MODELS[r.model][0]});border-top-style:${dashCss(expDash(expOf(r)))}"></i>`)).join("")}</div>` +
+      `<div class="crow"><b>Loss smoothing</b><input type="range" min="1" max="30" value="${smoothW}" id="smooth" aria-label="Loss smoothing window"><span class="note" id="smoothv">${smoothW} points</span>` +
+      `${chip('data-all="1"', "show all", "true")}${chip('data-none="1"', "hide all", "true")}</div>`;
   }
-  const smooth = (pts, w) => pts.map((p, i) => { const lo = Math.max(0, i - w), seg = pts.slice(lo, i + 1); return [p[0], seg.reduce((t, q) => t + q[1], 0) / seg.length]; });
-  const trainRaw = runs.map((r) => ({ name: r.run, model: r.model, dash: r.seed === 1, pts: (r.train || []).filter((p) => num(p[1])).map((p) => [p[0] / 1e9, p[1]]) }));
-  const trainS = trainRaw.map((r) => ({ ...r, pts: smooth(r.pts, 15) }));
-  const ckS = (k) => runs.map((r) => ({ name: r.run, model: r.model, dash: r.seed === 1, marks: true,
-    pts: (r.ckpt || []).filter((c) => num(c[k])).map((c) => [c.letters / 1e9, c[k]]) }));
-  const host = document.getElementById("charts");
-  const f3 = (v) => v.toFixed(3);
-  chart(host, { title: "Training loss (zoomed, smoothed)", series: trainS, yLabel: "loss", fmt: f3, refKey: "_none", ylim: [2.4, 2.8], note: "Moving average over about 150 steps. The early steep drop runs off the top; see the next chart." });
-  chart(host, { title: "Training loss, first 0.3B letters", series: trainS, yLabel: "loss", fmt: f3, refKey: "_none", ylim: [2.4, 3.8], xlim: 0.3, note: "Where almost all of the drop happens." });
-  chart(host, { title: "Held-out perplexity (lower is better)", series: ckS("ppl"), refKey: "ppl", yLabel: "perplexity", fmt: (v) => v.toFixed(1) });
-  chart(host, { title: "Secondary-structure accuracy (Q3)", series: ckS("ss_q3"), refKey: "ss_q3", yLabel: "Q3: helix, strand, coil", fmt: f3 });
-  chart(host, { title: "Strand recall", series: ckS("ss_recall_E"), refKey: "ss_recall_E", yLabel: "recall", fmt: f3 });
-  chart(host, { title: "Long-range contact precision (top L/5)", series: ckS("contact_l5_long"), refKey: "contact_l5_long", yLabel: "precision", fmt: f3 });
+  ctl.addEventListener("click", (ev) => {
+    const b = ev.target.closest("button.chip"); if (!b) return;
+    const d = b.dataset;
+    if (d.exp) setGroup(runs.filter((r) => expOf(r) === d.exp));
+    else if (d.shape) setGroup(runs.filter((r) => r.model === d.shape));
+    else if (d.seed) setGroup(runs.filter((r) => r.seed === +d.seed));
+    else if (d.run) hidden.has(d.run) ? hidden.delete(d.run) : hidden.add(d.run);
+    else if (d.refs) showRefs = !showRefs;
+    else if (d.all) hidden.clear();
+    else if (d.none) runs.forEach((r) => hidden.add(r.run));
+    save(); renderControls(); drawAll();
+  });
+  ctl.addEventListener("input", (ev) => {
+    if (ev.target.id !== "smooth") return;
+    smoothW = +ev.target.value; document.getElementById("smoothv").textContent = smoothW + " points";
+    save(); drawAll();
+  });
 
-  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => draws.forEach((d) => d()));
+  const smooth = (pts, w) => pts.map((p, i) => { const lo = Math.max(0, i - w + 1), seg = pts.slice(lo, i + 1); return [p[0], seg.reduce((t, q) => t + q[1], 0) / seg.length]; });
+  const xMax = Math.max(0.25, ...runs.map((r) => (r.letters || 0) / 1e9));
+  const CHARTS = [
+    { id: "loss", title: "Training loss (smoothed)", y: "loss", note: "Starts zoomed on the slow part. Double-click to see the early drop.", yrange: [2.4, 2.85], train: true, d: 3 },
+    { id: "ppl", title: "Held-out perplexity (lower is better)", y: "perplexity", key: "ppl", d: 2 },
+    { id: "q3", title: "Helix / strand / coil accuracy (Q3)", y: "Q3", key: "ss_q3", d: 3 },
+    { id: "strand", title: "Strand recall", y: "recall", key: "ss_recall_E", d: 3 },
+    { id: "long", title: "Long-range contact precision (top L/5)", y: "precision", key: "contact_l5_long", d: 3 },
+    { id: "medium", title: "Medium-range contact precision (top L/5)", y: "precision", key: "contact_l5_medium", d: 3 },
+  ];
+  const host = document.getElementById("charts");
+  host.innerHTML = CHARTS.map((c) => `<div class="chart"><h3>${c.title}</h3>${c.note ? `<p class="note">${c.note}</p>` : ""}<div class="plot" id="pl-${c.id}"></div></div>`).join("");
+  let xRange = null, syncing = false;
+
+  function traces(c) {
+    const out = [];
+    for (const r of runs) {
+      let pts = c.train
+        ? smooth((r.train || []).filter((p) => num(p[1])).map((p) => [p[0] / 1e9, p[1]]), smoothW)
+        : (r.ckpt || []).filter((k) => num(k[c.key])).map((k) => [k.letters / 1e9, k[c.key]]);
+      out.push({ type: "scatter", mode: c.train ? "lines" : "lines+markers", name: r.run, visible: on(r) ? true : false,
+        x: pts.map((p) => p[0]), y: pts.map((p) => p[1]),
+        line: { color: color(r.model), width: 2, dash: expDash(expOf(r)) }, marker: { size: 6, color: color(r.model) },
+        hovertemplate: `%{y:.${c.d}f}<extra>${esc(r.run)}</extra>` });
+    }
+    if (!c.train && showRefs) for (const [k, label, dash] of REFS) {
+      const v = DATA.reference[k] && DATA.reference[k][c.key];
+      if (!num(v)) continue;
+      out.push({ type: "scatter", mode: "lines", name: label, x: [0, xMax], y: [v, v], hoverinfo: "skip",
+        line: { color: css("--ink-2"), width: 1.2, dash: "dot" } });
+      out.push({ type: "scatter", mode: "text", x: [xMax], y: [v], text: [label + " " + v.toFixed(c.d)], textposition: "top left",
+        textfont: { color: css("--muted"), size: 11 }, hoverinfo: "skip", showlegend: false });
+    }
+    return out;
+  }
+  function layout(c) {
+    const g = css("--grid"), ink2 = css("--ink-2");
+    const L = { paper_bgcolor: "rgba(0,0,0,0)", plot_bgcolor: "rgba(0,0,0,0)", showlegend: false,
+      font: { family: "Inter, system-ui, sans-serif", size: 11, color: ink2 },
+      margin: { l: 52, r: 10, t: 8, b: 40 }, hovermode: "x unified",
+      hoverlabel: { bgcolor: css("--surface"), bordercolor: css("--axis"), font: { color: css("--ink") } },
+      xaxis: { title: { text: "letters seen (billions)", font: { size: 11 } }, gridcolor: g, zeroline: false, linecolor: css("--axis") },
+      yaxis: { title: { text: c.y, font: { size: 11 } }, gridcolor: g, zeroline: false },
+      uirevision: c.id };
+    if (xRange) L.xaxis.range = xRange; else L.xaxis.autorange = true;
+    if (c.yrange) L.yaxis.range = c.yrange;
+    return L;
+  }
+  const CFG = { displaylogo: false, responsive: true, modeBarButtonsToRemove: ["lasso2d", "select2d", "autoScale2d"] };
+  function drawAll() {
+    if (!window.Plotly) { host.innerHTML = '<p class="note">The chart library did not load (offline?). The tables above still have every number.</p>'; return; }
+    for (const c of CHARTS) Plotly.react("pl-" + c.id, traces(c), layout(c), CFG);
+  }
+  renderControls();
+  drawAll();
+  if (window.Plotly) for (const c of CHARTS) {
+    document.getElementById("pl-" + c.id).on("plotly_relayout", (ev) => {
+      if (syncing) return;
+      let nr = null;
+      if (ev["xaxis.range[0]"] !== undefined) nr = [ev["xaxis.range[0]"], ev["xaxis.range[1]"]];
+      else if (ev["xaxis.range"]) nr = ev["xaxis.range"];
+      else if (ev["xaxis.autorange"]) nr = "auto";
+      if (!nr) return;
+      xRange = nr === "auto" ? null : nr;
+      syncing = true;
+      Promise.all(CHARTS.filter((o) => o.id !== c.id).map((o) => Plotly.relayout("pl-" + o.id, xRange ? { "xaxis.range": xRange } : { "xaxis.autorange": true })))
+        .finally(() => { syncing = false; });
+    });
+  }
+  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => { renderControls(); drawAll(); });
 })();
 </script>
 </body>
