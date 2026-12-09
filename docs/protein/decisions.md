@@ -12,7 +12,7 @@ Card format: **Question** · **Options** (with what each outcome would tell us) 
 |---|---|---|---|
 | [PD-004](#pd-004) | Which experiment next: firm up P2b, push the loop question, or move to better training / biology? | A (third seed) then F (distillation), with E (speed) done first as engineering | 3.6 h per option, more for some |
 | [PD-005](#pd-005) | Make training faster before the next run? | Yes | none to decide, about 1 h of short GPU tests |
-| [PD-007](#pd-007) | Biology levers (D) then distillation (F) | Decided: UniRef90 sampling only, rerun all 3 shapes × 2 seeds at 2.5B (P2c), running overnight | about 9 h |
+| [PD-007](#pd-007) | Biology levers (D) then distillation (F) | Done: UniRef90 sampling made no clear difference (P2c). Next: F, distillation, needs teacher size and pilot length | F: under 1 h pilot, about 7 h full |
 | [PD-006](#pd-006) | Set up the shared machine for two people now? | Yes, while the GPU is idle | none |
 
 Snapshot of all work so far, for this discussion: `visual/snapshot.html` ([GitHub Pages](https://waltertan12.github.io/looped-transformer/protein/visual/snapshot.html), [claude.ai copy](https://claude.ai/artifact/NUfsYbJ1zTRN2Hmc19VM4X), slug adecf2f4-2967-46b3-9264-35641e2bd33c).
@@ -41,7 +41,7 @@ Rule written before: a lever counts if both seeds beat baseline by more than the
 **Decided 2026-12-08 22:15 (Walter).** Only UniRef90 sampling for now. 25% masking and the quality filter are parked (`ideas.md`), so each change's effect can be told apart. Instead of 0.5B pilots, rerun P2b exactly on the new data: shallow, looped and deep, 2 seeds each, 2.5B letters, same code and schedule (no PD-005 speedups, so the code does not change between P2b and P2c). Order: deep, looped, shallow (deep first because it is the ESM-2 copy). About 9 h of GPU after a build of about 1 h. Runs are named `p2c-u90-<shape>-s<seed>`. Queue: `scripts/protein_p2c_queue.sh`, shepherded overnight by Claude.
 **Held-out rule for the new data.** A UniRef90 cluster is left out of training if it contains a held-out protein (by UniProt accession) or equals a held-out sequence. Without this, UniRef90 would put 90%-identical relatives of test proteins into training and perplexity would improve for the wrong reason. P2b only removed exact copies, so P2c is slightly stricter. That makes any P2c gain on perplexity, if anything, an underestimate.
 **Rule written before the runs.** UniRef90 sampling helps if, per shape, both P2c seeds beat both P2b seeds on a score by more than the P2a seed noise (perplexity 0.02, Q3 0.004, long contacts 0.005). Expected: small or no gain, because at 2.5B letters we never repeat a cluster.
-**Status.** Running (P2c).
+**Status.** Done 2026-12-09 08:10. Result: no clear change on any score for any shape ([log](research-log.md#log-p2c-done)). UniRef90 sampling does not help at 2.5B letters. Next in Walter's order: F (distillation), open choices above (teacher size, pilot length, PD-005 speed first).
 
 ---
 

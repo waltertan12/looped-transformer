@@ -181,3 +181,23 @@ Walter asked why looping closes only half the perplexity gap when it matches dee
 ## 2026-12-08 23:06 · P2c started: UniRef90 store built {#log-p2c-build}
 
 `scripts/protein_build_uniref90.py` built `data/protein/uniref90/` in 10 minutes (CPU). From `build.json`: 41,243,524 UniRef50 clusters in the XML, 125,724,408 UniRef90 sequences (all mapped to a UniRef50 cluster, 0 unmapped), 46.8B letters. Left out of training: 7,431 UniRef90 clusters that contain a held-out protein's UniProt accession, and 9,274 sequences identical to a held-out sequence (the two sets overlap). Kept: 125,715,107 sequences in 41,242,630 clusters, 3.05 per cluster on average. Training picks a cluster uniformly, then a member uniformly. P2c deep 6x1 pair started 23:06 at 196k letters/s each, same speed as P2b.
+
+## 2026-12-09 08:10 · P2c done: UniRef90 sampling makes no clear difference at 2.5B letters {#log-p2c-done}
+
+Six runs (shallow 3x1, looped 3x2, deep 6x1, 2 seeds each, 2.5B letters, same code and schedule as P2b), trained on the UniRef90 store: pick a UniRef50 cluster, then a UniRef90 member inside it. Full scoreboard on the final checkpoints, against P2b (UniRef50 representatives only). Seed 0 / seed 1, then the difference of the means (P2c minus P2b).
+
+| Shape | Score | P2b | P2c | Diff | Rule (PD-007) |
+|---|---|---|---|---|---|
+| Shallow | perplexity | 15.79 / 15.74 | 15.82 / 15.75 | +0.02 | no clear change |
+| Shallow | Q3 | 0.688 / 0.693 | 0.684 / 0.691 | -0.003 | no clear change |
+| Shallow | long contacts | 0.056 / 0.062 | 0.062 / 0.069 | +0.007 | no clear change |
+| Looped | perplexity | 15.60 / 15.55 | 15.64 / 15.57 | +0.03 | no clear change |
+| Looped | Q3 | 0.704 / 0.702 | 0.702 / 0.705 | 0.000 | no clear change |
+| Looped | long contacts | 0.081 / 0.093 | 0.079 / 0.096 | 0.000 | no clear change |
+| Deep | perplexity | 15.39 / 15.40 | 15.36 / 15.40 | -0.01 | no clear change |
+| Deep | Q3 | 0.705 / 0.707 | 0.708 / 0.705 | 0.000 | no clear change |
+| Deep | long contacts | 0.089 / 0.090 | 0.095 / 0.078 | -0.003 | no clear change |
+
+Rule: a change counts only if both P2c seeds beat (or trail) both P2b seeds by more than the P2a seed noise (perplexity 0.02, Q3 0.004, long contacts 0.005). No score on any shape passes in either direction. Strand recall and medium and short contacts also move by less than their seed spread.
+
+**Meaning.** At our budget, showing each family as varied UniRef90 members instead of one fixed representative changes nothing measurable. This matches the expectation written before the runs: at 2.5B letters we see each cluster about 0.2 times and never repeat a sequence, so the main job of UniRef90 sampling in ESM-2 (avoiding many repeats over about 60 passes) does not arise. The store stays useful for longer runs (option H), where repeats would start. The loop result also reproduces on new data: looped closes 44% of the shallow-to-deep perplexity gap (P2b: 51%) and matches deep on Q3 and long contacts. Note: P2c used a slightly stricter held-out rule (UniRef90 clusters holding a test protein removed), so a tiny perplexity penalty from that cannot be ruled out, but none shows.
