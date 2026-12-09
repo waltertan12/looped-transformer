@@ -5,8 +5,9 @@ _Rewritten 2026-12-07 23:30 EST. Update it whenever the running state changes._
 ## What this project is
 Walter wants to learn protein modeling and ML research. Target (PD-001): train ESM-2-style protein models from scratch on the RTX 5090, score them on a fixed scoreboard against ESM-2 8M, then compare shallow / looped / deep versions and iterate on biology levers. Loops are one thread, not the whole point. Walter decides every open card. In a brainstorm, list options and stop: do not write plans around one option.
 
-## Running now (updated 2026-12-09 03:58 EST)
+## Running now (updated 2026-12-09 04:29 EST)
 
+- **04:29 check-in:** looped pair at 1.23B letters, healthy, no errors. 1.0B checkpoint (seed 0 / seed 1): perplexity 16.02 / 16.00, Q3 0.675 / 0.679, long contacts 0.025 / 0.059. P2b looped at 1.0B: 16.04 / 15.98, 0.678 / 0.678, 0.046 / 0.047. Perplexity and Q3 level. Seed 0's long contacts are lagging (0.025, flat since 0.5B); P2b looped seeds also found contacts at different times, so watching, not acting. Looped done about 06:20.
 - **03:58 check-in:** looped pair at 0.88B letters, healthy, no errors. 0.75B checkpoint (seed 0 / seed 1): perplexity 16.21 / 16.18, Q3 0.662 / 0.666, long contacts 0.026 / 0.036. P2b looped at 0.75B: 16.24 / 16.15, 0.663 / 0.667, 0.043 / 0.044. Level on perplexity and Q3, contacts a bit lower (quick scoreboard, 100 proteins, noisy this early). Looped done about 06:20.
 - **03:27 check-in:** looped pair at 0.50B letters, healthy, no errors. 0.5B checkpoint (seed 0 / seed 1): perplexity 16.49 / 16.45, Q3 0.625 / 0.633, long contacts 0.032 / 0.030. P2b looped at 0.5B: 16.55 / 16.47, 0.616 / 0.635, 0.027 / 0.040. Level. Looped done about 06:20.
 - **02:56 check-in: deep pair DONE at 02:43, looped pair started.** Deep final quick scoreboard (seed 0 / seed 1): perplexity 15.24 / 15.29, Q3 0.701 / 0.700, long contacts 0.100 / 0.079. Full scoreboards run after all six finish (no GPU evals during training). Looped pair at 0.15B letters, 195k letters/s each, no errors. Looped done about 06:20, then shallow (about 08:15).
