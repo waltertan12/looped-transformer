@@ -8,7 +8,7 @@ Walter wants to learn protein modeling and ML research. Target (PD-001): train E
 ## Update 2026-12-09 late morning (read this first)
 
 - **PD-005 done.** FlexAttention is in (`--attn flex`), all 8 checks pass, 1.26x faster alone, 1.31x side by side, results comparable with P2b/P2c. Use it for every new run. [log](research-log.md#log-flex-done)
-- **Compaction hooks (user settings):** before a context compaction, `~/.claude/hooks/precompact-snapshot.sh` saves git/GPU/jobs/logs/latest user messages to `results/compact-snapshots/` (git-ignored). Right after, `~/.claude/hooks/postcompact-handoff.sh` tells Claude to check this file against the snapshot and update it.
+- **Compaction hooks:** before a context compaction, `scripts/hooks/precompact_handoff.py` writes machine state into this file (automatic block). Right after, `scripts/hooks/postcompact_handoff.sh` tells Claude to update this file from the summary and commit. See `docs/README.md`, "Context compaction".
 - **Next decision (Walter):** F, distillation from ESM-2 (PD-007): teacher size (35M recommended) and pilot length (0.5B recommended). PD-005 is now done, so F runs on the faster code. GPU free, nothing running.
 
 ## Morning report, 2026-12-09

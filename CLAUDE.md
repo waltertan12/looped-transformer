@@ -9,6 +9,7 @@ project's memory: read `docs/README.md` for how they work.
    Active projects: `docs/looped-math/` (code `src/looptf/toy/`) and `docs/protein/` (code
    `src/looptf/protein/`). Idea stage: `docs/virtual-cell/`. Stopped: the Qwen retrofit (`docs/looped-math/history/qwen-retrofit/`).
 3. Repo-wide structure and tech debt: `docs/housekeeping.md`. Add debt you notice there.
+4. After a context compaction, update the active `HANDOFF.md` first. Hooks in `scripts/hooks/` write the machine state into it and remind you (`docs/README.md`, "Context compaction").
 
 ## Machine
 - Repo at `/mnt/data/walter/loop-transformer`. Python venv at `.venv`. Run `.venv/bin/python`.

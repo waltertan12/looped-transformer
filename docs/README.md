@@ -113,6 +113,15 @@ with its number, and what it means. Say what a result does *not* show yet (one s
 2. When the first experiment is planned, add the files in the table above.
 3. Add the project to `index.md` and to the root `README.md`.
 
+## Context compaction (since 2026-12-09)
+
+When a Claude Code conversation gets too long, Claude Code compacts it: the old messages are replaced by a summary. Two hooks keep the handoff current across that step. Both live in `scripts/hooks/` and are registered in Walter's `~/.claude/settings.json`.
+
+- **Before compaction** (`PreCompact`): `scripts/hooks/precompact_handoff.py` writes the machine state into the most recently changed `docs/<project>/HANDOFF.md`, as a block headed "Machine state before the last context compaction (automatic …)" between `AUTO-COMPACT-SNAPSHOT` markers. The block holds registered jobs, GPU use, running Python jobs, the last commits, uncommitted files and the newest log lines. Each compaction replaces the block. The script does not commit. It also tells the summary to keep open decisions, running jobs with PIDs, standing rules and the next step.
+- **After compaction** (`SessionStart`, matcher `compact`): `scripts/hooks/postcompact_handoff.sh` tells Claude to update the human sections of that `HANDOFF.md` from the summary, add a status snapshot to the project's `research-log.md` if the state changed, and commit.
+
+A hook cannot make Claude write before compaction (hooks at that moment run shell commands only), so the facts are saved mechanically before and the judgment calls are written right after.
+
 ## One machine, shared by all projects
 
 One GPU. Before launching anything, run `scripts/lock.py show`. Register a new queue with
