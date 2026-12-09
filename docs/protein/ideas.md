@@ -77,6 +77,21 @@ P2b gives every shape 2.5B letters (PD-003 rule 2). If loops only help late in t
 
 **Cheapest first test.** We already have UniRef50 on disk. Search the 228 contact-test proteins against it with MMseqs2 (CPU), compute APC-corrected co-variation contacts from each MSA, and score them on our scoreboard next to our models' contacts. That measures how much contact signal sits in the MSA that our model misses, before building anything. Watch out: the test proteins' own relatives must be handled the same way for every method, and some test proteins may have few relatives.
 
+### DNA-level modelling: out of scope for the loop question (note, Walter asked, 2026-12-08)
+
+**The question.** Is there a use in going DNA → RNA → protein, instead of reading protein letters only?
+
+**Short answer.** Translating DNA to protein is a fixed lookup (the genetic code: 64 three-letter codons, 20 amino acids plus stop, nearly universal), so there is nothing for a model to learn in that step. What is useful is what the protein sequence throws away:
+- **Which codon was used.** Several codons spell the same amino acid, and they are not equivalent: speed of reading (a protein starts folding while it is still being made) and how much protein gets made both depend on it.
+- **Everything around the gene:** promoters and other switches that set when and how much a gene is used, the regions before and after the gene, and splicing (one gene giving several protein versions).
+- **Genome context:** in bacteria, genes that work together sit next to each other.
+
+**Models that use it (from memory, not verified):** codon-level language models (CaLM, CodonBERT) for expression and codon choice when ordering a synthetic gene; genome-scale DNA models (Nucleotide Transformer, Evo, Evo 2) for regulation and non-coding DNA, which protein models cannot see.
+
+**Why not for us now.** (1) Perplexity, local structure and contacts are properties of the protein sequence, so codon choice would not move our scores. (2) DNA needs about three letters per amino acid, so the same protein costs three times the compute, and data is already our bottleneck. (3) UniRef50 holds protein sequences, not the genes they came from, so we would need a different database.
+
+**When it would make sense.** If the question becomes expression or regulation (how much protein a gene makes, when it is switched on). That is closer to the virtual-cell idea (`../virtual-cell/`) than to the loop question. A smaller link to our retrieval idea: homologs are far easier to find in DNA databases, which are much larger than curated protein ones. A nice-to-have, not a reason to switch.
+
 ### Ways to improve our models (candidates, 2026-12-08)
 
 Our biggest gap to ESM-2 8M is data: ESM-2 trained on roughly 1 trillion letters (about 500k steps at about 2M letters per batch, from memory, not verified), we trained on 2.5-5 billion, 200-400 times less. P2a showed doubling letters (2.5B to 5B) gains 0.44 perplexity. So levers that buy more letters per hour, or more learning per letter, come first.
