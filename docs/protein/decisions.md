@@ -12,7 +12,7 @@ Card format: **Question** · **Options** (with what each outcome would tell us) 
 |---|---|---|---|
 | [PD-004](#pd-004) | Which experiment next: firm up P2b, push the loop question, or move to better training / biology? | A (third seed) then F (distillation), with E (speed) done first as engineering | 3.6 h per option, more for some |
 | [PD-005](#pd-005) | Make training faster before the next run? | Yes | none to decide, about 1 h of short GPU tests |
-| [PD-007](#pd-007) | How to test biology levers (D) then distillation (F). Walter chose D then F | PD-005 speed first, then 0.5B pilots on deep: baseline, 25% masking, UniRef90 sampling | about 45 min per pilot pair |
+| [PD-007](#pd-007) | Biology levers (D) then distillation (F) | Decided: UniRef90 sampling only, rerun all 3 shapes × 2 seeds at 2.5B (P2c), running overnight | about 9 h |
 | [PD-006](#pd-006) | Set up the shared machine for two people now? | Yes, while the GPU is idle | none |
 
 Snapshot of all work so far, for this discussion: `visual/snapshot.html` ([GitHub Pages](https://waltertan12.github.io/looped-transformer/protein/visual/snapshot.html), [claude.ai copy](https://claude.ai/artifact/NUfsYbJ1zTRN2Hmc19VM4X), slug adecf2f4-2967-46b3-9264-35641e2bd33c).
@@ -37,7 +37,11 @@ Rule written before: a lever counts if both seeds beat baseline by more than the
 **Proposed F pilot (after D).** Teacher ESM-2 35M, loss = half true-letter cross-entropy plus half match-the-teacher (KL at the hidden letters), on deep and looped, 0.5B letters first. If looped closes the perplexity gap to deep under a teacher, the gap was slow learning, not storage ([log](research-log.md#log-depth-probe)).
 
 **Open choices for Walter.** Pilot length (0.5B is cheap but may miss late effects), whether to do PD-005 speedups first (recommended: they make every pilot faster), and teacher size (35M recommended, 150M is stronger and slower).
-**Status.** Open. Download running.
+
+**Decided 2026-12-08 22:15 (Walter).** Only UniRef90 sampling for now. 25% masking and the quality filter are parked (`ideas.md`), so each change's effect can be told apart. Instead of 0.5B pilots, rerun P2b exactly on the new data: shallow, looped and deep, 2 seeds each, 2.5B letters, same code and schedule (no PD-005 speedups, so the code does not change between P2b and P2c). Order: deep, looped, shallow (deep first because it is the ESM-2 copy). About 9 h of GPU after a build of about 1 h. Runs are named `p2c-u90-<shape>-s<seed>`. Queue: `scripts/protein_p2c_queue.sh`, shepherded overnight by Claude.
+**Held-out rule for the new data.** A UniRef90 cluster is left out of training if it contains a held-out protein (by UniProt accession) or equals a held-out sequence. Without this, UniRef90 would put 90%-identical relatives of test proteins into training and perplexity would improve for the wrong reason. P2b only removed exact copies, so P2c is slightly stricter. That makes any P2c gain on perplexity, if anything, an underestimate.
+**Rule written before the runs.** UniRef90 sampling helps if, per shape, both P2c seeds beat both P2b seeds on a score by more than the P2a seed noise (perplexity 0.02, Q3 0.004, long contacts 0.005). Expected: small or no gain, because at 2.5B letters we never repeat a cluster.
+**Status.** Running (P2c).
 
 ---
 

@@ -60,3 +60,26 @@ def test_batch_crop(tmp_path):
     assert toks.shape[1] <= 1024
     assert n == int(((toks >= 4) & (toks <= 31)).sum())
     assert (toks[:, 0] == 0).all()
+
+
+def test_random_index_without_clusters_matches_old_sampler(tmp_path):
+    fasta = _write_fasta(tmp_path / "t.fasta")
+    build_store(fasta, tmp_path / "train", exclude=set())
+    store = TokenStore(tmp_path / "train")
+    a, b = np.random.default_rng(3), np.random.default_rng(3)
+    assert [store.random_index(a) for _ in range(50)] == [int(b.integers(len(store))) for _ in range(50)]
+
+
+def test_random_index_with_clusters(tmp_path):
+    fasta = _write_fasta(tmp_path / "t.fasta")
+    build_store(fasta, tmp_path / "train", exclude=set())
+    # clusters: {0, 3}, {4}; records 1 and 2 are excluded from every cluster
+    np.array([0, 2, 3], dtype=np.int64).tofile(tmp_path / "train.cptr.i64")
+    np.array([0, 3, 4], dtype=np.int64).tofile(tmp_path / "train.members.i64")
+    store = TokenStore(tmp_path / "train")
+    rng = np.random.default_rng(0)
+    picks = [store.random_index(rng) for _ in range(4000)]
+    counts = {k: picks.count(k) for k in set(picks)}
+    assert set(counts) == {0, 3, 4}
+    assert abs(counts[4] / 4000 - 0.5) < 0.04  # each cluster drawn half the time
+    assert abs(counts[0] / 4000 - 0.25) < 0.04

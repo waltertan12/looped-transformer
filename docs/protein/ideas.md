@@ -110,6 +110,11 @@ Our biggest gap to ESM-2 8M is data: ESM-2 trained on roughly 1 trillion letters
 
 Claude's ordering: throughput first (pure engineering, every later run gets cheaper), then distillation as the next experiment (decision card first), then UniRef90 sampling as the first biology lever.
 
+## Parked 2026-12-08 night
+
+- **Hide 25% of letters instead of 15% (masking rate).** Parked by Walter so the UniRef90 run (PD-007) changes one thing only. Try it after P2c, as its own run, so each change's effect can be told apart.
+- **Why do looped and deep take different paths through their blocks?** In the depth checks (`visual/depth-probe.html`), the looped model's per-block scores track the shallow model through its first pass, then jump to land near deep in its second pass. Deep climbs more steadily. An interpretability question for later: what does the second pass do that the first did not, given the same weights? Cheap starting points: compare the hidden vectors after block 3 and block 6 (how much they change), and which attention heads the contact reader leans on in each pass. Walter's observation.
+
 ## Background {#background}
 
 _Merged from `notes.md` on 2026-12-07, unchanged except that its headings moved one level down. `notes.md` was the idea-stage file. Once a project is active, its background lives here._

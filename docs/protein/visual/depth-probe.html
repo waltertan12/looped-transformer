@@ -62,45 +62,45 @@ li b{color:var(--ink)}
 <main>
 
 <header style="display:grid;gap:14px">
-  <h1>The looped model falls short on perplexity everywhere, not on special proteins</h1>
-  <p class="lede">Two quick checks on the trained models, no new training. Looped (3 blocks run twice) matches deep (6 distinct blocks) on structure but closes only half the perplexity gap. We asked where that missing half lives. Answer: it is spread evenly over every kind of protein, and the second pass helps all three scores.</p>
+  <h1>Why the looped model guesses letters worse than the deep one</h1>
+  <p class="lede">The looped model runs 3 blocks twice. The deep model runs 6 different blocks once. They tie on structure. But the deep model is better at guessing hidden letters. We ran two quick tests to find out why. Short answer: the looped model is a bit worse on every protein, not much worse on a few.</p>
   <nav class="nav" aria-label="Sections"><a href="#ask">The question</a><a href="#blocks">After each block</a><a href="#where">Where the gap lives</a><a href="#mean">What it means</a><a href="#trust">How far to trust this</a></nav>
 </header>
 
 <section id="ask" aria-labelledby="h-ask">
-  <h2 id="h-ask">What we asked, and what we predicted before looking</h2>
-  <p class="read">Our working story: perplexity rewards stored knowledge (the habits of millions of protein families), and a loop adds compute but not storage. Structure scores need patterns the model can reuse everywhere, so extra compute is enough. If that story is right, two things should show up.</p>
+  <h2 id="h-ask">Our guess before the tests</h2>
+  <p class="read">Guessing letters well needs memory: the model has to remember what millions of protein families look like. Memory lives in the weights. The looped model has half the weights, so it should remember less. Structure needs less memory and more thinking steps, and the loop gives extra steps. If this guess is right, we expected two things.</p>
   <div class="pred" id="pred"></div>
 </section>
 
 <section id="blocks" aria-labelledby="h-blocks">
-  <h2 id="h-blocks">Reading each score after every block: the second pass helps everything, perplexity least</h2>
-  <p class="read">We read the model's guesses, its helix / strand / coil probe and its contact reader after each block, not just at the end. The x-axis is blocks of compute. Looped's second pass starts after block 3. Solid lines are seed 0, dashed are seed 1.</p>
+  <h2 id="h-blocks">Test 1: scores after each block</h2>
+  <p class="read">Normally we only score a model at the end. Here we scored it after every block, to see what each block adds. The x-axis counts blocks. The looped model starts its second pass after block 3. Solid lines are seed 0, dashed lines are seed 1.</p>
   <div class="smalls" id="curves"></div>
   <div class="legend"><span><i class="dot" style="background:var(--s-shallow)"></i>Shallow 3×1</span><span><i class="dot" style="background:var(--s-looped)"></i>Looped 3×2</span><span><i class="dot" style="background:var(--s-deep)"></i>Deep 6×1</span></div>
   <p class="read" id="blocks-text"></p>
-  <p class="note">Middle readouts use the final layer norm and output head on a block that was never trained to be read. That makes mid-model numbers rough. Compare shapes at the same block, not mid-model scores with final ones.</p>
+  <p class="note">The middle blocks were never trained to give answers, so their scores are rough. Compare models at the same block, not a middle score with a final one.</p>
 </section>
 
 <section id="where" aria-labelledby="h-where">
-  <h2 id="h-where">Where the perplexity gap lives: looped closes about half of it on every kind of protein</h2>
-  <p class="read">We split the 10,326 held-out proteins into fifths three ways and asked, in each fifth, how much of the shallow-to-deep gap the looped model closes. Shallow sits at 0%, deep at 100%. The dashed line marks 50%. The number under each name is the size of that fifth's gap (perplexity, shallow minus deep).</p>
+  <h2 id="h-where">Test 2: which proteins does the looped model miss?</h2>
+  <p class="read">We sorted the 10,326 test proteins three ways: by how hard they are, by how much a bigger model helps on them, and by length. Each sort makes five groups. In each group, 0% means the looped model is as bad as the shallow one and 100% means it is as good as the deep one. The dashed line is 50%. "Gap" is how far apart shallow and deep are in that group.</p>
   <div id="splits" class="split"></div>
   <p class="read" id="where-text"></p>
 </section>
 
 <section id="mean" aria-labelledby="h-mean">
-  <h2 id="h-mean">What it means</h2>
+  <h2 id="h-mean">What this tells us</h2>
   <ul id="mean-list"></ul>
 </section>
 
 <section id="trust" aria-labelledby="h-trust">
-  <h2 id="h-trust">How far to trust this</h2>
+  <h2 id="h-trust">Limits</h2>
   <ul>
-    <li><b>Two seeds per shape.</b> Mid-model contact readouts differ a lot between seeds (looped seed 1 finds long contacts only at block 5). The end-of-model numbers match the full scoreboard exactly.</li>
-    <li><b>ESM-2 35M is our yardstick for "hard" and "needs storage".</b> It is a proxy. A protein that ESM-2 35M finds easy probably has many relatives in the training data, but we did not measure family sizes directly.</li>
-    <li><b>Our held-out set has close relatives in our training data.</b> We only removed exact copies. That affects every shape the same way, so the comparison between shapes stays fair.</li>
-    <li><b>Same masks everywhere.</b> Every model hides the same 15% of letters in every protein, as in the scoreboard.</li>
+    <li><b>Only two seeds per model.</b> The middle-block contact scores differ a lot between seeds. The final scores match our main scoreboard exactly.</li>
+    <li><b>"Hard" is judged by ESM-2 35M.</b> We used a bigger model's score as a stand-in. We did not count family sizes directly.</li>
+    <li><b>Some test proteins have close relatives in our training data.</b> This affects all three models the same way, so comparing them is still fair.</li>
+    <li><b>Same hidden letters for every model.</b> Each model is tested on exactly the same hidden letters.</li>
   </ul>
   <p class="note">Data: <code>scripts/protein_depth_probe.py</code> (GPU, under 3 minutes) then <code>scripts/protein_depth_probe_export.py</code>. Summary in <code>results/protein/depth_probe/summary.json</code>. Built <span id="built"></span>.</p>
 </section>
@@ -122,8 +122,8 @@ const closed = r => (r.shallow - r.looped) / (r.shallow - r.deep);
 const rangePct = g => { const v = G[g].rows.map(closed); return `${Math.round(Math.min(...v) * 100)}–${Math.round(Math.max(...v) * 100)}%`; };
 const pass2 = k => avgAt("looped", k, 5) - avgAt("looped", k, 2);
 document.getElementById("pred").innerHTML = [
-  ["mixed", "Partly", `Prediction 1: looped's second pass should help the structure scores a lot and perplexity much less. It helped all three in absolute terms (perplexity ${f(avgAt("looped", "ppl", 2), 1)} to ${f(avgAt("looped", "ppl", 5), 1)}, long contacts ${f(avgAt("looped", "long", 2), 3)} to ${f(avgAt("looped", "long", 5), 3)}). Next to deep's last three blocks, it matches on long contacts and gives about half the perplexity gain. That fits the story, but the mid-model readouts are rough.`],
-  ["no", "Not seen", `Prediction 2: the perplexity gap should sit on hard proteins, and on proteins where a bigger model helps most. Looped closes ${rangePct("difficulty")} of the gap across difficulty fifths and ${rangePct("capacity")} across the "bigger model helps" fifths. The share hardly moves.`],
+  ["mixed", "Partly true", `Guess 1: the second pass should help structure a lot and letter guessing only a little. Compared with the deep model's last 3 blocks, the second pass gives the same gain on contacts but only about half the gain on letter guessing.`],
+  ["no", "Wrong", `Guess 2: the looped model should fall behind mostly on hard proteins, where memory matters most. It doesn't. It closes about half the gap (${rangePct("difficulty")}) on easy and hard proteins alike.`],
 ].map(([c, t, s]) => `<div><span class="tag ${c}">${t}</span><p class="read">${s}</p></div>`).join("");
 
 // check 1 curves
@@ -155,7 +155,7 @@ const ro = new ResizeObserver(() => draws.forEach(d => d()));
 CUR.forEach((c, j) => ro.observe(document.getElementById("cv" + j)));
 
 document.getElementById("blocks-text").textContent =
-  `At block 3, the looped model (end of its first pass) reads ${f(avgAt("looped", "ppl", 2), 1)} perplexity and deep reads ${f(avgAt("deep", "ppl", 2), 1)}. Both are worse than shallow's finished ${f(avgAt("shallow", "ppl", 2), 1)}, because both were trained to hand on to later blocks, not to answer at block 3. Over its second pass the looped model gains ${f(-pass2("ppl"), 2)} perplexity, ${f(pass2("q3"), 3)} Q3 and ${f(pass2("long"), 3)} long contacts. Deep gains ${f(avgAt("deep", "ppl", 2) - avgAt("deep", "ppl", 5), 2)}, ${f(avgAt("deep", "q3", 5) - avgAt("deep", "q3", 2), 3)} and ${f(avgAt("deep", "long", 5) - avgAt("deep", "long", 2), 3)} over its last 3 blocks. So the reused blocks do real work on every score. Next to deep's last three blocks they match on long contacts, get ${Math.round(pass2("q3") / (avgAt("deep", "q3", 5) - avgAt("deep", "q3", 2)) * 100)}% of the Q3 gain and ${Math.round(-pass2("ppl") / (avgAt("deep", "ppl", 2) - avgAt("deep", "ppl", 5)) * 100)}% of the perplexity gain. Deep starts its second half from a worse point, so part of its larger perplexity gain is catching up. Long contacts appear late in both shapes, in the last two or three blocks.`;
+  `The second pass helps every score. In it, the looped model improves perplexity by ${f(-pass2("ppl"), 1)}, Q3 by ${f(pass2("q3"), 3)} and long contacts by ${f(pass2("long"), 3)}. The deep model's last 3 blocks improve them by ${f(avgAt("deep", "ppl", 2) - avgAt("deep", "ppl", 5), 1)}, ${f(avgAt("deep", "q3", 5) - avgAt("deep", "q3", 2), 3)} and ${f(avgAt("deep", "long", 5) - avgAt("deep", "long", 2), 3)}. So the loop keeps up on contacts, mostly keeps up on Q3, and gets about half as far on perplexity. Long contacts show up late in both models, in the last 2 or 3 blocks.`;
 
 // check 2 rows
 const NAMES = {
@@ -179,14 +179,14 @@ document.getElementById("splits").innerHTML = Object.keys(NAMES).map(g => `<h3>$
   }).join("") + `</div>`).join("");
 const d0 = G.difficulty.rows;
 document.getElementById("where-text").textContent =
-  `The share closed stays near half in every fifth, on all three splits. What changes is the size of the gap: deep's extra weights help most in absolute terms on proteins ESM-2 35M finds easy (gap ${f(d0[0].shallow - d0[0].deep, 2)}) and least on the hardest (gap ${f(d0[4].shallow - d0[4].deep, 2)}). Easy proteins are likely ones with many relatives in the data, where there is a lot to learn. Per protein, the looped-minus-deep gap does not track "bigger model helps" at all (correlation ${f(D.corr_gap_capacity, 2)}).`;
+  `In every group the looped model lands about halfway. The gaps are biggest on easy proteins (${f(d0[0].shallow - d0[0].deep, 2)}) and smallest on the hardest (${f(d0[4].shallow - d0[4].deep, 2)}). Easy proteins likely have many relatives in the training data, so there is more to remember.`;
 
 // meaning
 document.getElementById("mean-list").innerHTML = [
-  `<b>The simple storage story is weaker than we thought.</b> If missing storage were the whole reason, the shortfall should pile up where storage matters most. It doesn't. Looped is about halfway between shallow and deep on every kind of protein.`,
-  `<b>Two explanations still fit.</b> Storage spread thinly over everything (every protein needs some family knowledge). Or a looped model learns perplexity more slowly from the same letters. The gap growing during training (0.08 to 0.18) leans toward storage, but these checks can't separate the two.`,
-  `<b>The test that separates them is a teacher.</b> Training with ESM-2's soft answers (distillation) hands knowledge over more efficiently. If looped catches deep under a teacher, the gap was slow learning. If the gap stays, it was storage.`,
-  `<b>Why structure behaves differently is still open.</b> The second pass clearly helps structure. Structure scores also only need a probe to find the pattern somewhere in the model, which may saturate at this size.`,
+  `<b>Our memory guess is only partly right.</b> If memory were the whole story, the looped model would fall behind most where memory matters most. Instead it falls behind a little everywhere.`,
+  `<b>Two explanations are left.</b> Either the missing memory hurts every protein a little, or the looped model just learns more slowly. These tests can't tell which.`,
+  `<b>A teacher test can.</b> Next we train with ESM-2 as a teacher (distillation). If the looped model then catches up, it was learning slowly. If not, it lacks memory.`,
+  `<b>An open question for later.</b> The looped model's curve tracks the shallow model through its first pass, then jumps to land near deep. The deep model climbs more steadily. Why the two take different paths is worth a look.`,
 ].map(s => `<li>${s}</li>`).join("");
 document.getElementById("built").textContent = D.generated;
 }

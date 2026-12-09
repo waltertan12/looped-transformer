@@ -89,18 +89,32 @@ class TokenStore:
         self.offsets = np.memmap(prefix + ".offsets.i64", dtype=np.int64, mode="r")
         self.letters = np.memmap(prefix + ".u8", dtype=np.uint8, mode="r")
 
+        # Optional cluster files (UniRef90 store): pick a UniRef50 cluster uniformly, then a member in it.
+        self.cptr = self.members = None
+        if os.path.exists(prefix + ".cptr.i64"):
+            self.cptr = np.memmap(prefix + ".cptr.i64", dtype=np.int64, mode="r")
+            self.members = np.memmap(prefix + ".members.i64", dtype=np.int64, mode="r")
+
     def __len__(self):
         return len(self.offsets) - 1
 
     def get(self, i) -> np.ndarray:
         return np.asarray(self.letters[self.offsets[i] : self.offsets[i + 1]])
 
+    def random_index(self, rng: np.random.Generator) -> int:
+        """A uniform sequence, or with cluster files a uniform cluster then a uniform member of it."""
+        if self.cptr is None:
+            return int(rng.integers(len(self)))
+        c = int(rng.integers(len(self.cptr) - 1))
+        lo, hi = int(self.cptr[c]), int(self.cptr[c + 1])
+        return int(self.members[lo + int(rng.integers(hi - lo))])
+
 
 def sample_batch(store, rng: np.random.Generator, letters_per_batch: int, max_len: int = MAX_LEN):
     """Random sequences, long ones cropped at a random start, with BOS/EOS, padded with 1."""
     rows, total = [], 0
     while total < letters_per_batch:
-        s = store.get(int(rng.integers(len(store))))
+        s = store.get(store.random_index(rng))
         if len(s) > max_len:
             start = int(rng.integers(len(s) - max_len + 1))
             s = s[start : start + max_len]
