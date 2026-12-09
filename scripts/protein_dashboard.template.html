@@ -65,6 +65,15 @@ svg text { fill: var(--muted); font: 11px var(--f-body); font-variant-numeric: t
 .chip[aria-pressed="false"] { opacity: 0.45; text-decoration: line-through; }
 .chip[aria-pressed="mixed"] { border-style: dashed; }
 .chip i { width: 14px; height: 0; border-top: 2px solid; display: inline-block; }
+.dd { position: relative; }
+.dd summary { cursor: pointer; font: 500 0.8rem var(--f-body); color: var(--ink-2); background: var(--surface); border: 1px solid var(--ring); border-radius: 8px; padding: 0.3rem 0.7rem; list-style: none; }
+.dd summary::after { content: " ▾"; }
+.dd[open] summary::after { content: " ▴"; }
+.ddlist { position: absolute; z-index: 20; margin-top: 4px; background: var(--surface); border: 1px solid var(--ring); border-radius: 8px; padding: 0.5rem 0.7rem; max-height: 60vh; overflow: auto; min-width: 16rem; box-shadow: 0 6px 20px rgba(0,0,0,0.18); }
+.ddgroup { margin-bottom: 0.4rem; }
+.ddlist label { display: flex; align-items: center; gap: 0.45rem; font: 400 0.8rem var(--f-body); color: var(--ink-2); padding: 0.15rem 0 0.15rem 1.2rem; cursor: pointer; }
+.ddlist label.ddhead { padding-left: 0; font-weight: 600; color: var(--ink); }
+.ddlist i { width: 14px; height: 0; border-top: 2px solid; display: inline-block; }
 .chip:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 .crow input[type=range] { width: 140px; }
 .plot { width: 100%; height: 300px; }
@@ -100,7 +109,7 @@ svg text { fill: var(--muted); font: 11px var(--f-body); font-variant-numeric: t
 
   <section>
     <h2>Curves</h2>
-    <p class="note">Drag on a chart to zoom, double-click to reset. Zooming the x-axis zooms every chart. Hover for values. Click the buttons to show or hide runs: by experiment, shape, seed, or one run at a time. Your choice is remembered on this device. Color is the model shape, line style is the experiment.</p>
+    <p class="note">Drag on a chart to zoom, double-click to reset. Zooming the x-axis zooms every chart. Hover for values. Click the buttons to show or hide runs by experiment, shape or seed, or open the Runs list to tick any set of runs. Your choice is remembered on this device. Color is the model shape, line style is the experiment.</p>
     <div class="controls" id="controls"></div>
     <div class="charts" id="charts"></div>
     <p class="note">The x axis is billions of letters seen. Data: <code>results/protein/runs/*/metrics.jsonl</code> and <code>results/protein/reference/*.json</code>, exported by <code>scripts/protein_dashboard_export.py</code>.</p>
@@ -158,7 +167,8 @@ const DATA = __DATA__;
       : `<tr><td>${esc(x.name)}</td><td colspan="5" style="text-align:left;color:var(--muted)">no checkpoint scored yet</td></tr>`).join("") + "</tbody>";
 
   // ---------- interactive charts (Plotly) ----------
-  const EXP = { p2a: ["P2a · first deep runs, 5B", "dot"], p2b: ["P2b · UniRef50", "solid"], p2c: ["P2c · UniRef90 sampling", "dash"] };
+  const EXP = { p2a: ["P2a · first deep runs, 5B", "dot"], p2b: ["P2b · UniRef50", "solid"], p2c: ["P2c · UniRef90 sampling", "dash"],
+    e1: ["E1 · one full pass, 11.8B", "longdash"], pd005: ["PD-005 · speed check runs", "dashdot"] };
   const expOf = (r) => r.run.split("-")[0];
   const expLabel = (e) => (EXP[e] ? EXP[e][0] : e.toUpperCase());
   const expDash = (e) => (EXP[e] ? EXP[e][1] : "dashdot");
@@ -166,7 +176,8 @@ const DATA = __DATA__;
   const KEY = "protein-dashboard-hidden-v1";
   let hidden = new Set();
   try { hidden = new Set(JSON.parse(localStorage.getItem(KEY) || "[]")); } catch (e) {}
-  if (!localStorage.getItem(KEY)) runs.filter((r) => expOf(r) === "p2a").forEach((r) => hidden.add(r.run)); // default: latest experiments
+  if (!localStorage.getItem(KEY)) runs.filter((r) => ["p2a", "pd005"].includes(expOf(r))).forEach((r) => hidden.add(r.run)); // default: latest experiments
+  let ddOpen = false;
   let showRefs = localStorage.getItem(KEY + "-refs") !== "0";
   let smoothW = +(localStorage.getItem(KEY + "-smooth") || 5);
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify([...hidden])); localStorage.setItem(KEY + "-refs", showRefs ? "1" : "0"); localStorage.setItem(KEY + "-smooth", String(smoothW)); } catch (e) {} };
@@ -185,9 +196,14 @@ const DATA = __DATA__;
       `<div class="crow"><b>Shape</b>${shapes.map((m) => chip(`data-shape="${m}"`, MODELS[m][1], groupState(runs.filter((r) => r.model === m)), `<i style="border-color:var(${MODELS[m][0]})"></i>`)).join("")}` +
       `${[0, 1].map((sd) => chip(`data-seed="${sd}"`, "seed " + sd, groupState(runs.filter((r) => r.seed === sd)))).join("")}` +
       `${chip('data-refs="1"', "ESM-2 and random lines", showRefs ? "true" : "false")}</div>` +
-      `<div class="crow"><b>Runs</b>${runs.map((r) => chip(`data-run="${esc(r.run)}"`, r.run, on(r) ? "true" : "false", `<i style="border-color:var(${MODELS[r.model][0]});border-top-style:${dashCss(expDash(expOf(r)))}"></i>`)).join("")}</div>` +
+      `<div class="crow"><b>Runs</b><details class="dd" ${ddOpen ? "open" : ""}><summary>${runs.filter(on).length} of ${runs.length} runs shown</summary><div class="ddlist">` +
+      exps.map((e) => { const rs = runs.filter((r) => expOf(r) === e), st = groupState(rs);
+        return `<div class="ddgroup"><label class="ddhead"><input type="checkbox" data-gexp="${e}" ${st === "true" ? "checked" : ""} ${st === "mixed" ? 'data-mixed="1"' : ""}>${esc(expLabel(e))}</label>` +
+          rs.map((r) => `<label><input type="checkbox" data-crun="${esc(r.run)}" ${on(r) ? "checked" : ""}><i style="border-color:var(${MODELS[r.model][0]});border-top-style:${dashCss(expDash(e))}"></i>${esc(r.run)}</label>`).join("") + "</div>"; }).join("") +
+      `</div></details></div>` +
       `<div class="crow"><b>Loss smoothing</b><input type="range" min="1" max="30" value="${smoothW}" id="smooth" aria-label="Loss smoothing window"><span class="note" id="smoothv">${smoothW} points</span>` +
       `${chip('data-all="1"', "show all", "true")}${chip('data-none="1"', "hide all", "true")}</div>`;
+    ctl.querySelectorAll("input[data-mixed]").forEach((x) => (x.indeterminate = true));
   }
   ctl.addEventListener("click", (ev) => {
     const b = ev.target.closest("button.chip"); if (!b) return;
@@ -199,6 +215,14 @@ const DATA = __DATA__;
     else if (d.refs) showRefs = !showRefs;
     else if (d.all) hidden.clear();
     else if (d.none) runs.forEach((r) => hidden.add(r.run));
+    save(); renderControls(); drawAll();
+  });
+  ctl.addEventListener("toggle", (ev) => { if (ev.target.classList && ev.target.classList.contains("dd")) ddOpen = ev.target.open; }, true);
+  ctl.addEventListener("change", (ev) => {
+    const t = ev.target, d = t.dataset || {};
+    if (d.crun) t.checked ? hidden.delete(d.crun) : hidden.add(d.crun);
+    else if (d.gexp) runs.filter((r) => expOf(r) === d.gexp).forEach((r) => (t.checked ? hidden.delete(r.run) : hidden.add(r.run)));
+    else return;
     save(); renderControls(); drawAll();
   });
   ctl.addEventListener("input", (ev) => {
