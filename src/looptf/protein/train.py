@@ -41,6 +41,7 @@ class TrainConfig:
     resume: bool = False
     device: str = "cuda"
     micro_tokens: int = 65_536  # padded tokens per forward pass (rows x width); length-sorted chunks
+    attn: str = "sdpa"  # "flex" = FlexAttention (PD-005, faster, same math); eval always uses sdpa
 
 
 def mask_tokens(tokens: torch.Tensor, gen: torch.Generator, rate: float = 0.15):
@@ -125,7 +126,7 @@ def train(cfg: TrainConfig, score_fn: Callable[[ProteinLM], dict] | None) -> Non
     torch.manual_seed(cfg.seed)
 
     mcfg = ProteinConfig(n_blocks=cfg.n_blocks, n_loops=cfg.n_loops, d_model=cfg.d_model,
-                         n_heads=cfg.n_heads, d_ff=cfg.d_ff)
+                         n_heads=cfg.n_heads, d_ff=cfg.d_ff, attn=cfg.attn)
     model = ProteinLM(mcfg)
     opt = _make_optimizer(model, cfg)
     step, letters, elapsed_prev = 0, 0, 0.0

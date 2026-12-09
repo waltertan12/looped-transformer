@@ -24,6 +24,7 @@ class ProteinConfig:
     pad_id: int = 1
     eos_id: int = 2
     ln_eps: float = 1e-5
+    attn: str = "sdpa"  # "sdpa" (masked scaled_dot_product_attention) or "flex" (FlexAttention, PD-005)
 
 
 @dataclass
@@ -36,6 +37,31 @@ class ProteinOut:
 def esm_gelu(x: Tensor) -> Tensor:
     # ESM's own GELU, not F.gelu (the HF source says F.gelu is subtly wrong for ESM)
     return x * 0.5 * (1.0 + torch.erf(x / math.sqrt(2.0)))
+
+
+_flex_fn = None
+
+
+def flex_attn(q: Tensor, k: Tensor, v: Tensor, block_mask) -> Tensor:
+    """Compiled FlexAttention. dynamic=True so changing micro-batch rows and widths do not recompile
+    every step (static shapes hit the recompile limit and fall back to the slow unfused path)."""
+    global _flex_fn
+    if _flex_fn is None:
+        from torch.nn.attention.flex_attention import flex_attention
+        _flex_fn = torch.compile(flex_attention, dynamic=True)
+    return _flex_fn(q, k, v, block_mask=block_mask, scale=1.0)
+
+
+def padding_block_mask(real: Tensor):
+    """BlockMask for right-padded rows: a query may attend to key j of row b only if j < length of row b."""
+    from torch.nn.attention.flex_attention import create_block_mask
+    lens = real.sum(1)
+    B, T = real.shape
+
+    def mask_mod(b, h, q_idx, kv_idx):
+        return kv_idx < lens[b]
+
+    return create_block_mask(mask_mod, B, None, T, T, device=real.device)
 
 
 def rotate_half(x: Tensor) -> Tensor:
@@ -71,6 +97,9 @@ class Block(nn.Module):
         if need_attn:
             p = torch.softmax(q @ k.transpose(-1, -2) + bias, dim=-1)
             ctx = p @ v
+        elif not torch.is_tensor(bias):  # a FlexAttention BlockMask
+            p = None
+            ctx = flex_attn(q, k, v, bias)
         else:
             p = None
             ctx = F.scaled_dot_product_attention(q, k, v, attn_mask=bias, scale=1.0)
@@ -120,8 +149,11 @@ class ProteinLM(nn.Module):
         emb = torch.cat((freqs, freqs), dim=-1)
         cos = emb.cos().to(h.dtype)[None, None]
         sin = emb.sin().to(h.dtype)[None, None]
-        bias = torch.zeros(B, 1, 1, T, dtype=h.dtype, device=tokens.device)
-        bias = bias.masked_fill(~real[:, None, None, :], torch.finfo(h.dtype).min)
+        if cfg.attn == "flex" and not need_attn and h.is_cuda:
+            bias = padding_block_mask(real)
+        else:  # the explicit-table path is kept for eval readers that need attention maps
+            bias = torch.zeros(B, 1, 1, T, dtype=h.dtype, device=tokens.device)
+            bias = bias.masked_fill(~real[:, None, None, :], torch.finfo(h.dtype).min)
         hidden = [h]
         attn = [] if need_attn else None
         for _ in range(cfg.n_loops):

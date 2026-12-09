@@ -5,7 +5,13 @@ _Rewritten 2026-12-07 23:30 EST. Update it whenever the running state changes._
 ## What this project is
 Walter wants to learn protein modeling and ML research. Target (PD-001): train ESM-2-style protein models from scratch on the RTX 5090, score them on a fixed scoreboard against ESM-2 8M, then compare shallow / looped / deep versions and iterate on biology levers. Loops are one thread, not the whole point. Walter decides every open card. In a brainstorm, list options and stop: do not write plans around one option.
 
-## Morning report, 2026-12-09 (read this first)
+## Update 2026-12-09 late morning (read this first)
+
+- **PD-005 done.** FlexAttention is in (`--attn flex`), all 8 checks pass, 1.26x faster alone, 1.31x side by side, results comparable with P2b/P2c. Use it for every new run. [log](research-log.md#log-flex-done)
+- **Compaction hooks (user settings):** before a context compaction, `~/.claude/hooks/precompact-snapshot.sh` saves git/GPU/jobs/logs/latest user messages to `results/compact-snapshots/` (git-ignored). Right after, `~/.claude/hooks/postcompact-handoff.sh` tells Claude to check this file against the snapshot and update it.
+- **Next decision (Walter):** F, distillation from ESM-2 (PD-007): teacher size (35M recommended) and pilot length (0.5B recommended). PD-005 is now done, so F runs on the faster code. GPU free, nothing running.
+
+## Morning report, 2026-12-09
 
 1. **Everything finished, nothing failed.** UniRef90 download (54 GB) 22:57, store build 10 min (23:06), six P2c trainings 23:06 to 08:07, full scoreboards 08:10. No crash, no restart, no fix needed overnight.
 2. **Result: UniRef90 sampling makes no clear difference at 2.5B letters.** Against P2b, every score on every shape moved by less than the seed noise (perplexity within 0.03, Q3 within 0.003, long contacts within 0.007). This matches the prediction written before the runs (we never repeat a cluster at this budget). The loop result reproduces on the new data: looped closes 44% of the shallow-to-deep perplexity gap (51% in P2b) and ties deep on structure. Table: `research-log.md#log-p2c-done`.
@@ -14,9 +20,10 @@ Walter wants to learn protein modeling and ML research. Target (PD-001): train E
 5. **Next decision (Walter):** F, distillation from ESM-2 (PD-007): teacher size (35M recommended), pilot length (0.5B first recommended), and whether to do the PD-005 speed-up first. GPU is free.
 6. **Where:** queue log `results/protein/p2c-queue.log`, per-run logs `results/protein/p2c-logs/`, full scoreboards `results/protein/reference/p2c-u90-*/`, store `data/protein/uniref90/` (49 GB, kept for longer runs).
 
-## Running now (updated 2026-12-09 08:16 EST)
+## Running now (updated 2026-12-09 late morning)
 
-- **Nothing running. GPU free.** P2c done (see the morning report above). The watcher stopped after writing this.
+- **Nothing running. GPU free.** PD-005 checks finished (two 15-minute runs `pd005-flex-deep-s0/s1`, kept as evidence).
+- **08:16:** P2c done (see the morning report above). The watcher stopped after writing this.
 - **07:35 check-in:** shallow pair at 1.78B letters, healthy, no errors. 1.75B checkpoint (seed 0 / seed 1): perplexity 15.91 / 15.84, Q3 0.675 / 0.684, long contacts 0.052 / 0.063. Level with P2b shallow. Shallow done about 08:05, then full scoreboards.
 - **07:04 check-in:** shallow pair at 1.05B letters, healthy, no errors. 1.0B checkpoint (seed 0 / seed 1): perplexity 16.15 / 16.11, Q3 0.665 / 0.668, long contacts 0.044 / 0.050. P2b shallow at 1.0B: 16.16 / 16.11, 0.658 / 0.669, 0.036 / 0.049. Level. Shallow done about 08:05, then full scoreboards.
 - **06:33 check-in: looped pair DONE at 06:17, shallow pair started.** Looped final quick scoreboard (seed 0 / seed 1): perplexity 15.60 / 15.53, Q3 0.696 / 0.698, long contacts 0.081 / 0.095. P2b looped final quick: 15.55 / 15.49, 0.699 / 0.696, 0.080 / 0.100. Looped is about 0.05 worse on perplexity with UniRef90, while deep was about 0.03 better: full scoreboards will decide. Shallow pair at 0.35B letters, 380k letters/s each, no errors, done about 08:05, then full scoreboards (about 5 min).

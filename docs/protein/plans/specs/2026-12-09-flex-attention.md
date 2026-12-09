@@ -1,5 +1,7 @@
 # FlexAttention for protein training: brief and decision (PD-005, 2026-12-09)
 
+**Outcome (2026-12-09, later).** Walter chose A. All 8 tests passed. Measured 1.26x alone and 1.31x side by side, loss tracks P2b about 10x closer than seed noise. One change from the plan below: dynamic shapes instead of fixed width sizes (fixed sizes hit the recompile limit). Details: [research log](../../research-log.md#log-flex-done). Use `--attn flex` for new runs.
+
 **TL;DR.** FlexAttention is a PyTorch feature that builds a fast attention kernel from a small rule you write, like "ignore keys past this protein's end". It skips the padded parts of the table instead of computing them and throwing them away. In our test it ran attention 4.5x faster than today's code with the same answers. For a whole training step we expect about 1.35-1.4x, which is not yet measured. Before training with it we need 8 more tests (below), mainly that gradients match, that scores on an old checkpoint don't move, and that it doesn't keep recompiling. Recommendation: build it with fixed width sizes (option A), run the tests, then run the distillation pilot on the faster code. Leave packing for later because it touches token dropout.
 
 Evidence so far: [research log, attention speed test](../../research-log.md#log-attn-bench). Scripts: `scripts/protein_attn_bench.py`, `scripts/protein_attn_flex_bench.py`.

@@ -11,7 +11,7 @@ Card format: **Question** · **Options** (with what each outcome would tell us) 
 | Card | Question | Claude's recommendation | GPU cost |
 |---|---|---|---|
 | [PD-004](#pd-004) | Which experiment next: firm up P2b, push the loop question, or move to better training / biology? | A (third seed) then F (distillation), with E (speed) done first as engineering | 3.6 h per option, more for some |
-| [PD-005](#pd-005) | Make training faster before the next run? FlexAttention brief added 2026-12-09 | Yes: A (flex, fixed width sizes), packing later | about 35 GPU min of tests |
+| [PD-005](#pd-005) | Make training faster before the next run? FlexAttention brief added 2026-12-09 | Done: A chosen, all tests pass, 1.26-1.31x faster, use `--attn flex` | none |
 | [PD-007](#pd-007) | Biology levers (D) then distillation (F) | Done: UniRef90 sampling made no clear difference (P2c). Next: F, distillation, needs teacher size and pilot length | F: under 1 h pilot, about 7 h full |
 | [PD-006](#pd-006) | Set up the shared machine for two people now? | Yes, while the GPU is idle | none |
 
@@ -75,7 +75,9 @@ Rule written before: a lever counts if both seeds beat baseline by more than the
 
 **Needs Walter?** Light: it uses short GPU tests and touches the training code. **Status.** Open.
 
-**Update 2026-12-09.** The attention test ([log](research-log.md#log-attn-bench)) found FlashAttention refuses our padding mask, while FlexAttention runs attention 4.5x faster with the same answers. Brief, the 8 tests still needed, and the narrowed options: [plans/specs/2026-12-09-flex-attention.md](plans/specs/2026-12-09-flex-attention.md). Recommendation now: flex with fixed width sizes first (about 1.35-1.4x, recipe unchanged), packing only when we commit to long runs, because packing has to change token dropout and rotary positions to per-protein. Waiting on Walter.
+**Update 2026-12-09.** The attention test ([log](research-log.md#log-attn-bench)) found FlashAttention refuses our padding mask, while FlexAttention runs attention 4.5x faster with the same answers. Brief, the 8 tests still needed, and the narrowed options: [plans/specs/2026-12-09-flex-attention.md](plans/specs/2026-12-09-flex-attention.md). Recommendation now: flex with fixed width sizes first (about 1.35-1.4x, recipe unchanged), packing only when we commit to long runs, because packing has to change token dropout and rotary positions to per-protein.
+
+**Decided and done 2026-12-09 (Walter: A).** All 8 tests pass ([log](research-log.md#log-flex-done)). 1.26x alone, 1.31x side by side, loss tracks P2b about 10x closer than seed noise. Built with dynamic shapes, not fixed width sizes. New runs use `--attn flex`. Packing parked. **Status.** Done.
 
 ---
 
