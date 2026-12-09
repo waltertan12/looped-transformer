@@ -5,7 +5,15 @@ _Rewritten 2026-12-07 23:30 EST. Update it whenever the running state changes._
 ## What this project is
 Walter wants to learn protein modeling and ML research. Target (PD-001): train ESM-2-style protein models from scratch on the RTX 5090, score them on a fixed scoreboard against ESM-2 8M, then compare shallow / looped / deep versions and iterate on biology levers. Loops are one thread, not the whole point. Walter decides every open card. In a brainstorm, list options and stop: do not write plans around one option.
 
-## Update 2026-12-09 late morning (read this first)
+## E1 running (2026-12-09, read this first)
+
+- **What:** one full pass (11.8B letters) for deep 6x1, shallow 3x1, looped 3x2, seed 0, UniRef90 sampling, `--attn flex`. Card [PD-008](decisions.md#pd-008). Runs `e1-u90-<shape>-s0`.
+- **How:** `scripts/protein_e1_queue.sh` (lane A deep, lane B shallow then looped). Log `results/protein/e1-queue.log`, per-run logs `results/protein/e1-logs/`. Dashboard loop refreshes `visual/training.html` every 15 min.
+- **Launched 2026-12-09 17:30 EST. Expected finish:** shallow about 00:00, deep about 06:20, looped about 09:30 on 2026-12-10, then full scoreboards. About 16-17 h in total.
+- **If a lane died:** read `results/protein/e1-logs/<run>.log`. Fix the cause. Rerun `nohup scripts/protein_e1_queue.sh >> results/protein/e1-queue.log 2>&1 &` (it skips runs with a `DONE` file and resumes others from `last.pt`).
+- **After it finishes:** compare with ESM-2 8M, with P2a (deep 5B) and P2b/P2c (2.5B), and compute the loop gap share. Then Walter decides the next step (F, distillation, is still open in PD-007).
+
+## Update 2026-12-09 late morning
 
 - **PD-005 done.** FlexAttention is in (`--attn flex`), all 8 checks pass, 1.26x faster alone, 1.31x side by side, results comparable with P2b/P2c. Use it for every new run. [log](research-log.md#log-flex-done)
 - **Compaction hooks:** before a context compaction, `scripts/hooks/precompact_handoff.py` writes machine state into this file (automatic block). Right after, `scripts/hooks/postcompact_handoff.sh` tells Claude to update this file from the summary and commit. See `docs/README.md`, "Context compaction".

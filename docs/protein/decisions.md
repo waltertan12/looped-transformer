@@ -11,11 +11,33 @@ Card format: **Question** · **Options** (with what each outcome would tell us) 
 | Card | Question | Claude's recommendation | GPU cost |
 |---|---|---|---|
 | [PD-004](#pd-004) | Which experiment next: firm up P2b, push the loop question, or move to better training / biology? | A (third seed) then F (distillation), with E (speed) done first as engineering | 3.6 h per option, more for some |
+| [PD-008](#pd-008) | One full pass (11.8B letters) for deep, shallow, looped | Decided (Walter, 2026-12-09): run it, seed 0, then decide | about 16-17 h GPU |
 | [PD-005](#pd-005) | Make training faster before the next run? FlexAttention brief added 2026-12-09 | Done: A chosen, all tests pass, 1.26-1.31x faster, use `--attn flex` | none |
 | [PD-007](#pd-007) | Biology levers (D) then distillation (F) | Done: UniRef90 sampling made no clear difference (P2c). Next: F, distillation, needs teacher size and pilot length | F: under 1 h pilot, about 7 h full |
 | [PD-006](#pd-006) | Set up the shared machine for two people now? | Yes, while the GPU is idle | none |
 
 Snapshot of all work so far, for this discussion: `visual/snapshot.html` ([GitHub Pages](https://waltertan12.github.io/looped-transformer/protein/visual/snapshot.html), [claude.ai copy](https://claude.ai/artifact/NUfsYbJ1zTRN2Hmc19VM4X), slug adecf2f4-2967-46b3-9264-35641e2bd33c).
+
+---
+
+## PD-008 · One full pass over UniRef50 families for all three shapes (decided, 2026-12-09) {#pd-008}
+
+**Walter's call (2026-12-09).** Train deep 6x1, shallow 3x1 and looped 3x2 for one full pass over the UniRef50 families with UniRef90 sampling, log them on the training dashboard, see how close we get to ESM-2 8M, then decide what next. This puts F (distillation) after it.
+
+**What "one pass" is.** Measured on our stores: 41.2M families, 11.8B letters after cropping (same for UniRef50-only and UniRef90 sampling, 286 letters per protein on average). Families are drawn with replacement, so after one pass about 37% of draws repeat a family already seen (at 2.5B: about 9%).
+
+**Setup.** `scripts/protein_e1_queue.sh`. Runs `e1-u90-<shape>-s0`: seed 0 only, `--letters_total 11800000000`, own learning-rate schedule (warm-up 2,000 steps, linear decay to a tenth), `--attn flex` (PD-005), `--data data/protein/uniref90/train`, checkpoint and quick scoreboard every 0.5B letters, full scoreboard at the end. Two lanes: deep alone in lane A, shallow then looped in lane B.
+
+**Time estimate.** Deep and looped about 257k letters/s each when paired (measured, PD-005), shallow about 500k paired (estimated from the old 1.95x shallow/deep ratio). Shallow done after about 6.5 h, deep after about 12.8 h, looped after about 16 h (it runs alone at about 535k/s once deep ends). Plus scoreboards: about 16-17 h in total.
+
+**Blunt caveats.** One seed per shape, so only differences well beyond seed noise (perplexity 0.02, Q3 0.004, long contacts 0.005 at 2.5B) count. There is no UniRef50-only run at this length, so this does not test UniRef90 sampling (ESM-2's own ablation found no gain from it, see `prior-art/esm2.md` section 0). ESM-2 8M saw about 1 trillion tokens, 85x more than this.
+
+**What we read off, written before the runs.**
+1. Distance to ESM-2 8M (perplexity 12.86, Q3 0.742, long contacts 0.204 on our scoreboard). Rough guess for deep, extending P2a's -0.44 perplexity per doubling (2.5B 15.39, 5B 14.95): perplexity about 14.3-14.6, long contacts about 0.10-0.12.
+2. The loop gap: share of the shallow-to-deep perplexity gap that looped closes (44-51% at 2.5B). If it grows, loops catch up with more data. If it stays near half, the gap is about capacity, not training length.
+3. Scaling: deep at 2.5B (P2b/P2c), 5B (P2a) and 11.8B (E1), each with its own schedule.
+
+**Status.** Launched 2026-12-09 17:30 EST (see `HANDOFF.md`).
 
 ---
 
