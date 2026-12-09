@@ -61,6 +61,25 @@ Not verified from the paper. What the sources say:
 - Filtering against test sets: not verified.
 - Release date: the GitHub table says "Released with Lin et al. 2022 (Aug 2022 update)" (summarizer fetch). Not verified against the paper.
 
+### ESM-2's data compared with ours (added 2026-12-08)
+
+All of it is real protein sequence. Neither ESM-2 nor we train on generated sequences, 3D structures (the PDB) or alignments. Some UniProt entries are proteins predicted from genome sequence rather than seen in a lab, but they are still copied from real genomes.
+
+| | ESM-2 (from memory where marked) | Ours (verified from `data/protein/uniref50/build.json` and `scripts/protein_build_data.py`) |
+|---|---|---|
+| Source | UniRef50 release 2021_04 (GitHub table) | UniRef50 downloaded 2026-12-07 |
+| What one training example is | For each UniRef50 cluster, a random member from its UniRef90 sub-clusters (GitHub table says "UR50 (sample UR90)", exact rule from memory) | The UniRef50 representative sequence only, one per cluster |
+| Size | About 60M clusters, about 140M UniRef90 members (from memory) | 41.2M sequences, 12.7B letters |
+| Length | Cropped to 1,024 positions (from memory) | Proteins of 1,022 letters or fewer |
+| Held out | A share of UniRef50 clusters, with similar training sequences removed (from memory) | Swiss-Prot (reviewed) proteins created after May 2021: 10,326 after removing exact repeats. Only exact copies are removed from training |
+| How much was read | About 1 trillion letters (500k steps × 2M tokens, from memory) | 2.5B letters per run (5B in P2a), about a fifth of one pass over the data |
+
+What the differences mean for us:
+
+- **UniRef90 sampling** is the main data lever we have not copied. Each cluster then shows up as many slightly different real variants instead of one fixed sequence, which is a direct lesson in which letters can swap. See PD-004 option D.
+- **Our held-out set is easier for our models than for ESM-2.** We remove only exact copies, and our 2026 UniRef50 contains close relatives of proteins described after 2021. ESM-2's 2021 data mostly does not. Comparisons between our own models stay fair (all see the same data). The size of the gap to ESM-2's perplexity is probably understated somewhat.
+- **We read far less.** At 2.5B letters we used about 0.25% of ESM-2's reading, so "train longer" is still a large unexplored lever.
+
 ---
 
 ## 5. Training recipe
