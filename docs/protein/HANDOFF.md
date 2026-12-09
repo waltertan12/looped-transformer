@@ -5,6 +5,43 @@ _Rewritten 2026-12-07 23:30 EST. Update it whenever the running state changes._
 ## What this project is
 Walter wants to learn protein modeling and ML research. Target (PD-001): train ESM-2-style protein models from scratch on the RTX 5090, score them on a fixed scoreboard against ESM-2 8M, then compare shallow / looped / deep versions and iterate on biology levers. Loops are one thread, not the whole point. Walter decides every open card. In a brainstorm, list options and stop: do not write plans around one option.
 
+<!-- AUTO-COMPACT-SNAPSHOT:START -->
+## Machine state before the last context compaction (automatic, 2026-12-09 17:43 EST, manual)
+
+Written by `scripts/hooks/precompact_handoff.py`. Facts only. The sections above and below are the real handoff.
+
+```
+registered jobs (scripts/lock.py show):
+e1-lane-deep   pid 849038   track protein  GPU  since 2026-12-09 17:30
+    PD-008 one pass, deep
+    log: results/protein/e1-logs
+e1-lane-shallow-looped pid 849039   track protein  GPU  since 2026-12-09 17:30
+    PD-008 one pass, shallow then looped
+    log: results/protein/e1-logs
+e1s1-waiting   pid 851181   track protein  CPU  since 2026-12-09 17:39
+    PD-008 seed 1: waits for the seed-0 queue, then runs deep/shallow/looped seed 1 (registers its own GPU lanes)
+    log: results/protein/e1-queue.log
+
+GPU: 99 %, 15997 MiB, 32607 MiB
+python jobs: 849029 /bin/bash -c source /home/walter/.claude/shell-snapshots/snapshot-bash-1796695486805-bi5ppg.sh 2>/dev/null || true && \builtin shopt -u extglob failglob 
+849043 .venv/bin/python scripts/protein_train.py --run e1-u90-deep-s0 --seed 0 --n_blocks 6 --n_loops 1 --letters_total 11800000000 --hours 24 --ckpt_every 5000
+849044 .venv/bin/python scripts/protein_train.py --run e1-u90-shallow-s0 --seed 0 --n_blocks 3 --n_loops 1 --letters_total 11800000000 --hours 24 --ckpt_every 5
+
+last commits:
+3147f6a Protein dashboard: auto refresh 2026-12-09 17:40 EST
+5547b04 PD-008: queue E1 seed 1 after seed 0 (Walter chose option B)
+1bfe476 Protein dashboard: multi-select run dropdown grouped by experiment; E1 and PD-005 experiment labels
+uncommitted files:
+?? scripts/protein_e1_queue_seed.sh
+
+newest logs:
+results/protein/e1-logs/dashboard-loop.log:
+
+results/protein/e1-logs/e1-u90-deep-s0.log:
+
+```
+<!-- AUTO-COMPACT-SNAPSHOT:END -->
+
 ## E1 running (2026-12-09, read this first)
 
 - **What:** one full pass (11.8B letters) for deep 6x1, shallow 3x1, looped 3x2, seed 0, UniRef90 sampling, `--attn flex`. Card [PD-008](decisions.md#pd-008). Runs `e1-u90-<shape>-s0`.
@@ -29,9 +66,12 @@ Walter wants to learn protein modeling and ML research. Target (PD-001): train E
 5. **Next decision (Walter):** F, distillation from ESM-2 (PD-007): teacher size (35M recommended), pilot length (0.5B first recommended), and whether to do the PD-005 speed-up first. GPU is free.
 6. **Where:** queue log `results/protein/p2c-queue.log`, per-run logs `results/protein/p2c-logs/`, full scoreboards `results/protein/reference/p2c-u90-*/`, store `data/protein/uniref90/` (49 GB, kept for longer runs).
 
-## Running now (updated 2026-12-09 late morning)
+## Running now (updated 2026-12-09 17:50 EST)
 
-- **Nothing running. GPU free.** PD-005 checks finished (two 15-minute runs `pd005-flex-deep-s0/s1`, kept as evidence).
+- **17:50 check-in (E1 seed 0, overnight watcher armed, every 30 min):** healthy, no errors. Deep at 0.25B letters (268k letters/s), shallow at 0.45B (474k letters/s). GPU 99%, 16 GB. Disk 3.3 TB free. Jobs: seed-0 queue PID 849035 (lanes 849038 deep, 849039 shallow then looped), trainings 849043 deep and 849044 shallow, seed-1 waiter PID 851181, dashboard loop PID 851501. The compaction hooks fired correctly (automatic block above).
+- **Waiting on Walter (not urgent, after E1):** PD-008 next step, PD-007 F (teacher size, pilot length). PD-006 on hold.
+- `scripts/protein_e1_queue_seed.sh` is an unused draft (seed as argument). It is not running and not committed. The running seed-1 script is `scripts/protein_e1_seed1_queue.sh`.
+- **Earlier today:** PD-005 checks finished (two 15-minute runs `pd005-flex-deep-s0/s1`, kept as evidence).
 - **08:16:** P2c done (see the morning report above). The watcher stopped after writing this.
 - **07:35 check-in:** shallow pair at 1.78B letters, healthy, no errors. 1.75B checkpoint (seed 0 / seed 1): perplexity 15.91 / 15.84, Q3 0.675 / 0.684, long contacts 0.052 / 0.063. Level with P2b shallow. Shallow done about 08:05, then full scoreboards.
 - **07:04 check-in:** shallow pair at 1.05B letters, healthy, no errors. 1.0B checkpoint (seed 0 / seed 1): perplexity 16.15 / 16.11, Q3 0.665 / 0.668, long contacts 0.044 / 0.050. P2b shallow at 1.0B: 16.16 / 16.11, 0.658 / 0.669, 0.036 / 0.049. Level. Shallow done about 08:05, then full scoreboards.
