@@ -8,7 +8,7 @@ Walter wants to learn protein modeling and ML research. Target (PD-001): train E
 ## Running now (updated 2026-12-08 22:00 EST)
 
 - **UniRef90 download running (no GPU).** `/tmp/claude-1001/uniref90-dl.sh` fetches `uniref90.fasta.gz` (32.7 GB) then `uniref50.xml.gz` (21.3 GB) into `data/protein/raw/`, resumable with `curl -C -`. Log `data/protein/raw/uniref90-download.log`. Walter chose to build UniRef90 sampling (PD-007). The build script is not written yet.
-- **Depth checks done** (eval only, 3 min): looped closes about half the perplexity gap on every kind of protein, the second pass helps every score. `research-log.md#log-depth-probe`, page `visual/depth-probe.html`.
+- **Depth checks done** (eval only, 3 min): looped closes about half the perplexity gap on every kind of protein, the second pass helps every score. `research-log.md#log-depth-probe`, page `visual/depth-probe.html` (claude.ai copy https://claude.ai/artifact/7m2n4z1eVTyw5r857rpRNa, slug 36bca729-ecc8-40aa-81d6-efc6444242eb, rebuild with `scripts/protein_depth_probe_export.py`).
 - **Direction:** Walter chose D (biology levers) then F (distillation). Design and open choices in PD-007. No GPU training is launched until Walter answers PD-007's open choices.
 
 - **Nothing is running. The GPU is free.** P2b is DONE (all six runs ended about 15:15 EST; full scoreboards done 15:24). Verdict: PH1 holds for Q3 and long contacts (looped 3x2 within seed noise of deep 6x1, well above shallow) and fails for perplexity (looped 15.57, deep 15.39, shallow 15.77). Table and reasoning: `research-log.md#log-p2b-done`. Next step is open: PD-004 in `decisions.md` (my recommendation: a third seed for looped and deep, then PD-002 option B). No GPU work is queued; wait for Walter.
