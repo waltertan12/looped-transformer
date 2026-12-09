@@ -5,8 +5,9 @@ _Rewritten 2026-12-07 23:30 EST. Update it whenever the running state changes._
 ## What this project is
 Walter wants to learn protein modeling and ML research. Target (PD-001): train ESM-2-style protein models from scratch on the RTX 5090, score them on a fixed scoreboard against ESM-2 8M, then compare shallow / looped / deep versions and iterate on biology levers. Loops are one thread, not the whole point. Walter decides every open card. In a brainstorm, list options and stop: do not write plans around one option.
 
-## Running now (updated 2026-12-09 02:25 EST)
+## Running now (updated 2026-12-09 02:56 EST)
 
+- **02:56 check-in: deep pair DONE at 02:43, looped pair started.** Deep final quick scoreboard (seed 0 / seed 1): perplexity 15.24 / 15.29, Q3 0.701 / 0.700, long contacts 0.100 / 0.079. Full scoreboards run after all six finish (no GPU evals during training). Looped pair at 0.15B letters, 195k letters/s each, no errors. Looped done about 06:20, then shallow (about 08:15).
 - **02:25 check-in:** deep pair at 2.28B letters, healthy, no errors. 2.25B checkpoint (seed 0 / seed 1): perplexity 15.29 / 15.35, Q3 0.699 / 0.699, long contacts 0.095 / 0.082. P2b deep at 2.25B: 15.33 / 15.37, 0.700 / 0.702, 0.086 / 0.091. About 0.03 better on perplexity, level elsewhere. Deep done about 02:45, then looped starts.
 - **01:54 check-in:** deep pair at 1.93B letters, healthy, no errors. 1.75B checkpoint (seed 0 / seed 1): perplexity 15.50 / 15.55, Q3 0.697 / 0.698, long contacts 0.102 / 0.076. P2b deep at 1.75B: 15.55 / 15.55, 0.697 / 0.699, 0.076 / 0.077. Seed 0 slightly ahead on perplexity, seed 1 level. Deep done about 02:40.
 - **01:23 check-in:** deep pair at 1.58B letters, healthy, no errors. 1.5B checkpoint (seed 0 / seed 1): perplexity 15.61 / 15.69, Q3 0.695 / 0.693, long contacts 0.093 / 0.068. P2b deep at 1.5B: 15.67 / 15.68, 0.693 / 0.693, 0.083 / 0.085. Level with P2b. Deep done about 02:40.
