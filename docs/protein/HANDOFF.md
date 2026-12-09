@@ -66,8 +66,9 @@ results/protein/e1-logs/e1-u90-deep-s0.log:
 5. **Next decision (Walter):** F, distillation from ESM-2 (PD-007): teacher size (35M recommended), pilot length (0.5B first recommended), and whether to do the PD-005 speed-up first. GPU is free.
 6. **Where:** queue log `results/protein/p2c-queue.log`, per-run logs `results/protein/p2c-logs/`, full scoreboards `results/protein/reference/p2c-u90-*/`, store `data/protein/uniref90/` (49 GB, kept for longer runs).
 
-## Running now (updated 2026-12-09 17:50 EST)
+## Running now (updated 2026-12-09 18:18 EST)
 
+- **18:18 check-in:** healthy, no errors, all PIDs alive. Deep at 0.75B letters (265k letters/s), shallow at 1.35B (478k letters/s). GPU 99%, 17.6 GB. Quick scoreboard: deep 0.5B perplexity 16.39, Q3 0.650, long contacts 0.032 (P2c deep at 0.5B: 16.40, 0.652, 0.035). Shallow 1.0B: 16.15, 0.665, 0.036 (P2c: 16.15, 0.665, 0.044). Level. Shallow done about 00:30.
 - **17:50 check-in (E1 seed 0, overnight watcher armed, every 30 min):** healthy, no errors. Deep at 0.25B letters (268k letters/s), shallow at 0.45B (474k letters/s). GPU 99%, 16 GB. Disk 3.3 TB free. Jobs: seed-0 queue PID 849035 (lanes 849038 deep, 849039 shallow then looped), trainings 849043 deep and 849044 shallow, seed-1 waiter PID 851181, dashboard loop PID 851501. The compaction hooks fired correctly (automatic block above).
 - **Waiting on Walter (not urgent, after E1):** PD-008 next step, PD-007 F (teacher size, pilot length). PD-006 on hold.
 - `scripts/protein_e1_queue_seed.sh` is an unused draft (seed as argument). It is not running and not committed. The running seed-1 script is `scripts/protein_e1_seed1_queue.sh`.
