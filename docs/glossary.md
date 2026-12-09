@@ -147,7 +147,7 @@ Plain-language definitions, each tied to this project. Terse agent-facing defini
 - **Cosine similarity.** How closely two lists of numbers point the same way: 1 = same direction,
   0 = unrelated. Used to find each amino acid's nearest neighbour.
 - **Clustering (k-means, hierarchical).** Methods that split points into groups using only their
-  numbers, with no labels. k-means puts points into k groups around k centres. Hierarchical
+  numbers, with no labels. k-means puts points into k groups around k centers. Hierarchical
   clustering joins the closest points first and keeps merging.
 - **ARI (adjusted Rand index).** How well two groupings agree, checked over every pair of items
   ("same group or not?"). 0 = no better than random, 1 = identical. Strict when there are few items.
@@ -160,10 +160,10 @@ Plain-language definitions, each tied to this project. Terse agent-facing defini
 - **Co-variation (co-evolution).** Two positions that change together across evolution, because they touch and have to keep fitting (small with large becomes large with small). Counted from an MSA it predicts contacts. Language models learn the same signal implicitly, which is why their attention holds contacts.
 - **Cross-entropy loss.** The training score. For each hidden letter, the penalty is −log(probability the model gave the true letter): 50% gives 0.69, 5% gives 3.0, 99% gives 0.01. Training lowers the average. Perplexity is e to the power of this loss.
 - **Distillation.** Training a small "student" model to copy a big "teacher" model's predicted probabilities instead of only the true answer. The teacher's near-misses carry extra knowledge.
-- **Masked-letter training (masked language modelling).** Hide about 15% of the letters in a protein and train the model to guess them. ESM-2 is trained only this way: raw sequences, no 3D structures, no alignments.
+- **Masked-letter training (masked language modeling).** Hide about 15% of the letters in a protein and train the model to guess them. ESM-2 is trained only this way: raw sequences, no 3D structures, no alignments.
 - **Perplexity.** How surprised the model is by the hidden letters, on average. 20 = random guessing over 20 amino acids. Lower is better.
 - **Secondary structure.** The local shape each stretch of the chain takes: helix (a spiral, decided by letters about 4 apart), strand (a stretched segment that pairs with another strand, often far away in the chain), coil (everything else).
-- **Q3.** Share of residues labelled right as helix / strand / coil. Always guessing coil scores 0.44 on CB513.
+- **Q3.** Share of residues labeled right as helix / strand / coil. Always guessing coil scores 0.44 on CB513.
 - **DSSP.** The fixed algorithm that labels secondary structure from 3D coordinates, using hydrogen-bond patterns. Source of the "true" labels.
 - **CB513.** A standard test set of 511 proteins for secondary structure.
 - **Contact.** Two residues whose side-chain anchor atoms (Cβ) are within 8 Å in the folded protein. Long-range contacts are pairs 24+ positions apart in the chain.

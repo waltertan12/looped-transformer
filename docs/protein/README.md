@@ -1,6 +1,6 @@
 # Protein: ESM-style protein models from scratch
 
-**Intent.** Learn protein modelling and ML research on a real target. Train ESM-2-style protein models from scratch on one RTX 5090 (masked-letter training on raw sequences), score them against ESM-2 8M on a fixed scoreboard, and compare shallow, looped and deep versions. Then we change training choices that are about biology, one at a time. Loops are one thread, not the whole point.
+**Intent.** Learn protein modeling and ML research on a real target. Train ESM-2-style protein models from scratch on one RTX 5090 (masked-letter training on raw sequences), score them against ESM-2 8M on a fixed scoreboard, and compare shallow, looped and deep versions. Then we change training choices that are about biology, one at a time. Loops are one thread, not the whole point.
 
 **Status (2026-12-08).** P1, P2a and P2b are done. Next step is open: [PD-004](decisions.md). Start at `HANDOFF.md`.
 

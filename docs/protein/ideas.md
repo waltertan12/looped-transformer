@@ -25,7 +25,7 @@ Backlog from the 2026-12-07 brainstorm with Walter, and anything that comes up l
 ## Non-loop questions
 
 - When does structure knowledge appear during training, and in which heads? (Now question Q2 in `hypotheses.md`.)
-- What does pretraining buy when labelled structures are scarce? Compare a model trained only on labels against a pretrained one as labels go from 1% to 100%.
+- What does pretraining buy when labeled structures are scarce? Compare a model trained only on labels against a pretrained one as labels go from 1% to 100%.
 
 ## Parked thoughts (2026-12-08)
 
@@ -69,7 +69,7 @@ P2b gives every shape 2.5B letters (PD-003 rule 2). If loops only help late in t
 
 ### Retrieval: pair the model with a multiple sequence alignment (idea, Walter, 2026-12-08)
 
-**The idea.** At question time, look up the protein's relatives (homologs) in a sequence database, line them up (an MSA), and give that alongside our model's embedding, so a small model doesn't have to hold every protein family in its weights. Walter's first framing was "an agentic flow that runs MSA"; the useful core is retrieval, and an agent deciding *when* to retrieve is a later optimisation (search costs seconds to minutes per protein, and big families may not need it).
+**The idea.** At question time, look up the protein's relatives (homologs) in a sequence database, line them up (an MSA), and give that alongside our model's embedding, so a small model doesn't have to hold every protein family in its weights. Walter's first framing was "an agentic flow that runs MSA"; the useful core is retrieval, and an agent deciding *when* to retrieve is a later optimization (search costs seconds to minutes per protein, and big families may not need it).
 
 **Why it fits our results.** P2b says our small models are short on memory (perplexity needs distinct weights), not on steps (loops supplied structure). An MSA is memory looked up at question time. Sharper version of PH1: loops supply steps, retrieval supplies memory, so a small looped model plus retrieval might reach scores that otherwise need many more weights. Prediction: retrieval should help small models far more than big ones, because the MSA is built from the same database the model trained on; it adds a lookup, not new information.
 
@@ -77,7 +77,7 @@ P2b gives every shape 2.5B letters (PD-003 rule 2). If loops only help late in t
 
 **Cheapest first test.** We already have UniRef50 on disk. Search the 228 contact-test proteins against it with MMseqs2 (CPU), compute APC-corrected co-variation contacts from each MSA, and score them on our scoreboard next to our models' contacts. That measures how much contact signal sits in the MSA that our model misses, before building anything. Watch out: the test proteins' own relatives must be handled the same way for every method, and some test proteins may have few relatives.
 
-### DNA-level modelling: out of scope for the loop question (note, Walter asked, 2026-12-08)
+### DNA-level modeling: out of scope for the loop question (note, Walter asked, 2026-12-08)
 
 **The question.** Is there a use in going DNA → RNA → protein, instead of reading protein letters only?
 

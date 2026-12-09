@@ -6,7 +6,7 @@ Reasoning and results in time order. Append only: correct an old entry with a da
 
 ## 2026-12-07 21:10 EST · Protein track made active; looking at data {#log-setup}
 
-Walter wants the protein track to be a place to learn protein modelling and ML research. He wants to start from something small to iterate on, like nested arithmetic for looped-math.
+Walter wants the protein track to be a place to learn protein modeling and ML research. He wants to start from something small to iterate on, like nested arithmetic for looped-math.
 
 What is ready on this machine:
 - ESM-2 8M and 35M are cached (`/mnt/data/walter/huggingface`, from P0).
@@ -166,4 +166,14 @@ Reran the P0 embedding test (`scripts/protein_p0.py` functions) on the input emb
 | Shallow 2.5B s0 / s1 | 0.70 / 0.60 | 0.72 / 0.65 | 0.38 / 0.42 |
 | Untrained | 0.10 | 0.28 | -0.03 |
 
-Chance for nearest-in-group is 0.14 (95th percentile 0.30); no label shuffle reached any trained model. Our models match ESM-2 on nearest neighbours and hydropathy and trail it on unlabelled clustering. Shape makes no difference beyond seed spread, as expected: all shapes share the same embedding table. Over training (P2a deep), nearest-in-group reaches 0.50–0.55 by 0.75B letters, while hydropathy r rises steadily from about 0.5 at 0.75B to 0.77–0.82 at 5B. k-means puts cysteine (7 of 8) and histidine (6 of 8) with the aromatics, VLIM is always one cluster; ESM-2 puts histidine with the bases. PC1 signs are flipped to point toward greasy (signs are arbitrary). Page: `docs/protein/visual/amino-acids-ours.html`.
+Chance for nearest-in-group is 0.14 (95th percentile 0.30); no label shuffle reached any trained model. Our models match ESM-2 on nearest neighbours and hydropathy and trail it on unlabeled clustering. Shape makes no difference beyond seed spread, as expected: all shapes share the same embedding table. Over training (P2a deep), nearest-in-group reaches 0.50–0.55 by 0.75B letters, while hydropathy r rises steadily from about 0.5 at 0.75B to 0.77–0.82 at 5B. k-means puts cysteine (7 of 8) and histidine (6 of 8) with the aromatics, VLIM is always one cluster; ESM-2 puts histidine with the bases. PC1 signs are flipped to point toward greasy (signs are arbitrary). Page: `docs/protein/visual/amino-acids-ours.html`.
+
+## 2026-12-08 night · Why loops lag on perplexity: two eval-only checks {#log-depth-probe}
+
+Walter asked why looping closes only half the perplexity gap when it matches deep on structure. Our working story: perplexity needs stored family knowledge (weights), structure needs reusable computation (passes). Two checks on the six P2b checkpoints, no training, under 3 minutes of GPU. Predictions were written in chat before the run. Script `scripts/protein_depth_probe.py`, summary `results/protein/depth_probe/summary.json`, page `docs/protein/visual/depth-probe.html`.
+
+**Check 1, every score read after each block** (final layer norm and output head applied to middle blocks, contact reader refit on the first k blocks' attention). Means of 2 seeds. Looped's second pass gains 1.29 perplexity, 0.026 Q3, 0.040 long contacts. Deep's last three blocks gain 2.74, 0.037, 0.040. So the second pass matches deep's second half on long contacts, gets 69% of its Q3 gain and 47% of its perplexity gain. Rough: middle blocks were never trained to be read, and deep's block 3 starts worse (18.1) than looped's (16.9). Prediction 1 (second pass helps structure much more than perplexity): partly.
+
+**Check 2, where the perplexity gap lives.** Held-out proteins split into fifths by ESM-2 35M perplexity, by ESM-2 35M's gain over 8M (a "needs more weights" proxy), and by length. In every fifth of every split looped closes 46-59% of the shallow-to-deep gap. Per protein, the looped-minus-deep gap does not correlate with the 35M-over-8M gain (r = -0.02). The absolute gap is biggest on easy proteins (0.67 shallow-to-deep) and smallest on the hardest (0.11). Prediction 2 (gap concentrated on hard or capacity-hungry proteins): not seen.
+
+**Meaning.** The simple storage story is weaker: the shortfall is spread evenly, not piled up where storage matters most. Two explanations remain: storage spread thinly over everything, or slower learning per letter. The gap growing over training (0.08 to 0.18) leans toward storage. Distillation (PD-004 F) separates them: if a teacher lets looped catch deep, it was slow learning.

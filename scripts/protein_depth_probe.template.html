@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Why Loops Lag on Perplexity</title>
+<meta name="claude:search" content="A research results page for small protein language models: two evaluation-only checks on why a looped model (3 blocks run twice) matches a deeper model on structure but not on perplexity. Line charts of each score read after every block, and rows showing how much of the shallow-to-deep perplexity gap the looped model closes on easy, hard, short and long proteins. Like a short lab note with charts.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap">
+<style>
+/* VOICE work: a short lab note, sibling of the protein results page (same type, same series colors)
+   IDEA state the question, the predictions written before the run, then what each check showed
+   PICTURE scores read after every block (pass boundary marked), and gap-closed rows per fifth of proteins
+   COLOR plane + ink; shallow blue, looped orange, deep green; ESM-2 grey
+   TYPE Space Grotesk 600 + Inter
+   LAYOUT one reading column up to 920px; small multiples wrap; stacks below 600px */
+:root{color-scheme:light dark;--plane:light-dark(#f9f9f7,#0d0d0d);--surface:light-dark(#fcfcfb,#1a1a19);--ink:light-dark(#0b0b0b,#f0efec);--ink-2:light-dark(#52514e,#c3c2b7);--muted:light-dark(#76746e,#98968f);--grid:light-dark(#e1e0d9,#2c2c2a);--axis:light-dark(#c3c2b7,#383835);--s-shallow:light-dark(#2a78d6,#3987e5);--s-looped:light-dark(#eb6834,#d95926);--s-deep:light-dark(#1baf7a,#199e70);--s-ref:light-dark(#6f6d66,#a9a79f)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--plane);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+main{max-width:920px;margin:0 auto;padding-block:32px 72px;display:grid;gap:44px}
+h1,h2,h3{font-family:"Space Grotesk",system-ui,sans-serif;margin:0;line-height:1.15;letter-spacing:-.01em}
+h1{font-size:clamp(30px,4.6vw,42px);font-weight:600;line-height:1.05}
+h2{font-size:1.4rem;font-weight:600}
+h3{font-size:1.05rem;font-weight:600}
+p{margin:0}
+a{color:inherit}
+.lede{font-size:1.1rem;color:var(--ink-2)}
+section{display:grid;gap:14px}
+.read{color:var(--ink-2)}
+.note{font-size:.85rem;color:var(--muted)}
+main>section+section{border-top:1px solid var(--grid);padding-top:28px}
+.nav{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:.9rem}
+.nav a{color:var(--ink-2);text-decoration:none;border-bottom:1px solid var(--axis)}
+.legend{display:flex;flex-wrap:wrap;gap:16px;font-size:.88rem;color:var(--ink-2)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.dot{width:10px;height:10px;border-radius:50%;display:inline-block}
+.smalls{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:18px}
+.fig{position:relative;min-height:230px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+svg text{fill:var(--ink-2);font:12px Inter,sans-serif;font-variant-numeric:tabular-nums;paint-order:stroke;stroke:var(--plane);stroke-width:3px}
+.gap{display:grid;gap:14px}
+.row{display:grid;grid-template-columns:11em minmax(0,1fr) 4.6em;gap:14px;align-items:center}
+.row .name b{display:block;font-weight:600;font-size:.95rem}
+.row .name span{font-size:.82rem;color:var(--muted)}
+.track{position:relative;height:42px}
+.track .line{position:absolute;left:0;right:0;top:20px;height:2px;background:var(--axis)}
+.track .half{position:absolute;top:8px;height:26px;border-left:1px dashed var(--muted)}
+.track .pt{position:absolute;top:14px;width:14px;height:14px;margin-left:-7px;border-radius:50%;border:2px solid var(--plane)}
+.track .tick{position:absolute;top:36px;font-size:.75rem;color:var(--muted);transform:translateX(-50%);white-space:nowrap}
+.row .pct{font:600 1.45rem/1 "Space Grotesk",sans-serif;color:var(--s-looped);text-align:right}
+.split{display:grid;gap:12px}
+.pred{display:grid;gap:10px}
+.pred div{display:grid;grid-template-columns:6.5em minmax(0,1fr);gap:12px;align-items:baseline}
+.tag{font-size:.8rem;font-weight:600}
+.ok{color:var(--s-deep)}.no{color:#c03a3a}.mixed{color:var(--muted)}
+ul{margin:0;padding-left:1.2rem;display:grid;gap:8px;color:var(--ink-2)}
+li b{color:var(--ink)}
+@media(max-width:600px){.row{grid-template-columns:minmax(0,1fr) 4em}.row .name{grid-column:1/-1}.pred div{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<main>
+
+<header style="display:grid;gap:14px">
+  <h1>The looped model falls short on perplexity everywhere, not on special proteins</h1>
+  <p class="lede">Two quick checks on the trained models, no new training. Looped (3 blocks run twice) matches deep (6 distinct blocks) on structure but closes only half the perplexity gap. We asked where that missing half lives. Answer: it is spread evenly over every kind of protein, and the second pass helps all three scores.</p>
+  <nav class="nav" aria-label="Sections"><a href="#ask">The question</a><a href="#blocks">After each block</a><a href="#where">Where the gap lives</a><a href="#mean">What it means</a><a href="#trust">How far to trust this</a></nav>
+</header>
+
+<section id="ask" aria-labelledby="h-ask">
+  <h2 id="h-ask">What we asked, and what we predicted before looking</h2>
+  <p class="read">Our working story: perplexity rewards stored knowledge (the habits of millions of protein families), and a loop adds compute but not storage. Structure scores need patterns the model can reuse everywhere, so extra compute is enough. If that story is right, two things should show up.</p>
+  <div class="pred" id="pred"></div>
+</section>
+
+<section id="blocks" aria-labelledby="h-blocks">
+  <h2 id="h-blocks">Reading each score after every block: the second pass helps everything, perplexity least</h2>
+  <p class="read">We read the model's guesses, its helix / strand / coil probe and its contact reader after each block, not just at the end. The x-axis is blocks of compute. Looped's second pass starts after block 3. Solid lines are seed 0, dashed are seed 1.</p>
+  <div class="smalls" id="curves"></div>
+  <div class="legend"><span><i class="dot" style="background:var(--s-shallow)"></i>Shallow 3×1</span><span><i class="dot" style="background:var(--s-looped)"></i>Looped 3×2</span><span><i class="dot" style="background:var(--s-deep)"></i>Deep 6×1</span></div>
+  <p class="read" id="blocks-text"></p>
+  <p class="note">Middle readouts use the final layer norm and output head on a block that was never trained to be read. That makes mid-model numbers rough. Compare shapes at the same block, not mid-model scores with final ones.</p>
+</section>
+
+<section id="where" aria-labelledby="h-where">
+  <h2 id="h-where">Where the perplexity gap lives: looped closes about half of it on every kind of protein</h2>
+  <p class="read">We split the 10,326 held-out proteins into fifths three ways and asked, in each fifth, how much of the shallow-to-deep gap the looped model closes. Shallow sits at 0%, deep at 100%. The dashed line marks 50%. The number under each name is the size of that fifth's gap (perplexity, shallow minus deep).</p>
+  <div id="splits" class="split"></div>
+  <p class="read" id="where-text"></p>
+</section>
+
+<section id="mean" aria-labelledby="h-mean">
+  <h2 id="h-mean">What it means</h2>
+  <ul id="mean-list"></ul>
+</section>
+
+<section id="trust" aria-labelledby="h-trust">
+  <h2 id="h-trust">How far to trust this</h2>
+  <ul>
+    <li><b>Two seeds per shape.</b> Mid-model contact readouts differ a lot between seeds (looped seed 1 finds long contacts only at block 5). The end-of-model numbers match the full scoreboard exactly.</li>
+    <li><b>ESM-2 35M is our yardstick for "hard" and "needs storage".</b> It is a proxy. A protein that ESM-2 35M finds easy probably has many relatives in the training data, but we did not measure family sizes directly.</li>
+    <li><b>Our held-out set has close relatives in our training data.</b> We only removed exact copies. That affects every shape the same way, so the comparison between shapes stays fair.</li>
+    <li><b>Same masks everywhere.</b> Every model hides the same 15% of letters in every protein, as in the scoreboard.</li>
+  </ul>
+  <p class="note">Data: <code>scripts/protein_depth_probe.py</code> (GPU, under 3 minutes) then <code>scripts/protein_depth_probe_export.py</code>. Summary in <code>results/protein/depth_probe/summary.json</code>. Built <span id="built"></span>.</p>
+</section>
+
+</main>
+<script>
+const D = __DATA__;
+{
+const C = {shallow: "var(--s-shallow)", looped: "var(--s-looped)", deep: "var(--s-deep)"};
+const LABEL = {shallow: "Shallow 3×1", looped: "Looped 3×2", deep: "Deep 6×1"};
+const mean = a => a.reduce((x, y) => x + y, 0) / a.length;
+const f = (v, d) => v.toFixed(d);
+const B = D.by_block;
+const avgAt = (s, k, i) => mean(B[s].map(r => r[k][i]));
+
+// predictions and verdicts
+const G = D.groups;
+const closed = r => (r.shallow - r.looped) / (r.shallow - r.deep);
+const rangePct = g => { const v = G[g].rows.map(closed); return `${Math.round(Math.min(...v) * 100)}–${Math.round(Math.max(...v) * 100)}%`; };
+const pass2 = k => avgAt("looped", k, 5) - avgAt("looped", k, 2);
+document.getElementById("pred").innerHTML = [
+  ["mixed", "Partly", `Prediction 1: looped's second pass should help the structure scores a lot and perplexity much less. It helped all three in absolute terms (perplexity ${f(avgAt("looped", "ppl", 2), 1)} to ${f(avgAt("looped", "ppl", 5), 1)}, long contacts ${f(avgAt("looped", "long", 2), 3)} to ${f(avgAt("looped", "long", 5), 3)}). Next to deep's last three blocks, it matches on long contacts and gives about half the perplexity gain. That fits the story, but the mid-model readouts are rough.`],
+  ["no", "Not seen", `Prediction 2: the perplexity gap should sit on hard proteins, and on proteins where a bigger model helps most. Looped closes ${rangePct("difficulty")} of the gap across difficulty fifths and ${rangePct("capacity")} across the "bigger model helps" fifths. The share hardly moves.`],
+].map(([c, t, s]) => `<div><span class="tag ${c}">${t}</span><p class="read">${s}</p></div>`).join("");
+
+// check 1 curves
+const CUR = [{k: "ppl", name: "Perplexity (lower is better)", d: 0, cap: 22}, {k: "q3", name: "Helix / strand / coil (Q3)", d: 2}, {k: "long", name: "Long-range contacts", d: 2}];
+const host = document.getElementById("curves");
+host.innerHTML = CUR.map((c, j) => `<div><h3 style="font-size:.95rem;margin-bottom:6px">${c.name}</h3><div class="fig"><svg id="cv${j}" role="img" aria-label="${c.name} after each block for shallow, looped and deep"></svg></div></div>`).join("");
+const draws = CUR.map((c, j) => () => {
+  const s = document.getElementById("cv" + j), W = s.clientWidth, H = s.clientHeight;
+  if (!W || !H) return;
+  const L = 40, R = 10, T = 12, Bm = 30;
+  const all = Object.values(B).flatMap(rs => rs.flatMap(r => r[c.k]));
+  let lo = Math.min(...all), hi = Math.max(...all);
+  if (c.cap) hi = Math.min(hi, c.cap);
+  const pad = (hi - lo) * 0.06; lo -= pad; hi += pad;
+  const xs = b => L + (b - 1) / 5 * (W - L - R), yv = v => T + (hi - Math.min(v, hi)) / (hi - lo) * (H - T - Bm);
+  const ticks = Array.from({length: 5}, (_, i) => lo + (hi - lo) * i / 4);
+  let out = ticks.map(t => `<line x1="${L}" x2="${W - R}" y1="${yv(t)}" y2="${yv(t)}" stroke="var(--grid)"/><text x="${L - 6}" y="${yv(t) + 4}" text-anchor="end">${t.toFixed(c.d)}</text>`).join("");
+  const xm = (xs(3) + xs(4)) / 2;
+  out += `<line x1="${xm}" x2="${xm}" y1="${T}" y2="${H - Bm}" stroke="var(--muted)" stroke-dasharray="3 3"/><text x="${xm + 4}" y="${T + 10}">pass 2</text>`;
+  out += [1, 2, 3, 4, 5, 6].map(b => `<text x="${xs(b)}" y="${H - 10}" text-anchor="middle">${b}</text>`).join("");
+  for (const sh of ["shallow", "deep", "looped"]) for (const r of B[sh]) {
+    out += `<polyline fill="none" stroke="${C[sh]}" stroke-width="1.9" ${r.seed ? 'stroke-dasharray="5 4"' : ""} points="${r[c.k].map((v, i) => xs(i + 1).toFixed(1) + "," + yv(v).toFixed(1)).join(" ")}"/>`;
+    const lv = r[c.k][r[c.k].length - 1];
+    out += `<circle cx="${xs(r[c.k].length)}" cy="${yv(lv)}" r="3" fill="${C[sh]}"/>`;
+  }
+  s.innerHTML = out;
+});
+const ro = new ResizeObserver(() => draws.forEach(d => d()));
+CUR.forEach((c, j) => ro.observe(document.getElementById("cv" + j)));
+
+document.getElementById("blocks-text").textContent =
+  `At block 3, the looped model (end of its first pass) reads ${f(avgAt("looped", "ppl", 2), 1)} perplexity and deep reads ${f(avgAt("deep", "ppl", 2), 1)}. Both are worse than shallow's finished ${f(avgAt("shallow", "ppl", 2), 1)}, because both were trained to hand on to later blocks, not to answer at block 3. Over its second pass the looped model gains ${f(-pass2("ppl"), 2)} perplexity, ${f(pass2("q3"), 3)} Q3 and ${f(pass2("long"), 3)} long contacts. Deep gains ${f(avgAt("deep", "ppl", 2) - avgAt("deep", "ppl", 5), 2)}, ${f(avgAt("deep", "q3", 5) - avgAt("deep", "q3", 2), 3)} and ${f(avgAt("deep", "long", 5) - avgAt("deep", "long", 2), 3)} over its last 3 blocks. So the reused blocks do real work on every score. Next to deep's last three blocks they match on long contacts, get ${Math.round(pass2("q3") / (avgAt("deep", "q3", 5) - avgAt("deep", "q3", 2)) * 100)}% of the Q3 gain and ${Math.round(-pass2("ppl") / (avgAt("deep", "ppl", 2) - avgAt("deep", "ppl", 5)) * 100)}% of the perplexity gain. Deep starts its second half from a worse point, so part of its larger perplexity gain is catching up. Long contacts appear late in both shapes, in the last two or three blocks.`;
+
+// check 2 rows
+const NAMES = {
+  difficulty: ["Easiest fifth", "2nd", "Middle", "4th", "Hardest fifth"],
+  capacity: ["Bigger model helps least", "2nd", "Middle", "4th", "Bigger model helps most"],
+  length: ["Shortest fifth", "2nd", "Middle", "4th", "Longest fifth"],
+};
+const TITLE = {difficulty: "By how hard ESM-2 35M finds the protein", capacity: "By how much a bigger model helps (ESM-2 35M over 8M)", length: "By protein length"};
+const X = p => (4 + Math.max(-0.1, Math.min(1.1, p)) / 1.2 * 92 + 0.1 / 1.2 * 92).toFixed(2) + "%";
+document.getElementById("splits").innerHTML = Object.keys(NAMES).map(g => `<h3>${TITLE[g]}</h3><div class="gap">` +
+  G[g].rows.map((r, i) => {
+    const p = closed(r);
+    return `<div class="row"><div class="name"><b>${NAMES[g][i]}</b><span>gap ${f(r.shallow - r.deep, 2)} · ${r.n} proteins</span></div>
+      <div class="track" role="img" aria-label="${NAMES[g][i]}: shallow ${f(r.shallow, 2)}, looped ${f(r.looped, 2)}, deep ${f(r.deep, 2)}">
+        <div class="line"></div><div class="half" style="left:${X(0.5)}"></div>
+        <i class="pt" style="left:${X(0)};background:${C.shallow}" title="Shallow ${f(r.shallow, 2)}"></i>
+        <i class="pt" style="left:${X(1)};background:${C.deep}" title="Deep ${f(r.deep, 2)}"></i>
+        <i class="pt" style="left:${X(p)};background:${C.looped}" title="Looped ${f(r.looped, 2)}"></i>
+        <span class="tick" style="left:${X(0)}">shallow ${f(r.shallow, 2)}</span><span class="tick" style="left:${X(1)}">deep ${f(r.deep, 2)}</span></div>
+      <div class="pct">${Math.round(p * 100)}%</div></div>`;
+  }).join("") + `</div>`).join("");
+const d0 = G.difficulty.rows;
+document.getElementById("where-text").textContent =
+  `The share closed stays near half in every fifth, on all three splits. What changes is the size of the gap: deep's extra weights help most in absolute terms on proteins ESM-2 35M finds easy (gap ${f(d0[0].shallow - d0[0].deep, 2)}) and least on the hardest (gap ${f(d0[4].shallow - d0[4].deep, 2)}). Easy proteins are likely ones with many relatives in the data, where there is a lot to learn. Per protein, the looped-minus-deep gap does not track "bigger model helps" at all (correlation ${f(D.corr_gap_capacity, 2)}).`;
+
+// meaning
+document.getElementById("mean-list").innerHTML = [
+  `<b>The simple storage story is weaker than we thought.</b> If missing storage were the whole reason, the shortfall should pile up where storage matters most. It doesn't. Looped is about halfway between shallow and deep on every kind of protein.`,
+  `<b>Two explanations still fit.</b> Storage spread thinly over everything (every protein needs some family knowledge). Or a looped model learns perplexity more slowly from the same letters. The gap growing during training (0.08 to 0.18) leans toward storage, but these checks can't separate the two.`,
+  `<b>The test that separates them is a teacher.</b> Training with ESM-2's soft answers (distillation) hands knowledge over more efficiently. If looped catches deep under a teacher, the gap was slow learning. If the gap stays, it was storage.`,
+  `<b>Why structure behaves differently is still open.</b> The second pass clearly helps structure. Structure scores also only need a probe to find the pattern somewhere in the model, which may saturate at this size.`,
+].map(s => `<li>${s}</li>`).join("");
+document.getElementById("built").textContent = D.generated;
+}
+</script>
+</body>
+</html>

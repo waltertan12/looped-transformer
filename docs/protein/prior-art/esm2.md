@@ -70,7 +70,7 @@ All of it is real protein sequence. Neither ESM-2 nor we train on generated sequ
 | Source | UniRef50 release 2021_04 (GitHub table) | UniRef50 downloaded 2026-12-07 |
 | What one training example is | For each UniRef50 cluster, a random member from its UniRef90 sub-clusters (GitHub table says "UR50 (sample UR90)", exact rule from memory) | The UniRef50 representative sequence only, one per cluster |
 | Size | About 60M clusters, about 140M UniRef90 members (from memory) | 41.2M sequences, 12.7B letters |
-| Length | Cropped to 1,024 positions (from memory) | Proteins of 1,022 letters or fewer |
+| Length | Cropped to 1,024 positions (from memory) | Long proteins cropped to 1,022 letters at a random start, each time they are drawn |
 | Held out | A share of UniRef50 clusters, with similar training sequences removed (from memory) | Swiss-Prot (reviewed) proteins created after May 2021: 10,326 after removing exact repeats. Only exact copies are removed from training |
 | How much was read | About 1 trillion letters (500k steps × 2M tokens, from memory) | 2.5B letters per run (5B in P2a), about a fifth of one pass over the data |
 

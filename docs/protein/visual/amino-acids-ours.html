@@ -3,15 +3,15 @@
 <head>
 <meta charset="utf-8">
 <title>Our Amino Acid Map</title>
-<meta name="claude:search" content="An interactive map of how small protein language models trained from scratch store the 20 amino acids, compared with ESM-2 8M and an untrained model. Points are coloured by side-chain chemistry; pick a model to redraw the map, see nearest neighbours, clustering scores and how chemistry appears during training. Like a PCA scatter plot of word embeddings, for amino acids.">
+<meta name="claude:search" content="An interactive map of how small protein language models trained from scratch store the 20 amino acids, compared with ESM-2 8M and an untrained model. Points are colored by side-chain chemistry; pick a model to redraw the map, see nearest neighbours, clustering scores and how chemistry appears during training. Like a PCA scatter plot of word embeddings, for amino acids.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap">
 <style>
-/* VOICE work: a results page, sibling of the ESM-2 amino-acid map (same colours, same map)
+/* VOICE work: a results page, sibling of the ESM-2 amino-acid map (same colors, same map)
    IDEA the same experiment rerun on our own models: answer first, then the map with a model picker
-   PICTURE PCA map of the 20 amino acids coloured by side-chain group; second, chemistry appearing over training
-   COLOUR plane + ink; six side-chain group colours; ESM-2 as a grey reference line
+   PICTURE PCA map of the 20 amino acids colored by side-chain group; second, chemistry appearing over training
+   COLOR plane + ink; six side-chain group colors; ESM-2 as a grey reference line
    TYPE Space Grotesk 600 + Inter
    LAYOUT one column up to 920px, hairlines between sections, boxes only for controls and tooltips */
 :root{color-scheme:light dark;--plane:light-dark(#f8f9f7,#0d0e0d);--surface:light-dark(#fcfdfb,#1a1b1a);--ink:light-dark(#101311,#eff1ee);--ink-2:light-dark(#4c524e,#c1c6c0);--muted:light-dark(#757b76,#8a908b);--grid:light-dark(#e0e4df,#2b2e2b);--axis:light-dark(#c0c6bf,#3a3e3a);--ring:light-dark(rgba(16,19,17,.10),rgba(255,255,255,.10));--g1:light-dark(#2a78d6,#3987e5);--g2:light-dark(#eb6834,#d95926);--g3:light-dark(#1baf7a,#199e70);--g4:light-dark(#eda100,#c98500);--g5:light-dark(#e87ba4,#d55181);--g6:light-dark(#008300,#0ca30c);--ref:light-dark(#8a877f,#8f8c84)}
@@ -115,7 +115,7 @@ li b{color:var(--ink)}
     <h2>Letting the computer find the groups</h2>
     <p>No labels given: clustering splits the 20 amino acids into 6 groups from the model's numbers alone. The adjusted Rand index (ARI) scores the match with the chemistry groups: 0 is random, 1 is exact.</p>
     <div class="two" id="clus"></div>
-    <p class="note">Chips are coloured by chemistry group, so a one-colour row is a clean match. Chance comes from scoring the same clusters against shuffled labels 2,000 times.</p>
+    <p class="note">Chips are colored by chemistry group, so a one-color row is a clean match. Chance comes from scoring the same clusters against shuffled labels 2,000 times.</p>
   </section>
 
   <section>
@@ -249,7 +249,7 @@ const D = {"groups":{"A":"greasy (aliphatic)","V":"greasy (aliphatic)","L":"grea
   // what this shows
   document.getElementById("proved").innerHTML = [
     `<b>Shows:</b> our training run learns real chemistry, not just letter counts. Every trained model clears chance by a wide margin on all three tests, the untrained one doesn't, and none of 2,000 label shuffles reached any trained model's nearest-neighbour score.`,
-    `<b>Shows:</b> on this test, our small models are already about where ESM-2 8M is, although they trail it on perplexity and contacts. The amino-acid table is learned early and cheaply. The hard part of protein modelling is elsewhere.`,
+    `<b>Shows:</b> on this test, our small models are already about where ESM-2 8M is, although they trail it on perplexity and contacts. The amino-acid table is learned early and cheaply. The hard part of protein modeling is elsewhere.`,
     `<b>Recurring pattern:</b> k-means puts cysteine (7 of 8 models) and histidine (6 of 8) with the aromatic group (F W Y), and valine, leucine, isoleucine and methionine always form one cluster. ESM-2 instead puts histidine with the bases.`,
     `<b>Doesn't show:</b> anything about loops. All three shapes share the same embedding table, and the differences between them here are a letter or two, within the spread between seeds.`,
     `<b>Doesn't show:</b> structure. These are the 20 letters on their own, before the model reads any protein.`,

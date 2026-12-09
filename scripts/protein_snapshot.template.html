@@ -11,7 +11,7 @@
 /* VOICE work: a lab-meeting brief for two people choosing a direction
    IDEA a project status handout: where we are, what we found, what's on the table
    PICTURE "where every model lands" rows: shallow, looped, deep, deep 5B, ESM-2 8M on each score
-   COLOUR plane + ink; shallow blue, looped orange, deep green, ESM-2 grey (same as the other protein pages)
+   COLOR plane + ink; shallow blue, looped orange, deep green, ESM-2 grey (same as the other protein pages)
    TYPE Space Grotesk 600 + Inter
    LAYOUT one column up to 920px, hairlines between sections, tables in scrollers, stacks below 600px */
 :root{color-scheme:light dark;--plane:light-dark(#f9f9f7,#0d0d0d);--surface:light-dark(#fcfcfb,#1a1a19);--ink:light-dark(#0b0b0b,#f0efec);--ink-2:light-dark(#52514e,#c3c2b7);--muted:light-dark(#76746e,#98968f);--grid:light-dark(#e1e0d9,#2c2c2a);--axis:light-dark(#c3c2b7,#383835);--ring:light-dark(rgba(11,11,11,.10),rgba(255,255,255,.10));--s-shallow:light-dark(#2a78d6,#3987e5);--s-looped:light-dark(#eb6834,#d95926);--s-deep:light-dark(#1baf7a,#199e70);--s-ref:light-dark(#6f6d66,#a9a79f);--band:light-dark(rgba(27,175,122,.16),rgba(25,158,112,.22));--ok:light-dark(#0b7a50,#3fc28e);--no:light-dark(#b0302f,#ef6b6b)}
@@ -102,7 +102,7 @@ li b{color:var(--ink)}
   <h2 id="h-done">What we did</h2>
   <div class="time">
     <div class="trow"><span class="when">2026-11-24</span><b>P0 · ESM-2's amino acids</b><p>Read ESM-2's table of 20 amino-acid vectors. It groups them by side-chain chemistry (70% nearest neighbour in the same group, chance 14%). CPU only.</p></div>
-    <div class="trow"><span class="when">2026-12-07</span><b>P1 · Build</b><p>Our own model code (reproduces ESM-2 8M's outputs exactly), the UniRef50 data store (31 GB), the three-score scoreboard, the live dashboard. Scored ESM-2 8M, 35M and random weights as references.</p></div>
+    <div class="trow"><span class="when">2026-12-07</span><b>P1 · Build</b><p>Our own model code (reproduces ESM-2 8M's outputs exactly), the UniRef50 data store (13 GB, plus the 9 GB download), the three-score scoreboard, the live dashboard. Scored ESM-2 8M, 35M and random weights as references.</p></div>
     <div class="trow"><span class="when">Night of 12-07</span><b>P2a · Copy ESM-2 8M</b><p>Deep 6-block model, 2 seeds, 5 billion letters each, 7 hours side by side. Set the seed noise floor and the per-try budget (2.5 billion letters).</p></div>
     <div class="trow"><span class="when">2026-12-08</span><b>P2b · Shallow vs looped vs deep</b><p>Three shapes, 2 seeds each, 2.5 billion letters each, same schedule. About 9 hours of GPU time. Tests the hypothesis that loops can stand in for weights.</p></div>
     <div class="trow"><span class="when">2026-12-08</span><b>P0 on our models</b><p>The amino-acid test rerun on all 8 models we trained, an untrained one and ESM-2 8M. CPU only.</p></div>

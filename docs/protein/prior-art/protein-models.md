@@ -30,6 +30,6 @@ An encoder-only masked language model (BERT style) trained on single protein seq
 - **Bigger stops paying for some tasks.** On ProteinGym (variant-effect benchmark), gains flatten past about 1B weights. Perplexity keeps improving, task scores don't always follow.
 - **Data and recipe matter as much as size.** AMPLIFY and ESM C report small models matching much larger ESM-2s through data curation, longer training of the small model, and SwiGLU / RMSNorm-style blocks.
 - **Structure as input helps embeddings** (SaProt, ESM3), at the cost of needing structures (or predicted ones).
-- **Retrieval helps generation and fitness** (PoET): conditioning on relatives at question time instead of memorising them.
+- **Retrieval helps generation and fitness** (PoET): conditioning on relatives at question time instead of memorizing them.
 
 What this means for our track is written as candidate levers in `../ideas.md` ("Ways to improve our models").

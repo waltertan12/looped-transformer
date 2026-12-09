@@ -27,6 +27,7 @@ Train ESM-2-style protein models from scratch and score them against ESM-2 8M; c
 - **[Training dashboard](protein/visual/training.html)**: progress, scores against ESM-2 8M, and training curves for every run (live from P1 task 7 on)
 - **[Snapshot](protein/visual/snapshot.html)**: all protein work so far, findings, and the open decisions
 - **[Results](protein/visual/results.html)**: shallow vs looped vs deep. Loops match the deep model on structure, not on perplexity
+- **[Why loops lag on perplexity](protein/visual/depth-probe.html)**: the looped model closes about half the perplexity gap on every kind of protein, not just hard ones
 - **[Our amino-acid map](protein/visual/amino-acids-ours.html)**: our own trained models sort amino acids by chemistry about as well as ESM-2 8M
 - **[Amino acid map (P0)](protein/visual/p0-amino-acids.html)**: a protein model that only read letters sorts the amino acids by chemistry
 

@@ -12,9 +12,32 @@ Card format: **Question** · **Options** (with what each outcome would tell us) 
 |---|---|---|---|
 | [PD-004](#pd-004) | Which experiment next: firm up P2b, push the loop question, or move to better training / biology? | A (third seed) then F (distillation), with E (speed) done first as engineering | 3.6 h per option, more for some |
 | [PD-005](#pd-005) | Make training faster before the next run? | Yes | none to decide, about 1 h of short GPU tests |
+| [PD-007](#pd-007) | How to test biology levers (D) then distillation (F). Walter chose D then F | PD-005 speed first, then 0.5B pilots on deep: baseline, 25% masking, UniRef90 sampling | about 45 min per pilot pair |
 | [PD-006](#pd-006) | Set up the shared machine for two people now? | Yes, while the GPU is idle | none |
 
 Snapshot of all work so far, for this discussion: `visual/snapshot.html` ([GitHub Pages](https://waltertan12.github.io/looped-transformer/protein/visual/snapshot.html), [claude.ai copy](https://claude.ai/artifact/NUfsYbJ1zTRN2Hmc19VM4X), slug adecf2f4-2967-46b3-9264-35641e2bd33c).
+
+---
+
+## PD-007 · Biology levers, then distillation: how to test them (open, 2026-12-08 night) {#pd-007}
+
+**Walter's direction (2026-12-08 night).** Run D (biology levers) then F (distillation). Build UniRef90 sampling regardless, because ESM-2 used it and it sets up longer runs. The UniRef90 download started that night (about 54 GB, see below). What follows is Claude's design for the open parts. Walter can change any line.
+
+**Why ask now.** D is several training runs (over 30 GPU minutes), and the order and pilot length decide what the results can tell us.
+
+**What UniRef90 sampling is and costs.** ESM-2 picks a random UniRef50 cluster, then a random UniRef90 member inside it, so each family shows up as many real variants. We train on one representative per cluster. Build: download `uniref90.fasta.gz` (32.7 GB, 125.7M sequences) and `uniref50.xml.gz` (21.3 GB, the only file that says which UniRef90 members sit in which UniRef50 cluster). About 35-50 min of download at the speed we saw. Then a CPU build of a few hours (stream the XML for the mapping, regroup the sequences by cluster) into a store of roughly 35-40 GB of disk. Disk free: 3.4 TB. RAM: fine if the mapping is sorted on disk, not held in a Python dict. Training change: small (pick cluster, then member). **Blunt caveat:** at 2.5B letters we see each UniRef50 cluster about 0.2 times, so we never repeat a sequence. ESM-2 read roughly 60 passes' worth of UniRef50 (from memory), where UniRef90 sampling mostly prevents repeating the same sequence. At our budget the gain may be small. It should matter more for longer runs (option H).
+
+**Proposed D pilots.** Deep 6x1 (the ESM-2 copy, so results are about protein modeling, not loops), 0.5B letters each with its own learning-rate schedule, 2 seeds each, two at a time (about 45 min per pair, less after PD-005).
+1. Baseline: today's data and recipe. Needed because our 2.5B runs are mid-schedule at 0.5B.
+2. Masking rate 25% instead of 15%. Scoreboard stays at 15%.
+3. UniRef90 sampling (once the store is built).
+4. Optional: drop fragments and low-complexity sequences.
+Rule written before: a lever counts if both seeds beat baseline by more than the 0.5B seed gap. Winners get confirmed at 2.5B.
+
+**Proposed F pilot (after D).** Teacher ESM-2 35M, loss = half true-letter cross-entropy plus half match-the-teacher (KL at the hidden letters), on deep and looped, 0.5B letters first. If looped closes the perplexity gap to deep under a teacher, the gap was slow learning, not storage ([log](research-log.md#log-depth-probe)).
+
+**Open choices for Walter.** Pilot length (0.5B is cheap but may miss late effects), whether to do PD-005 speedups first (recommended: they make every pilot faster), and teacher size (35M recommended, 150M is stronger and slower).
+**Status.** Open. Download running.
 
 ---
 
@@ -23,7 +46,7 @@ Snapshot of all work so far, for this discussion: `visual/snapshot.html` ([GitHu
 **Question.** fchow is joining. Do we apply the staged multi-person setup now: one checkout per person, shared data, results and checkpoints under `/mnt/data/shared/loop-transformer/`, one shared GPU lock with an owner field, and the "Working together" rules in `CLAUDE.md` and `docs/README.md`?
 
 **Options.**
-- **A. Apply now.** The GPU is idle, so moving the 31 GB data folder and the checkpoints is safe. Needs Walter first: `sudo usermod -aG shareddata walter`, and add fchow as a GitHub collaborator.
+- **A. Apply now.** The GPU is idle, so moving the 22 GB data folder and the checkpoints is safe. Needs Walter first: `sudo usermod -aG shareddata walter`, and add fchow as a GitHub collaborator.
 - **B. Apply after the next experiment.** Keeps things stable for one more run, but every run written before the move has to be moved later.
 - **C. Keep one shared checkout.** Simplest, but two Claude sessions editing one working tree will collide, and commits can't be told apart.
 
@@ -69,7 +92,7 @@ Snapshot of all work so far, for this discussion: `visual/snapshot.html` ([GitHu
 **Recommendation (updated 2026-12-08 evening).** PD-005 first (speed, engineering). Then A (third seed, protects the headline claim). Then choose between B (does more looping close the perplexity gap?) and F (does a teacher close it?). F is likely the bigger win in absolute scores, B is the purer loop question. G can run on the CPU at any time, in parallel. D after that.
 
 **Needs Walter?** Yes (GPU time over 30 minutes, and it sets the direction). Also: the GPU is free now, which is the window for the staged multi-person setup (`docs/proposals/2026-12-08-collaboration.md`).
-**Status.** Open.
+**Status.** Direction chosen 2026-12-08 night: D then F (design in PD-007). Depth checks run first ([log](research-log.md#log-depth-probe)).
 
 ---
 
@@ -138,7 +161,7 @@ Snapshot of all work so far, for this discussion: `visual/snapshot.html` ([GitHu
 
 **What was considered.** Secondary structure as a stand-alone task, contacts, mutation effects, masked-letter training, synthetic toys (coevolution model, HP lattice), signal peptides, genetic-code tasks, and distilling ESM-2 into a small or looped model. The full list, with what each means, is in `ideas.md`. An earlier draft of this card proposed secondary structure first. It was written before Walter chose and is replaced by this one.
 
-**Decision.** Train ESM-2-style protein models from scratch (masked-letter training on raw sequences, no structures, no alignments) on the RTX 5090. Copy ESM-2 8M's shape for the deep model, compare shallow and looped versions (PD-002), and score everything on a fixed scoreboard against ESM-2 8M. This is not distillation: ESM-2 is the yardstick, never the teacher. Loops are one thread, not the whole point. The goal is to learn protein modelling by improving training. We focus on biology levers (sampling across families, context length, masking, when knowledge appears), not generic ML tuning.
+**Decision.** Train ESM-2-style protein models from scratch (masked-letter training on raw sequences, no structures, no alignments) on the RTX 5090. Copy ESM-2 8M's shape for the deep model, compare shallow and looped versions (PD-002), and score everything on a fixed scoreboard against ESM-2 8M. This is not distillation: ESM-2 is the yardstick, never the teacher. Loops are one thread, not the whole point. The goal is to learn protein modeling by improving training. We focus on biology levers (sampling across families, context length, masking, when knowledge appears), not generic ML tuning.
 
 **Parts Walter agreed to (2026-12-07):**
 - Score checkpoints during training (every 250M letters), not only at the end. Log every checkpoint and show the curves on an HTML page, like the looped-math training-curves page.
