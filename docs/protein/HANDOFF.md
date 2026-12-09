@@ -10,8 +10,9 @@ Walter wants to learn protein modeling and ML research. Target (PD-001): train E
 - **What:** one full pass (11.8B letters) for deep 6x1, shallow 3x1, looped 3x2, seed 0, UniRef90 sampling, `--attn flex`. Card [PD-008](decisions.md#pd-008). Runs `e1-u90-<shape>-s0`.
 - **How:** `scripts/protein_e1_queue.sh` (lane A deep, lane B shallow then looped). Log `results/protein/e1-queue.log`, per-run logs `results/protein/e1-logs/`. Dashboard loop refreshes `visual/training.html` every 15 min.
 - **Launched 2026-12-09 17:30 EST. Expected finish:** shallow about 00:00, deep about 06:20, looped about 09:30 on 2026-12-10, then full scoreboards. About 16-17 h in total.
+- **Seed 1 (added 17:50, Walter chose option B):** `scripts/protein_e1_seed1_queue.sh` (lock entry `e1s1-waiting`) waits for the seed-0 queue to print "ALL DONE", then runs `e1-u90-<shape>-s1` the same way. Expected finish about 01:30 EST 2026-12-11. If the seed-0 queue fails, seed 1 does not start (by design). Restart seed 1 alone with `nohup scripts/protein_e1_seed1_queue.sh >> results/protein/e1-queue.log 2>&1 &` after seed 0 has "ALL DONE".
 - **If a lane died:** read `results/protein/e1-logs/<run>.log`. Fix the cause. Rerun `nohup scripts/protein_e1_queue.sh >> results/protein/e1-queue.log 2>&1 &` (it skips runs with a `DONE` file and resumes others from `last.pt`).
-- **After it finishes:** compare with ESM-2 8M, with P2a (deep 5B) and P2b/P2c (2.5B), and compute the loop gap share. Then Walter decides the next step (F, distillation, is still open in PD-007).
+- **After both seeds finish:** compare (seed means) with ESM-2 8M, with P2a (deep 5B) and P2b/P2c (2.5B), and compute the loop gap share. Then Walter decides the next step (F, distillation, is still open in PD-007).
 
 ## Update 2026-12-09 late morning
 

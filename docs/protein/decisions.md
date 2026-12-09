@@ -11,7 +11,7 @@ Card format: **Question** · **Options** (with what each outcome would tell us) 
 | Card | Question | Claude's recommendation | GPU cost |
 |---|---|---|---|
 | [PD-004](#pd-004) | Which experiment next: firm up P2b, push the loop question, or move to better training / biology? | A (third seed) then F (distillation), with E (speed) done first as engineering | 3.6 h per option, more for some |
-| [PD-008](#pd-008) | One full pass (11.8B letters) for deep, shallow, looped | Decided (Walter, 2026-12-09): run it, seed 0, then decide | about 16-17 h GPU |
+| [PD-008](#pd-008) | One full pass (11.8B letters) for deep, shallow, looped | Decided (Walter, 2026-12-09): run it, seed 0 then seed 1, then decide | about 32 h GPU |
 | [PD-005](#pd-005) | Make training faster before the next run? FlexAttention brief added 2026-12-09 | Done: A chosen, all tests pass, 1.26-1.31x faster, use `--attn flex` | none |
 | [PD-007](#pd-007) | Biology levers (D) then distillation (F) | Done: UniRef90 sampling made no clear difference (P2c). Next: F, distillation, needs teacher size and pilot length | F: under 1 h pilot, about 7 h full |
 | [PD-006](#pd-006) | Set up the shared machine for two people now? | Yes, while the GPU is idle | none |
@@ -38,6 +38,8 @@ Snapshot of all work so far, for this discussion: `visual/snapshot.html` ([GitHu
 3. Scaling: deep at 2.5B (P2b/P2c), 5B (P2a) and 11.8B (E1), each with its own schedule.
 
 **Status.** Launched 2026-12-09 17:30 EST (see `HANDOFF.md`).
+
+**Added 2026-12-09 17:50 EST (Walter: option B).** Claude had set up seed 0 only, without asking. Walter chose to add seed 1 after seed 0, so the results can be read against seed noise. `scripts/protein_e1_seed1_queue.sh` waits for the seed-0 queue to end with "ALL DONE", then runs the same three shapes with seed 1 (`e1-u90-<shape>-s1`). Seed 1 adds about 16 h: all done about 01:30 EST on 2026-12-11. If seed 0 already answers the question, stop seed 1 before it starts (kill the waiting script by its PID from `scripts/lock.py show`, entry `e1s1-waiting`). Readouts above use the mean of the two seeds, and a difference counts only if both seeds agree on its direction.
 
 ---
 
