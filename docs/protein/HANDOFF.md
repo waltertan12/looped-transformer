@@ -5,8 +5,9 @@ _Rewritten 2026-12-07 23:30 EST. Update it whenever the running state changes._
 ## What this project is
 Walter wants to learn protein modeling and ML research. Target (PD-001): train ESM-2-style protein models from scratch on the RTX 5090, score them on a fixed scoreboard against ESM-2 8M, then compare shallow / looped / deep versions and iterate on biology levers. Loops are one thread, not the whole point. Walter decides every open card. In a brainstorm, list options and stop: do not write plans around one option.
 
-## Running now (updated 2026-12-09 05:31 EST)
+## Running now (updated 2026-12-09 06:02 EST)
 
+- **06:02 check-in:** looped pair at 2.30B letters, healthy, no errors. 2.25B checkpoint (seed 0 / seed 1): perplexity 15.63 / 15.57, Q3 0.696 / 0.697, long contacts 0.083 / 0.092. P2b looped at 2.25B: 15.58 / 15.55, 0.699 / 0.694, 0.076 / 0.101. Level. Looped done about 06:20, then shallow (about 08:15).
 - **05:31 check-in:** looped pair at 1.95B letters, healthy, no errors. 1.75B checkpoint (seed 0 / seed 1): perplexity 15.76 / 15.68, Q3 0.690 / 0.695, long contacts 0.082 / 0.086. P2b looped at 1.75B: 15.71 / 15.67, 0.694 / 0.693, 0.076 / 0.083. Level. Looped done about 06:20, then shallow.
 - **05:00 check-in:** looped pair at 1.58B letters, healthy, no errors. 1.5B checkpoint (seed 0 / seed 1): perplexity 15.83 / 15.76, Q3 0.685 / 0.691, long contacts 0.062 / 0.085. P2b looped at 1.5B: 15.82 / 15.74, 0.691 / 0.690, 0.069 / 0.086. Level. Seed 0's contacts caught up (0.025 at 1.0B to 0.062). Looped done about 06:20.
 - **04:29 check-in:** looped pair at 1.23B letters, healthy, no errors. 1.0B checkpoint (seed 0 / seed 1): perplexity 16.02 / 16.00, Q3 0.675 / 0.679, long contacts 0.025 / 0.059. P2b looped at 1.0B: 16.04 / 15.98, 0.678 / 0.678, 0.046 / 0.047. Perplexity and Q3 level. Seed 0's long contacts are lagging (0.025, flat since 0.5B); P2b looped seeds also found contacts at different times, so watching, not acting. Looped done about 06:20.
