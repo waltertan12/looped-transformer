@@ -112,6 +112,7 @@ li b{color:var(--ink)}
 <section id="how" aria-labelledby="h-how">
   <h2 id="h-how">How a protein model learns biology from letters</h2>
   <div class="how">
+    <div><h3>The model type</h3><p>ESM-2 is a BERT-style encoder-only Transformer. Unlike a chat model, which only sees the words before the current one, every letter here can see every other letter in both directions, so a hidden letter is guessed from the whole protein around it. Our models copy that design.</p></div>
     <div><h3>The game</h3><p>Hide 15% of the letters (amino acids) in a real protein. The model guesses each one. The penalty is −log of the probability it gave the right letter: 0.69 at 50%, 3.0 at 5%. Training lowers the average. Perplexity is e to that penalty: 20 is random, ESM-2 8M reaches 12.9.</p></div>
     <div><h3>Why biology falls out</h3><p>Every sequence in the database survived evolution, so it folds and works. To guess well the model must learn which letters swap safely (chemistry), the rhythm of helices and strands (local shape), and which distant positions change together because they touch (contacts).</p></div>
     <div><h3>The three shapes</h3><p>Deep: 6 distinct blocks, ESM-2 8M's exact shape, 7.5M weights. Shallow: 3 blocks once, 3.8M. Looped: the same 3 blocks run twice, 3.8M weights with deep's compute.</p></div>

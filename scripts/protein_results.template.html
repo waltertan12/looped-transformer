@@ -103,7 +103,7 @@ li b{color:var(--ink)}
 
 <section id="setup" aria-labelledby="h-setup">
   <h2 id="h-setup">What this project tests</h2>
-  <p class="read">The models read raw amino-acid sequences, never 3D structures. They learn by guessing letters that were hidden (15% of each protein), like ESM-2. The deep model is an exact copy of ESM-2 8M's shape. The question, carried over from the looped-math project: can fewer weights, run more times, stand in for more weights?</p>
+  <p class="read">The models read raw amino-acid sequences, never 3D structures. They learn by guessing letters that were hidden (15% of each protein), like ESM-2. ESM-2 is a BERT-style encoder-only Transformer. It has no left-to-right order, so every letter can see every other letter in both directions at once, which is why guessing a hidden letter can use the whole protein around it. Our models use the same design. The deep model is an exact copy of ESM-2 8M's shape. The question, carried over from the looped-math project: can fewer weights, run more times, stand in for more weights?</p>
   <div class="shapes" id="shapes"></div>
   <div class="panel">
     <h3>The three scores</h3>
