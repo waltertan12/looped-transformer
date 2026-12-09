@@ -1,6 +1,8 @@
 # ESM-2 reference note
 
-Status: partial. The ESM-2 paper and its supplement could not be read (HTTP 403 on every bioRxiv, Science and Europe PMC route tried). Most ESM-2 training and evaluation numbers below are therefore **not verified**. What is verified is the architecture of the 8M model (from its HuggingFace config), the contact-prediction method (from Rao et al., read in the author's dissertation), the ESM-1b probe list (from the PNAS paper's PMC page), and the Frey et al. abstract.
+**Update 2026-12-09: the paper has now been read.** Walter uploaded the bioRxiv preprint v1 (posted 2022-07-21, CC-BY-NC-ND 4.0). It is saved at `papers/lin2022-esm2-biorxiv-v1.pdf`. Section 0 below lists what the paper says, with page numbers, and how our setup compares. Where section 0 disagrees with sections 1-11, section 0 wins. The older sections are kept as written.
+
+Status before 2026-12-09: partial. The ESM-2 paper and its supplement could not be read (HTTP 403 on every bioRxiv, Science and Europe PMC route tried). Most ESM-2 training and evaluation numbers below are therefore **not verified**. What is verified is the architecture of the 8M model (from its HuggingFace config), the contact-prediction method (from Rao et al., read in the author's dissertation), the ESM-1b probe list (from the PNAS paper's PMC page), and the Frey et al. abstract.
 
 How the facts were obtained: the fetch tool used for most pages is a summarizer. It returns text produced by a small model, not the page itself. Numbers taken from it are marked "summarizer fetch" and should be checked against the original before being cited.
 
@@ -10,6 +12,61 @@ Terms used below:
 - **Contact**: two residues (amino acids) in a protein that sit close together in the folded 3D structure.
 - **Attention map**: a square matrix per attention head in a transformer, giving how strongly each position attends to every other position.
 - **Precision at L**: of the top L predicted contacts (L = protein length), the fraction that are real.
+
+---
+
+## 0. Verified from the paper (read 2026-12-09)
+
+Source: Lin et al., "Language models of protein sequences at the scale of evolution enable accurate structure prediction", bioRxiv 10.1101/2022.07.20.500902 v1, file `papers/lin2022-esm2-biorxiv-v1.pdf`. Page numbers are the printed ones.
+
+**Data (supplement 1.1.1, p. 27).**
+- UniRef50, release 2021_04.
+- Validation: 0.5% of UniRef50 (about 250,000 sequences) picked at random. Every training sequence that matches a validation sequence at 50% identity or more (MMseqs search) is removed from training.
+- Removed: sequences labeled "artificial sequence" (1,027) and everything jackhmmer finds around 81 designed proteins (58,462).
+- Sampling, quoted: "we sampled a minibatch of UniRef50 sequences for each training update. We then replaced each sequence with a sequence sampled uniformly from the corresponding UniRef90 cluster. This allowed ESM-2 models to train on over 60M protein sequences."
+
+**Objective (main text p. 3, supplement p. 25).** Mask 15% of amino acids. Of those, 80% become the mask token, 10% a random token, 10% stay unchanged.
+
+**Training (supplement 1.2.4, p. 28, and Table S1, p. 21).**
+- No dropout anywhere (removed after ESM-1b, no loss seen).
+- Adam, betas 0.9 and 0.98, eps 1e-8, weight decay 0.01 (0.1 for 15B).
+- Learning rate warms up over 2,000 steps to 4e-4, then decays linearly to one tenth "over the 90% of training duration".
+- 500,000 updates of 2 million tokens each, so about 1 trillion tokens (15B model: 270,000 updates of 3.2M tokens).
+- Gradient clipping: none for 8M to 650M (clip norm 0), 1.0 for 3B and 15B.
+- Long proteins are cropped to a random 1,024-token window. BOS and EOS mark the real start and end.
+- RoPE position encoding. It helped small models, and the gain faded with size and training length.
+- 8M model: 6 layers, width 320, 20 heads (Table S1).
+
+**Ablation of UniRef90 sampling (supplement 1.2.5, p. 29, Table S2, p. 22).** A 150M model trained for 100,000 steps:
+
+| Setting | long-range P@L | long-range P@L/5 | validation perplexity |
+|---|---|---|---|
+| Baseline (with UniRef90 sampling) | 0.381 | 0.626 | 8.42 |
+| No UniRef90 sampling | 0.387 | 0.631 | 8.40 |
+| No RoPE | 0.365 | 0.599 | 8.62 |
+| Older UniRef data | 0.368 | 0.599 | 7.98 |
+
+The authors write: "We do observe a slight regression when sampling from UniRef90 clusters, however we believe this difference is small and the UniRef90 cluster sampling is likely to help for the larger models." So **ESM-2's own test found no gain from UniRef90 sampling**, at about 200 billion tokens. They kept it on the belief that it helps bigger models. Our P2c result (no clear change at 2.5B letters) agrees with their test.
+
+**Reported scores.** The 8M model reaches perplexity 10.45 on their validation set after 270,000 updates (main text p. 4). This is not comparable with our 12.86 for ESM-2 8M, which is measured on our own held-out set.
+
+### Our setup compared with the paper
+
+| | ESM-2 8M (paper) | Ours (P2b / P2c) | Matters? |
+|---|---|---|---|
+| Architecture | 6 layers, 320 wide, 20 heads, RoPE, no dropout | same (deep 6x1) | no |
+| Masking | 15%, 80/10/10 | same | no |
+| Crop | random 1,024 tokens, BOS/EOS | random 1,022 letters plus BOS/EOS (1,024 tokens) | no |
+| Optimizer | Adam 0.9/0.98, eps 1e-8, wd 0.01 | AdamW, same numbers | no |
+| LR schedule | warm-up 2,000 steps to 4e-4, linear to 1/10 | same shape, decayed over all steps after warm-up | small |
+| Gradient clipping | none | clip norm 1.0 | small, probably |
+| Batch | 2M tokens | 250k letters (8x smaller) | yes: more, noisier steps per letter |
+| Letters seen | about 1 trillion | 2.5-5 billion (200-400x fewer) | yes: the main gap |
+| Data | UniRef50 2021_04 | UniRef50 downloaded 2026-12-07 (bigger) | small |
+| UniRef90 sampling | pick UniRef50 cluster, then a random UniRef90 member | same in P2c, off in P2b | P2c says no difference at 2.5B |
+| Held-out rule | drop training sequences 50%+ identical to validation | P2b: exact copies. P2c: whole UniRef90 clusters holding a held-out protein (90%+ relatives) | yes: ours is looser, so our perplexity can be a little optimistic |
+| Designed-protein filter | yes | no | small |
+| Token dropout | in the released code (not described in the paper text) | yes | no |
 
 ---
 
