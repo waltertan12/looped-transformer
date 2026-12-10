@@ -249,3 +249,30 @@ First of the six E1 runs to finish. `e1-u90-shallow-s0`, shape 3x1, one full pas
 **Caution.** This is one seed, on the quick scoreboard, for one shape. Seed 1 and the full scoreboards come later, and the shape comparison needs deep and looped, which are still running.
 
 **Still to run:** deep seed 0 (at 6.4B, due about 05:30), looped seed 0 (just started, due about 09:30), then all three seed-1 runs, due about 01:30 on 2026-12-11. The full scoreboards for the seed-0 runs follow once all three lanes are finished.
+
+## 2026-12-10 06:05 · E1 deep seed 0 done: the deep-to-shallow gap widens with more data {#log-e1-deep-s0}
+
+`e1-u90-deep-s0`, shape 6x1, one full pass of 11.8B letters in 12 h 35 min at about 265k letters/s while sharing the GPU. No crash, no restart, no intervention. Lane A exited cleanly and released its lock entry, leaving looped alone on the GPU, where it immediately sped up from 259k to 538k letters/s.
+
+**Quick scoreboards, final checkpoints.** Every row is a quick scoreboard on 90 proteins except the ESM-2 row, which is a full scoreboard. E1's own full scoreboards run after looped finishes, so they do not exist yet.
+
+| Run | Shape | Letters | Perplexity | Q3 | Long contacts |
+|---|---|---|---|---|---|
+| **E1 deep seed 0** | 6x1 | **11.8B** | **14.17** | **0.717** | **0.130** |
+| **E1 shallow seed 0** | 3x1 | **11.8B** | **15.09** | **0.693** | **0.069** |
+| P2a deep seed 0 | 6x1 | 5.0B | 14.77 | 0.711 | 0.104 |
+| P2b deep seed 0 | 6x1 | 2.5B | 15.27 | 0.700 | 0.092 |
+| P2b shallow seed 0 | 3x1 | 2.5B | 15.75 | 0.680 | 0.057 |
+| ESM-2 8M (full) | 6x1 | about 1T | 12.86 | 0.742 | 0.204 |
+
+**What more data bought deep.** Perplexity fell 0.60 from P2a's 5.0B to E1's 11.8B, and 1.10 from P2b's 2.5B. Each doubling buys less: 2.5B to 5.0B gave 0.50, and 5.0B to 11.8B, which is more than a doubling, gave 0.60.
+
+**The finding worth keeping: the deep-to-shallow gap grew.** At 2.5B (P2b, both shapes on the same schedule) deep beat shallow by 0.48 perplexity. At 11.8B, with both shapes again on the same schedule, deep beats shallow by 0.92. Depth is worth about twice as much at one full pass as it was at a fifth of one. The structure scores say the same thing more strongly: Q3 0.717 against 0.693, and long contacts 0.130 against 0.069, so deep's contact score is nearly double shallow's.
+
+**Why that matters for the loop question.** PH1 asked whether looping a shallow stack recovers what depth gives. P2b answered "about half of it" at 2.5B. If the quantity being recovered has itself doubled, looped has a harder target than before, and whether it keeps pace is the one number E1 exists to produce. Looped is at 5.8B and due about 09:26.
+
+**Two cautions.** Deep's Q3 has been flat between 0.717 and 0.719 since 7.5B while its perplexity kept falling, so more data has stopped buying secondary structure on this shape. Its long-contact readings bounce between 0.123 and 0.130 over the last four checkpoints, so 0.130 is the top of a noisy band and not a measured improvement over 0.123. The full scoreboard decides both.
+
+**Against ESM-2 8M** the remaining gaps are 1.31 perplexity, 0.025 Q3 and 0.074 long contacts. One full pass over our data closed part of the perplexity gap and left the contact gap as the wide one, which is the same shape of result E1 shallow gave.
+
+**Still to run:** looped seed 0 (5.8B, due about 09:26), then the full scoreboards for all three seed-0 shapes, then the three seed-1 runs, due about 05:15 on 2026-12-11.
