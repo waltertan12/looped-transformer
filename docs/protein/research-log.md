@@ -313,3 +313,25 @@ All three shapes finished one full pass over the UniRef50 families (11.8B letter
 **What one seed settles and what it does not.** The perplexity ordering is safe: the deep-to-looped-to-shallow gaps of 0.47 and 0.42 are far larger than the 0.0084 seed spread measured in the FlexAttention checks, so the ranking and the 47% share will not change. The contact finding is the one that needs seed 1: the long-contact differences of 0.015 to 0.038 are larger than the 0.001 run-to-run noise measured on rescoring but we have no two-seed estimate for contacts at this budget, and P2b's looped seeds differed by 0.02 on this score. Treat the 28% as provisional until seed 1 lands.
 
 **Seed 1, started 09:29:47.** Lane A deep, lane B shallow then looped, same schedule. From measured speeds: shallow about 16:21, deep about 21:51, looped about 01:20 on 2026-12-11, then its full scoreboards. Nothing waits on Walter to keep it running.
+
+## 2026-12-10 16:20 · E1 shallow seed 1 done: a 0.11 perplexity seed spread, and medium contacts differ by half their value {#log-e1-shallow-s1}
+
+Shallow 3x1 seed 1 finished its full pass at 16:20:37, 11.8B letters in 6h51m at 480k letters per second, no crash and no restart. The lane moved straight on to looped seed 1, PID 1076505, at 16:20:37. Deep seed 1 keeps running in the other lane at 6.58B letters.
+
+**Final quick scoreboard, 90 proteins, shallow at 11.8B both seeds.**
+
+| | Perplexity | Q3 | Long | Medium | Short |
+|---|---|---|---|---|---|
+| shallow seed 1 | 14.980 | 0.7002 | 0.0760 | 0.0741 | 0.0843 |
+| shallow seed 0 | 15.091 | 0.6934 | 0.0694 | 0.0505 | 0.0812 |
+| two-seed mean | 15.036 | 0.6968 | 0.0727 | 0.0623 | 0.0828 |
+
+**The perplexity seed spread is 0.111 on a full pass.** That is thirteen times the 0.0084 floor measured on the short FlexAttention checks, so the floor does not transfer to a full-length run and should not be quoted for E1. Seed 1 was ahead of seed 0 at eleven of its twelve shared checkpoints and the margin held between 0.09 and 0.13 from 2.5B onward, so this is a steady offset between two runs rather than a late divergence. Q3 differs by 0.0068, which is a third of the whole deep-to-shallow Q3 gap.
+
+**Medium-range contacts differ between the two seeds by 0.0236, or 47 percent of the seed-0 value.** Long differs by 0.0066 and short by 0.0031. One seed's medium-contact number is therefore close to useless on its own at this sample size. The quick scoreboard uses 90 proteins and the full scoreboard uses 228, so the full numbers should be tighter, but a difference this large is a warning about every contact reading in the seed-0 write-up.
+
+**What this does to the loop-gap share.** The share divides by the deep-to-shallow gap, so a 0.111 wobble in the shallow endpoint moves the perplexity share by about 6 points on a 0.89 gap. The honest form is a two-seed mean with that spread attached, not a single percent. On contacts the spread is a larger fraction of the gap than the gap itself in places, which is the subject of the live question below.
+
+**The live question, carried from the check-ins.** The within-seed depth gap on long contacts, deep minus shallow at matched letters, averages +0.0294 across seed 0's first twelve checkpoints and +0.0017 across seed 1's. Seed 0 was positive at eleven of twelve, seed 1 at seven of twelve. So depth bought about 0.03 of long-contact accuracy in seed 0 and nothing measurable in seed 1. Deep seed 1 has 5.2B letters left, so it can still climb, but twelve checkpoints have not shown it starting. If it does not, the seed-0 claim that more data buys deep long-range contacts and buys looped almost none does not reproduce, and the 28 percent long-contact share becomes unreportable rather than imprecise.
+
+**Unaffected.** Perplexity and Q3 still separate the three shapes cleanly in both seeds. Shallow's two seeds span 14.980 to 15.091 while deep sits near 14.34 and looped near 14.81, so the ordering and the rough size of the depth gap survive the spread with room to spare.
