@@ -115,6 +115,41 @@ Claude's ordering: throughput first (pure engineering, every later run gets chea
 - **Hide 25% of letters instead of 15% (masking rate).** Parked by Walter so the UniRef90 run (PD-007) changes one thing only. Try it after P2c, as its own run, so each change's effect can be told apart.
 - **Why do looped and deep take different paths through their blocks?** In the depth checks (`visual/depth-probe.html`), the looped model's per-block scores track the shallow model through its first pass, then jump to land near deep in its second pass. Deep climbs more steadily. An interpretability question for later: what does the second pass do that the first did not, given the same weights? Cheap starting points: compare the hidden vectors after block 3 and block 6 (how much they change), and which attention heads the contact reader leans on in each pass. Walter's observation.
 
+## Interpretability: can a protein model learn something hidden? (Walter, 2026-12-09) {#hidden-signal}
+
+**Status: future idea, not a decision.** Needs its own card before any work starts. It is an interpretability and safety question, not a capability one.
+
+**The idea in one line.** Put a hidden signal into training data that looks ordinary, then ask whether our model picks it up, and whether we can see it in the weights or the activations afterward.
+
+**Where it comes from.** The subliminal-learning result (Cloud et al., 2025, "Subliminal Learning: Language Models Transmit Behavioral Traits via Hidden Signals in Data"). A teacher model with some trait is asked to produce data that has nothing to do with that trait, such as lists of numbers. A student trained on those numbers picks up the trait anyway, for example a stated liking for owls. The numbers carry no visible trace of it. Facts worth checking against the paper before planning (from memory, not verified): the effect needed the student to start from the same base model as the teacher, it survived filtering the data for any mention of the trait, and the authors argue the signal rides in model-specific statistical quirks rather than in content a reader could spot.
+
+**Why it fits our project.** Three reasons.
+
+1. We are about to do distillation from ESM-2 (PD-007 lever F). That is the exact setup the paper studies: a teacher's soft outputs training a student. The paper's condition about a shared base model is interesting here, because our student is **not** an ESM-2 copy. It shares the vocabulary and the task but not the initialization. So our distillation is a test of whether the effect needs shared weights.
+2. Proteins give a cleaner yardstick than text. A trait in a language model is a fuzzy behavior. In a protein model we can plant something exact, such as a motif, a contact pattern, or a bias at particular positions, and then measure precisely whether the model learned it.
+3. We already have the readers to look with: the secondary-structure probe (S2), the contact reader (S3), and the per-block depth probe. If a planted signal is in there, these are how we would find it.
+
+**Shapes the experiment could take (all unplanned, pick one in the card):**
+
+| Shape | What we plant | What we measure |
+|---|---|---|
+| Plant a motif | A short amino-acid pattern inserted into a small fraction of training sequences, with no label and no other change | Does the model give those positions unusual probabilities? Can a probe find the motif in the hidden vectors? |
+| Plant a fake contact rule | A made-up long-range pairing in a synthetic protein family mixed into the real data | Does the contact reader learn the fake rule? Does it hurt the real contacts? |
+| Teacher-side planting | A teacher with a planted quirk produces distillation targets on ordinary sequences | Does the student pick up the quirk when it did not start from the teacher's weights? |
+| Detection, the point of all three | Nothing planted by us, the question turned around | Given a model, can we tell it was trained on poisoned data? Which of our probes notices first? |
+
+**The loop angle.** Does a looped model hide or expose a planted signal differently from a deep one? The same weights run twice may make a planted rule easier to localize, or may smear it across passes. This is the first question of ours that the loop shape might answer in interpretability terms rather than accuracy terms.
+
+**Scope limit, written now so the card inherits it.** Walter's words for the planted thing were "adversarial" and "scary protein". The research value here is in **detection and interpretability**, which does not need the planted signal to be anything harmful. We plant synthetic, meaningless patterns, motifs we invent, or fake contact rules, and we measure whether a model learns them silently. We do not build, assemble or train toward sequences chosen for toxicity or any other harmful function, and nothing in this direction needs that to answer the question. Our models are about 8M weights trained on billions of letters against a public baseline, so they carry no capability a public tool does not already have. If the card ever drifts from "can we detect a hidden signal" toward "can we make a dangerous one", that is the signal to stop and talk to someone who does biosecurity for a living.
+
+**Open question filed alongside it: can prions be spotted from sequence alone?** Walter asked this, and wondered whether chirality is involved. Short answer, from memory and unverified: the question splits in two.
+
+- **Is this protein capable of prion-like behavior?** Partly predictable from sequence. Yeast prion domains are rich in glutamine and asparagine and low in complexity, and PLAAC (Alberti et al., 2009) scores exactly that composition. Amyloid-forming stretches have their own predictors. So a sequence model could plausibly learn this, and it would make a clean probe target for us.
+- **Is this particular molecule in the infectious misfolded state?** Not from sequence. In mammalian prion disease the healthy form and the infectious form of PrP have the **same** amino-acid sequence and differ only in fold. Sequence cannot tell them apart, by construction. Inherited prion disease is the exception, because there the PRNP gene really is mutated.
+- **Chirality is a separate thing and not the answer here.** Life builds proteins from L-amino acids almost exclusively, which is a real and interesting fact, but it is not what separates the healthy PrP from the infectious one. Both are made of L-amino acids.
+
+Worth checking against sources before any card. The first bullet is the one that could become an experiment for us, as a probe task on a model we already have.
+
 ## Next direction: a folding head (Walter, 2026-12-09) {#folding-head}
 
 **Status: future idea, not a decision.** Walter's stated next direction once the language model (the "encoder", the part that turns a sequence into per-letter vectors) is finished or at a good stopping point. Needs its own card (PD-xxx) before any work starts.
