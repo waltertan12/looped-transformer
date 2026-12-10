@@ -115,6 +115,32 @@ Claude's ordering: throughput first (pure engineering, every later run gets chea
 - **Hide 25% of letters instead of 15% (masking rate).** Parked by Walter so the UniRef90 run (PD-007) changes one thing only. Try it after P2c, as its own run, so each change's effect can be told apart.
 - **Why do looped and deep take different paths through their blocks?** In the depth checks (`visual/depth-probe.html`), the looped model's per-block scores track the shallow model through its first pass, then jump to land near deep in its second pass. Deep climbs more steadily. An interpretability question for later: what does the second pass do that the first did not, given the same weights? Cheap starting points: compare the hidden vectors after block 3 and block 6 (how much they change), and which attention heads the contact reader leans on in each pass. Walter's observation.
 
+## Next direction: a folding head (Walter, 2026-12-09) {#folding-head}
+
+**Status: future idea, not a decision.** Walter's stated next direction once the language model (the "encoder", the part that turns a sequence into per-letter vectors) is finished or at a good stopping point. Needs its own card (PD-xxx) before any work starts.
+
+**The idea.** Add the other half: a part that takes the per-letter vectors and outputs a 3D structure. Walter called it the "decoder side". In protein work this is usually called a folding trunk plus a structure module, not a decoder in the text-generation sense.
+
+**Which encoder to build on (choose later, "depends on how we feel"):**
+
+| Encoder | For it | Against it |
+|---|---|---|
+| Our own deep or looped model | Ties the folding work to our loop question (does a looped encoder fold as well as a deep one?) | Weaker than ESM-2 today, so folding scores would mix two weaknesses |
+| ESM-2 8M | Same size as ours, known good, direct comparison with our models | Not ours, no loop angle |
+| ESM-2 35M | Stronger vectors, still small enough for the 5090 | Not ours, no loop angle |
+
+**Two ways to build the structure (Walter's options):**
+
+1. **AlphaFold 2 style: predict the structure directly.** The network outputs where each residue sits in one go, refined over a few passes, and the loss compares it with the real structure. Detail to check before planning (from memory, not verified): AlphaFold 2's structure module does not regress raw x, y, z numbers. It predicts a position and an orientation (a "frame") for each residue, using Invariant Point Attention, and scores the result with FAPE (a loss that does not care how the whole protein is rotated or moved). ESMFold is exactly this recipe on top of ESM-2 (ESM-2 vectors, a folding trunk, then AlphaFold 2's structure module), so it is the closest prior art and a ready yardstick.
+2. **Diffusion: generate the structure by removing noise.** Start from random positions and learn to clean them up step by step, the way image diffusion models work. Needs a way to handle rotation and position (SE(3), the set of 3D rotations plus moves), either by building it into the network (equivariant, as in FrameDiff and RFdiffusion) or by training on randomly rotated examples (AlphaFold 3 diffuses atom positions this way, from memory). Diffusion can give several plausible structures for one sequence, which suits proteins that move. Harder to train and score than option 1.
+
+**Things to settle in the card later:**
+- Data: PDB structures (about 200k), likely a filtered, clustered subset such as the CATH domains ESMFold-style work uses. Split by family so test proteins are not near copies of training ones.
+- Scores: lDDT and TM-score against the real structure (standard), compared with ESMFold on the same proteins.
+- Size: what folding trunk fits on one 5090 next to the trainings.
+- Freeze the encoder or fine-tune it.
+- Which to try first. Claude's lean, for the card: option 1 first, because ESMFold gives an exact recipe and yardstick, then diffusion as the follow-up. Walter decides.
+
 ## Background {#background}
 
 _Merged from `notes.md` on 2026-12-07, unchanged except that its headings moved one level down. `notes.md` was the idea-stage file. Once a project is active, its background lives here._
