@@ -115,6 +115,28 @@ Claude's ordering: throughput first (pure engineering, every later run gets chea
 - **Hide 25% of letters instead of 15% (masking rate).** Parked by Walter so the UniRef90 run (PD-007) changes one thing only. Try it after P2c, as its own run, so each change's effect can be told apart.
 - **Why do looped and deep take different paths through their blocks?** In the depth checks (`visual/depth-probe.html`), the looped model's per-block scores track the shallow model through its first pass, then jump to land near deep in its second pass. Deep climbs more steadily. An interpretability question for later: what does the second pass do that the first did not, given the same weights? Cheap starting points: compare the hidden vectors after block 3 and block 6 (how much they change), and which attention heads the contact reader leans on in each pass. Walter's observation.
 
+## Physics as the reward: RL on a folding head (Walter, 2026-12-09) {#physics-rl}
+
+**Status: future idea, not a decision.** It sits downstream of the folding head (`#folding-head`), because it needs something that outputs structures before it can reward them. Needs its own card.
+
+**The idea in one line.** Once our model predicts structures, stop training it only against known answers and start rewarding it with a physics energy, so that what it folds is physically plausible and not just close to a training example.
+
+**The paper.** pi-Fold, "Plausible Biomolecular Structure Prediction via Physics-informed Reinforcement Learning" (Dang et al., arXiv:2612.11813, 2026-12-01). Read and verified, with details, numbers and the paper's own stated limits in `prior-art/pifold-physics-rl.md`. The paper is saved in the repo. Note the name collision: a different, better-known PiFold (Gao et al., ICLR 2023) is about inverse folding and is not this.
+
+What they did, in short: take a trained co-folding model, treat its diffusion sampler as a policy, and fine-tune it with GRPO where the reward is a weighted sum of Rosetta all-atom energy, AutoDock Vina binding affinity and ligand strain energy. Only the diffusion module is trained, the rest is frozen. They report the best MolProbity geometry score on FoldBench at 1.34, with steric clashes halved.
+
+**Why the framing is the valuable part.** A physics energy function is a **verifier**. It scores a proposed structure without being told the right answer. That is exactly what RL with verifiable rewards needs, and it is the same shape as the arithmetic track, where a sum can be checked. Walter's phrase for it was "RL for verifiable rewards for bio". Most protein structure training instead copies known answers, which means it can only ever learn what is in the PDB. A physics reward can say "that is wrong" about a structure nobody has ever solved.
+
+**What we would need first, in order:**
+
+1. A folding head that outputs 3D structures at all (`#folding-head`). Nothing in this idea applies before that exists.
+2. **A decision that interacts with the folding-head card.** pi-Fold's recipe is GRPO over the steps of a diffusion sampler. If the folding head takes option 1 there (AlphaFold 2 style, predict the structure directly), there is no sampling chain to treat as a policy, and the RL has to be set up differently, for example by sampling several structures per sequence and scoring the group. If the folding head takes option 2 (diffusion), pi-Fold's recipe transfers almost directly. **So if this physics-RL direction matters to Walter, it is an argument for choosing diffusion in the folding-head card.** That is the one real link between the two ideas, and it should be written into that card when it is drafted.
+3. An energy function we can actually run. Rosetta and Vina are CPU tools, and the reward has to be computed for every sampled structure. On this machine, with the 12-thread cap and trainings holding the GPU, the energy evaluation is likely the bottleneck, not the model. Cheaper options to look at first: a simple clash and bond-geometry term we write ourselves, OpenMM with an implicit-solvent force field, or the geometry checks MolProbity already does. Starting with "no atoms overlap and bond angles are sane" is both the cheapest reward and the one pi-Fold's own headline result is about.
+
+**Honest cost note.** pi-Fold used 16 H100 GPUs for 28,000 steps on a 130M model. We have one 5090 and models of about 8M. We cannot reproduce it. What we can do is the small version of the same question: does a physics reward improve a tiny folding head's geometry, measured on the same kind of score (clashes, MolProbity-style geometry), on a handful of protein families. That is a real result at our scale, and it is worth stating in the card as the goal rather than matching the paper.
+
+**The loop angle, if we want one.** Looped models already repeat the same weights. A diffusion or refinement loop is also a repeat of the same computation. Whether a looped encoder makes a better starting point for a refinement policy, because its weights already expect to be applied more than once, is a question nobody has asked and we are unusually well placed to ask.
+
 ## Interpretability: can a protein model learn something hidden? (Walter, 2026-12-09) {#hidden-signal}
 
 **Status: future idea, not a decision.** Needs its own card before any work starts. It is an interpretability and safety question, not a capability one.
