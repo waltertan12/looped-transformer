@@ -227,3 +227,25 @@ Walter chose option A and asked for the tests. Code: `ProteinConfig.attn` / `--a
 ## 2026-12-09 · E1 planned and launched: one full pass for all three shapes (PD-008) {#log-e1-start}
 
 Walter asked how long one full pass over the data takes and chose to run it for deep, shallow and looped. Measured: one pass is 11.8B letters (41.2M families, 286 letters each after cropping). Before that he asked whether 5B would show a UniRef90 effect. The ESM-2 paper (now read, `prior-art/esm2.md` section 0) tested UniRef90 sampling at about 200B tokens on a 150M model and found no gain (slightly worse). So E1 is about how close we get to ESM-2 8M and about the loop gap at more data, not about UniRef90. Plan, estimates and the readouts written before the runs: [PD-008](decisions.md#pd-008). Queue `scripts/protein_e1_queue.sh`, log `results/protein/e1-queue.log`, per-run logs `results/protein/e1-logs/`.
+
+## 2026-12-10 00:22 · E1 shallow seed 0 done: 11.8B letters buys 0.66 perplexity over 2.5B {#log-e1-shallow-s0}
+
+First of the six E1 runs to finish. `e1-u90-shallow-s0`, shape 3x1, one full pass over the UniRef50 families with UniRef90 member sampling and FlexAttention, 11.8B letters in 6 h 52 min at about 478k letters/s. No crash, no restart, no intervention. Lane B moved straight on to `e1-u90-looped-s0` at 00:22.
+
+**Quick scoreboard, final checkpoint, against the same shape at 2.5B.** All four rows are quick scoreboards (90 proteins), so they compare like with like. The full scoreboards for E1 run at the end of the queue, after all three shapes finish, so E1's full numbers are not available yet.
+
+| Run | Letters | Perplexity | Q3 | Long contacts |
+|---|---|---|---|---|
+| **E1 shallow seed 0** | **11.8B** | **15.09** | **0.693** | **0.069** |
+| P2b shallow seed 0 | 2.5B | 15.75 | 0.680 | 0.057 |
+| P2b shallow seed 1 | 2.5B | 15.70 | 0.687 | 0.070 |
+| P2c shallow seed 0 (UniRef90) | 2.5B | 15.78 | 0.677 | 0.059 |
+| P2c shallow seed 1 (UniRef90) | 2.5B | 15.70 | 0.687 | 0.073 |
+
+**What 4.7 times the data bought on this shape.** Perplexity fell 0.66 against the mean of the four 2.5B runs (15.73). Q3 rose 0.010, which is about the size of the seed gap, so it is suggestive and not yet solid. Long contacts did not move: 0.069 sits inside the 0.057 to 0.073 range the 2.5B seeds already covered.
+
+**Reading it.** The 2.5B-to-5B step on deep (P2a) bought 0.44 perplexity. This 2.5B-to-11.8B step on shallow bought 0.66, so the gain per doubling keeps shrinking as expected and nothing has broken. The honest headline is that more data moves perplexity and leaves our structure scores where they were. Against ESM-2 8M's full scoreboard (perplexity 12.86, Q3 0.742, long contacts 0.204) the contact gap is still the wide one, and one full pass has not narrowed it.
+
+**Caution.** This is one seed, on the quick scoreboard, for one shape. Seed 1 and the full scoreboards come later, and the shape comparison needs deep and looped, which are still running.
+
+**Still to run:** deep seed 0 (at 6.4B, due about 05:30), looped seed 0 (just started, due about 09:30), then all three seed-1 runs, due about 01:30 on 2026-12-11. The full scoreboards for the seed-0 runs follow once all three lanes are finished.
