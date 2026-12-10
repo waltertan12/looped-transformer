@@ -42,7 +42,34 @@ results/protein/e1-logs/e1-u90-deep-s0.log:
 ```
 <!-- AUTO-COMPACT-SNAPSHOT:END -->
 
-## E1 running (2026-12-09, read this first)
+## E1 seed 0 is complete (2026-12-10 09:29, read this first)
+
+**Headline: looping recovers 47% of the depth gap in perplexity, the same share P2b measured at a fifth of the data, but only 28% of the long-range contact gap, down from 78%.** Full write-up with every number: [log](research-log.md#log-e1-seed0-done). Card [PD-008](decisions.md#pd-008).
+
+Full scoreboards at 11.8B letters, seed 0, one identical schedule for all three shapes:
+
+| Shape | Perplexity | Q3 | Long contacts |
+|---|---|---|---|
+| deep 6x1 | 14.340 | 0.7224 | 0.1224 |
+| looped 3x2 | 14.809 | 0.7196 | 0.0847 |
+| shallow 3x1 | 15.233 | 0.6997 | 0.0697 |
+| ESM-2 8M | 12.863 | 0.7422 | 0.2038 |
+
+- **Safe to rely on:** the perplexity ordering and the 47% share. The gaps are 50 times the measured seed noise.
+- **Provisional, waiting on seed 1:** the contact result. Looped's long-contact share fell from 78% at 2.5B to 28% here, because deep gained a lot from more data and looped gained almost nothing. P2b's looped seeds differed by 0.02 on this score, so one seed is not enough.
+- **One oddity:** E1 deep's short-range contacts, 0.1036, are worse than both P2a deep at 5.0B, 0.1372, and P2b deep at 2.5B, 0.1327, while its long-range contacts are much better. Seed 1 will say whether that is real.
+- **Against ESM-2 8M** our best model, deep, is 1.48 perplexity, 0.020 Q3 and 0.081 long contacts behind. One full pass cut the perplexity gap from 2.53 to 1.48.
+
+**Waiting on Walter, not urgent:** PD-008's next step once seed 1 lands, and PD-007 F, distillation, where the open choices are teacher size (35M recommended) and pilot length (0.5B recommended). PD-006 stays on hold. Nothing needs a decision to keep seed 1 running.
+
+## E1 seed 1 running (started 2026-12-10 09:29:47)
+
+- **What:** the same three shapes and schedule, seed 1, runs `e1-u90-<shape>-s1`. Script `scripts/protein_e1_seed1_queue.sh`, lock entries `e1s1-lane-deep` and `e1s1-lane-shallow-looped`. Log `results/protein/e1-queue.log`, per-run logs `results/protein/e1-logs/`.
+- **Expected from measured speeds:** shallow about 16:21, deep about 21:51, looped about 01:20 on 2026-12-11, then the full scoreboards for all three. About 16 h in total.
+- **If a lane dies:** read its log, fix the cause, then `nohup scripts/protein_e1_seed1_queue.sh >> results/protein/e1-queue.log 2>&1 &`. It skips runs with a `DONE` file and resumes the rest from `last.pt`.
+- **After seed 1:** compare seed means for all three shapes, settle the contact question, and compute the loop-gap share from two seeds. Then Walter decides.
+
+## E1 seed 0 history (2026-12-09, superseded by the section above)
 
 - **What:** one full pass (11.8B letters) for deep 6x1, shallow 3x1, looped 3x2, seed 0, UniRef90 sampling, `--attn flex`. Card [PD-008](decisions.md#pd-008). Runs `e1-u90-<shape>-s0`.
 - **How:** `scripts/protein_e1_queue.sh` (lane A deep, lane B shallow then looped). Log `results/protein/e1-queue.log`, per-run logs `results/protein/e1-logs/`. Dashboard loop refreshes `visual/training.html` every 15 min.
@@ -66,8 +93,9 @@ results/protein/e1-logs/e1-u90-deep-s0.log:
 5. **Next decision (Walter):** F, distillation from ESM-2 (PD-007): teacher size (35M recommended), pilot length (0.5B first recommended), and whether to do the PD-005 speed-up first. GPU is free.
 6. **Where:** queue log `results/protein/p2c-queue.log`, per-run logs `results/protein/p2c-logs/`, full scoreboards `results/protein/reference/p2c-u90-*/`, store `data/protein/uniref90/` (49 GB, kept for longer runs).
 
-## Running now (updated 2026-12-10 08:59 EST)
+## Running now (updated 2026-12-10 09:30 EST)
 
+- **09:30 check-in: MILESTONE, E1 seed 0 is complete and seed 1 is running.** Looped finished, the three full scoreboards ran at 09:28 to 09:29, the queue printed ALL DONE at 09:29:37, and the seed-1 waiter started deep and shallow seed 1 at 09:29:47 without any help. Seed 0 took 16 h with no crash, no restart and no intervention. Result and every number: [log](research-log.md#log-e1-seed0-done), summary at the top of this file. Now running: `e1-u90-deep-s1` PID 1008540 and `e1-u90-shallow-s1` PID 1008541, queue PID 851181, lanes 1008535 and 1008536. GPU 99%, 15.9 GB. Disk 3.3 TB free. Seed 1 estimates from measured speeds: shallow about 16:21, deep about 21:51, looped about 01:20 on 2026-12-11, which is earlier than the 05:15 I estimated before, because looped runs at 537k letters/s once it is alone on the GPU.
 - **08:59 check-in:** healthy, no errors. Looped at 10.86B letters with 0.94B left, so it finishes about 09:28. GPU 98%, 10.8 GB. Disk 3.3 TB free. Loop gap at the newest shared checkpoints: at 10.0B deep 14.271, looped 14.705, shallow 15.146, 50% of a 0.875 gap. At 10.5B deep 14.244, looped 14.680, shallow 15.121, 50% of a 0.877 gap. Ten readings from 6.0B to 10.5B, all between 49 and 54 per cent. Long contacts at 10.5B: deep 0.129, looped 0.090, shallow 0.073. Next: looped done about 09:28, then three full scoreboards of a few minutes each, ALL DONE, then the seed-1 waiter starts deep and shallow seed 1.
 - **08:28 check-in:** healthy, no errors. Looped alone on the GPU at 536k letters/s, at 9.88B letters with 1.9B left, so it finishes about 09:28. GPU 98%, 10.8 GB. Disk 3.3 TB free. Loop gap at the newest shared checkpoints: at 9.0B deep 14.325, looped 14.755, shallow 15.176, 50% of a 0.851 gap. At 9.5B deep 14.288, looped 14.721, shallow 15.176, 51% of a 0.888 gap. Eight readings now, from 6.0B to 9.5B, all between 49 and 54 per cent, on a gap that grew from 0.712 to 0.888. Long contacts at 9.5B: deep 0.124, looped 0.091, shallow 0.063, so looped is about halfway here too. After looped finishes the queue runs three full scoreboards of a few minutes each, prints ALL DONE, and the seed-1 waiter starts its lanes.
 - **07:56 check-in:** healthy, no errors. Looped alone on the GPU at 537k letters/s, at 8.86B letters with 2.9B left, so it finishes about 09:28. GPU 98%, 10.8 GB. Disk 3.3 TB free. Loop gap at the newest shared checkpoints: at 8.0B deep 14.412, looped 14.828, shallow 15.227, 49% of a 0.814 gap. At 8.5B deep 14.366, looped 14.791, shallow 15.212, 50% of a 0.846 gap. The share across six checkpoints now reads 54, 51, 51, 51, 49 and 50 per cent, so it is flat at about half while the gap has grown from 0.712 to 0.846. Long contacts at 8.5B: deep 0.116, looped 0.092, shallow 0.064, so here looped sits between the two. Across 7.5B and 8.5B that ordering changed, which is why the full scoreboards are the ones to read.

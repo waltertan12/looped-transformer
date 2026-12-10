@@ -276,3 +276,40 @@ First of the six E1 runs to finish. `e1-u90-shallow-s0`, shape 3x1, one full pas
 **Against ESM-2 8M** the remaining gaps are 1.31 perplexity, 0.025 Q3 and 0.074 long contacts. One full pass over our data closed part of the perplexity gap and left the contact gap as the wide one, which is the same shape of result E1 shallow gave.
 
 **Still to run:** looped seed 0 (5.8B, due about 09:26), then the full scoreboards for all three seed-0 shapes, then the three seed-1 runs, due about 05:15 on 2026-12-11.
+
+## 2026-12-10 09:29 · E1 seed 0 complete: looping recovers half the depth gap in perplexity and almost none of it in contacts {#log-e1-seed0-done}
+
+All three shapes finished one full pass over the UniRef50 families (11.8B letters) with UniRef90 member sampling and FlexAttention, on one identical schedule, seed 0. Full scoreboards for all three ran at 09:28 to 09:29. Total 16 h for seed 0. No crash, no restart, no intervention at any point. Seed 1 started at 09:29:47.
+
+**Full scoreboards, 228 proteins for contacts.** Every row is a full scoreboard, so these are comparable.
+
+| Run | Shape | Letters | Perplexity | Q3 | Long contacts | Medium | Short |
+|---|---|---|---|---|---|---|---|
+| **E1 deep s0** | 6x1 | 11.8B | **14.340** | **0.7224** | **0.1224** | 0.1047 | 0.1036 |
+| **E1 looped s0** | 3x2 | 11.8B | **14.809** | **0.7196** | **0.0847** | 0.0790 | 0.0981 |
+| **E1 shallow s0** | 3x1 | 11.8B | **15.233** | **0.6997** | **0.0697** | 0.0530 | 0.0785 |
+| P2a deep s0 | 6x1 | 5.0B | 14.947 | 0.7169 | 0.0942 | 0.1050 | 0.1372 |
+| P2b deep s0 | 6x1 | 2.5B | 15.389 | 0.7050 | 0.0886 | 0.0829 | 0.1327 |
+| P2b looped s0 | 3x2 | 2.5B | 15.602 | 0.7045 | 0.0815 | 0.0819 | 0.1006 |
+| P2b shallow s0 | 3x1 | 2.5B | 15.790 | 0.6883 | 0.0562 | 0.0498 | 0.0639 |
+| ESM-2 8M | 6x1 | about 1T | 12.863 | 0.7422 | 0.2038 | 0.2105 | 0.2558 |
+
+**The loop-gap share, computed the same way at both budgets.** Share means the fraction of the deep-to-shallow gap that looped recovers.
+
+| Score | E1 at 11.8B | P2b at 2.5B |
+|---|---|---|
+| Perplexity | 47% of a 0.893 gap | 47% of a 0.401 gap |
+| Q3 | 88% of a 0.0227 gap | 97% of a 0.0167 gap |
+| Long contacts | **28%** of a 0.0527 gap | **78%** of a 0.0324 gap |
+
+**Reading it.**
+
+1. **The perplexity share is identical at 47% while the gap more than doubled.** Two budgets a factor of 4.7 apart give the same fraction, so looping recovers a constant share of depth rather than a constant amount. In absolute terms looping is worth more with more data: 0.19 perplexity at 2.5B, 0.42 at 11.8B.
+2. **Looping still gives almost all of deep's secondary structure.** 88% of a small gap, against 97% before. On Q3 a looped 3x2 is close to a deep 6x1.
+3. **Looping lost most of deep's contact advantage.** This is the new result and it reverses the P2b reading. At 2.5B looped recovered 78% of the long-contact gap, which is where the "looped ties deep on structure" line came from. At 11.8B it recovers 28%. Deep's long-contact score grew from 0.0886 to 0.1224 with more data while looped's grew only from 0.0815 to 0.0847. More data buys deep long-range contacts and does not buy them for looped.
+4. **Against ESM-2 8M** the gaps for our best model, deep, are 1.48 perplexity, 0.020 Q3 and 0.081 long contacts. One full pass cut the perplexity gap from 2.53 at 2.5B to 1.48 and the long-contact gap from 0.115 to 0.081. Contacts remain the wide one: deep is at 60% of ESM-2's long-contact score.
+5. **One oddity to keep an eye on.** E1 deep's short-range contacts, 0.1036, are worse than P2a deep's at 5.0B, 0.1372, and worse than P2b deep's at 2.5B, 0.1327, even though its long-range contacts are much better. Medium is unchanged. Every other number improved with more data. This is one seed and may be noise, and seed 1 will say.
+
+**What one seed settles and what it does not.** The perplexity ordering is safe: the deep-to-looped-to-shallow gaps of 0.47 and 0.42 are far larger than the 0.0084 seed spread measured in the FlexAttention checks, so the ranking and the 47% share will not change. The contact finding is the one that needs seed 1: the long-contact differences of 0.015 to 0.038 are larger than the 0.001 run-to-run noise measured on rescoring but we have no two-seed estimate for contacts at this budget, and P2b's looped seeds differed by 0.02 on this score. Treat the 28% as provisional until seed 1 lands.
+
+**Seed 1, started 09:29:47.** Lane A deep, lane B shallow then looped, same schedule. From measured speeds: shallow about 16:21, deep about 21:51, looped about 01:20 on 2026-12-11, then its full scoreboards. Nothing waits on Walter to keep it running.
