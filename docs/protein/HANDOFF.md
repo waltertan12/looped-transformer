@@ -66,8 +66,9 @@ results/protein/e1-logs/e1-u90-deep-s0.log:
 5. **Next decision (Walter):** F, distillation from ESM-2 (PD-007): teacher size (35M recommended), pilot length (0.5B first recommended), and whether to do the PD-005 speed-up first. GPU is free.
 6. **Where:** queue log `results/protein/p2c-queue.log`, per-run logs `results/protein/p2c-logs/`, full scoreboards `results/protein/reference/p2c-u90-*/`, store `data/protein/uniref90/` (49 GB, kept for longer runs).
 
-## Running now (updated 2026-12-09 19:20 EST)
+## Running now (updated 2026-12-09 19:51 EST)
 
+- **19:51 check-in:** healthy, no errors, all PIDs alive. Deep at 2.23B letters, shallow at 4.00B. Quick scoreboard: deep 2.0B perplexity 15.38, Q3 0.703, long contacts 0.095 (P2c deep at 2.0B: 15.36, 0.699, 0.095, level). Shallow 4.0B: 15.52, 0.685, 0.081 (P2c shallow final at 2.5B: 15.78, 0.677, 0.059). Shallow done about 00:30.
 - **19:20 check-in:** healthy, no errors, all PIDs alive. Deep at 1.73B letters, shallow at 3.10B. GPU 99%, 18.2 GB. Quick scoreboard: deep 1.5B perplexity 15.65, Q3 0.696, long contacts 0.089 (P2c deep at 1.5B: 15.61, 0.695, 0.093, level). Shallow 3.0B: 15.69, 0.683, 0.084, already better than P2c shallow's final 2.5B score (15.78, 0.677, 0.059). Shallow done about 00:30.
 - **18:49 check-in:** healthy, no errors, all PIDs alive. Deep at 1.25B letters (265k letters/s), shallow at 2.23B (478k letters/s). Quick scoreboard: deep 1.0B perplexity 15.87, Q3 0.689, long contacts 0.082 (P2c deep at 1.0B: 15.88, 0.689, 0.085). Shallow 2.0B: 15.87, 0.677, 0.073 (P2c: 15.85, 0.674, 0.059). Level. Note that P2c shallow was near the end of its learning-rate decay at 2.0B and E1 is not, so E1 should pull ahead later. Shallow done about 00:30.
 - **18:18 check-in:** healthy, no errors, all PIDs alive. Deep at 0.75B letters (265k letters/s), shallow at 1.35B (478k letters/s). GPU 99%, 17.6 GB. Quick scoreboard: deep 0.5B perplexity 16.39, Q3 0.650, long contacts 0.032 (P2c deep at 0.5B: 16.40, 0.652, 0.035). Shallow 1.0B: 16.15, 0.665, 0.036 (P2c: 16.15, 0.665, 0.044). Level. Shallow done about 00:30.
