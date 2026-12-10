@@ -6,38 +6,37 @@ _Rewritten 2026-12-07 23:30 EST. Update it whenever the running state changes._
 Walter wants to learn protein modeling and ML research. Target (PD-001): train ESM-2-style protein models from scratch on the RTX 5090, score them on a fixed scoreboard against ESM-2 8M, then compare shallow / looped / deep versions and iterate on biology levers. Loops are one thread, not the whole point. Walter decides every open card. In a brainstorm, list options and stop: do not write plans around one option.
 
 <!-- AUTO-COMPACT-SNAPSHOT:START -->
-## Machine state before the last context compaction (automatic, 2026-12-09 17:43 EST, manual)
+## Machine state before the last context compaction (automatic, 2026-12-10 09:59 EST, manual)
 
 Written by `scripts/hooks/precompact_handoff.py`. Facts only. The sections above and below are the real handoff.
 
 ```
 registered jobs (scripts/lock.py show):
-e1-lane-deep   pid 849038   track protein  GPU  since 2026-12-09 17:30
-    PD-008 one pass, deep
-    log: results/protein/e1-logs
-e1-lane-shallow-looped pid 849039   track protein  GPU  since 2026-12-09 17:30
-    PD-008 one pass, shallow then looped
-    log: results/protein/e1-logs
 e1s1-waiting   pid 851181   track protein  CPU  since 2026-12-09 17:39
     PD-008 seed 1: waits for the seed-0 queue, then runs deep/shallow/looped seed 1 (registers its own GPU lanes)
     log: results/protein/e1-queue.log
+e1s1-lane-deep pid 1008535  track protein  GPU  since 2026-12-10 09:29
+    PD-008 one pass seed 1, deep
+    log: results/protein/e1-logs
+e1s1-lane-shallow-looped pid 1008536  track protein  GPU  since 2026-12-10 09:29
+    PD-008 one pass seed 1, shallow then looped
+    log: results/protein/e1-logs
 
-GPU: 99 %, 15997 MiB, 32607 MiB
-python jobs: 849029 /bin/bash -c source /home/walter/.claude/shell-snapshots/snapshot-bash-1796695486805-bi5ppg.sh 2>/dev/null || true && \builtin shopt -u extglob failglob 
-849043 .venv/bin/python scripts/protein_train.py --run e1-u90-deep-s0 --seed 0 --n_blocks 6 --n_loops 1 --letters_total 11800000000 --hours 24 --ckpt_every 5000
-849044 .venv/bin/python scripts/protein_train.py --run e1-u90-shallow-s0 --seed 0 --n_blocks 3 --n_loops 1 --letters_total 11800000000 --hours 24 --ckpt_every 5
+GPU: 99 %, 16533 MiB, 32607 MiB
+python jobs: 1008540 .venv/bin/python scripts/protein_train.py --run e1-u90-deep-s1 --seed 1 --n_blocks 6 --n_loops 1 --letters_total 11800000000 --hours 24 --ckpt_every 500
+1008541 .venv/bin/python scripts/protein_train.py --run e1-u90-shallow-s1 --seed 1 --n_blocks 3 --n_loops 1 --letters_total 11800000000 --hours 24 --ckpt_every
 
 last commits:
-3147f6a Protein dashboard: auto refresh 2026-12-09 17:40 EST
-5547b04 PD-008: queue E1 seed 1 after seed 0 (Walter chose option B)
-1bfe476 Protein dashboard: multi-select run dropdown grouped by experiment; E1 and PD-005 experiment labels
+7aa9805 Protein dashboard: auto refresh 2026-12-10 09:57 EST
+49fc7ad Protein dashboard: auto refresh 2026-12-10 09:42 EST
+f20897e Protein: E1 seed 0 complete, loop share 47 percent on perplexity and 28 percent on contacts
 uncommitted files:
 ?? scripts/protein_e1_queue_seed.sh
 
 newest logs:
-results/protein/e1-logs/dashboard-loop.log:
+results/protein/e1-logs/e1-u90-shallow-s1.log:
 
-results/protein/e1-logs/e1-u90-deep-s0.log:
+results/protein/e1-logs/e1-u90-deep-s1.log:
 
 ```
 <!-- AUTO-COMPACT-SNAPSHOT:END -->
@@ -93,8 +92,9 @@ Full scoreboards at 11.8B letters, seed 0, one identical schedule for all three 
 5. **Next decision (Walter):** F, distillation from ESM-2 (PD-007): teacher size (35M recommended), pilot length (0.5B first recommended), and whether to do the PD-005 speed-up first. GPU is free.
 6. **Where:** queue log `results/protein/p2c-queue.log`, per-run logs `results/protein/p2c-logs/`, full scoreboards `results/protein/reference/p2c-u90-*/`, store `data/protein/uniref90/` (49 GB, kept for longer runs).
 
-## Running now (updated 2026-12-10 09:30 EST)
+## Running now (updated 2026-12-10 10:02 EST)
 
+- **10:02 check-in: seed 1 healthy, both lanes tracking seed 0 almost exactly.** deep-s1 at 0.53B letters, 264k letters/s, first quick scoreboard at 0.5B reads 16.411 / 0.6460 / 0.0305 against seed 0's 16.388 / 0.6497 / 0.0318 at the same letters. shallow-s1 at 0.95B letters, 480k letters/s, its 0.5B quick reads 16.482 / 0.6347 / 0.0391 against seed 0's 16.487 / 0.6340 / 0.0361. Seed spread on perplexity is 0.005 to 0.023 so far, inside the 0.0084 noise floor for shallow and just outside it for deep. GPU 99 percent, 17.1 GB, disk 3.3 TB free. No action taken.
 - **09:30 check-in: MILESTONE, E1 seed 0 is complete and seed 1 is running.** Looped finished, the three full scoreboards ran at 09:28 to 09:29, the queue printed ALL DONE at 09:29:37, and the seed-1 waiter started deep and shallow seed 1 at 09:29:47 without any help. Seed 0 took 16 h with no crash, no restart and no intervention. Result and every number: [log](research-log.md#log-e1-seed0-done), summary at the top of this file. Now running: `e1-u90-deep-s1` PID 1008540 and `e1-u90-shallow-s1` PID 1008541, queue PID 851181, lanes 1008535 and 1008536. GPU 99%, 15.9 GB. Disk 3.3 TB free. Seed 1 estimates from measured speeds: shallow about 16:21, deep about 21:51, looped about 01:20 on 2026-12-11, which is earlier than the 05:15 I estimated before, because looped runs at 537k letters/s once it is alone on the GPU.
 - **08:59 check-in:** healthy, no errors. Looped at 10.86B letters with 0.94B left, so it finishes about 09:28. GPU 98%, 10.8 GB. Disk 3.3 TB free. Loop gap at the newest shared checkpoints: at 10.0B deep 14.271, looped 14.705, shallow 15.146, 50% of a 0.875 gap. At 10.5B deep 14.244, looped 14.680, shallow 15.121, 50% of a 0.877 gap. Ten readings from 6.0B to 10.5B, all between 49 and 54 per cent. Long contacts at 10.5B: deep 0.129, looped 0.090, shallow 0.073. Next: looped done about 09:28, then three full scoreboards of a few minutes each, ALL DONE, then the seed-1 waiter starts deep and shallow seed 1.
 - **08:28 check-in:** healthy, no errors. Looped alone on the GPU at 536k letters/s, at 9.88B letters with 1.9B left, so it finishes about 09:28. GPU 98%, 10.8 GB. Disk 3.3 TB free. Loop gap at the newest shared checkpoints: at 9.0B deep 14.325, looped 14.755, shallow 15.176, 50% of a 0.851 gap. At 9.5B deep 14.288, looped 14.721, shallow 15.176, 51% of a 0.888 gap. Eight readings now, from 6.0B to 9.5B, all between 49 and 54 per cent, on a gap that grew from 0.712 to 0.888. Long contacts at 9.5B: deep 0.124, looped 0.091, shallow 0.063, so looped is about halfway here too. After looped finishes the queue runs three full scoreboards of a few minutes each, prints ALL DONE, and the seed-1 waiter starts its lanes.
