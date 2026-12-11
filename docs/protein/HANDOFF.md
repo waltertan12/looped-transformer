@@ -6,38 +6,34 @@ _Rewritten 2026-12-07 23:30 EST. Update it whenever the running state changes._
 Walter wants to learn protein modeling and ML research. Target (PD-001): train ESM-2-style protein models from scratch on the RTX 5090, score them on a fixed scoreboard against ESM-2 8M, then compare shallow / looped / deep versions and iterate on biology levers. Loops are one thread, not the whole point. Walter decides every open card. In a brainstorm, list options and stop: do not write plans around one option.
 
 <!-- AUTO-COMPACT-SNAPSHOT:START -->
-## Machine state before the last context compaction (automatic, 2026-12-10 20:54 EST, auto)
+## Machine state before the last context compaction (automatic, 2026-12-11 07:35 EST, manual)
 
 Written by `scripts/hooks/precompact_handoff.py`. Facts only. The sections above and below are the real handoff.
 
 ```
 registered jobs (scripts/lock.py show):
-e1s1-waiting   pid 851181   track protein  CPU  since 2026-12-09 17:39
-    PD-008 seed 1: waits for the seed-0 queue, then runs deep/shallow/looped seed 1 (registers its own GPU lanes)
-    log: results/protein/e1-queue.log
-e1s1-lane-deep pid 1008535  track protein  GPU  since 2026-12-10 09:29
-    PD-008 one pass seed 1, deep
-    log: results/protein/e1-logs
-e1s1-lane-shallow-looped pid 1008536  track protein  GPU  since 2026-12-10 09:29
-    PD-008 one pass seed 1, shallow then looped
-    log: results/protein/e1-logs
+Nothing running.
 
-GPU: 99 %, 20497 MiB, 32607 MiB
-python jobs: 1008540 .venv/bin/python scripts/protein_train.py --run e1-u90-deep-s1 --seed 1 --n_blocks 6 --n_loops 1 --letters_total 11800000000 --hours 24 --ckpt_every 500
-1076505 .venv/bin/python scripts/protein_train.py --run e1-u90-looped-s1 --seed 1 --n_blocks 3 --n_loops 2 --letters_total 11800000000 --hours 24 --ckpt_every 5
+GPU: 0 %, 15 MiB, 32607 MiB
+python jobs: none
 
 last commits:
-e2f95cc Hypotheses: H15 (prefix attention) ranked next by Walter
-f057110 Protein dashboard: auto refresh 2026-12-10 20:44 EST
-2a92a01 Protein: E1 seed 1 check-in at 20:45, no change
+d318193 Protein: E1 complete, loop share 48 percent on perplexity, long-contact share retracted
+593f861 Protein dashboard: auto refresh 2026-12-11 01:14 EST
+85e9a08 Protein dashboard: auto refresh 2026-12-11 00:59 EST
 uncommitted files:
+M docs/protein/HANDOFF.md
 ?? scripts/protein_e1_queue_seed.sh
 
 newest logs:
-results/protein/e1-logs/e1-u90-deep-s1.log:
-
-results/protein/e1-logs/e1-u90-looped-s1.log:
-
+results/protein/e1-queue.log:
+[2026-12-11 01:27:41] scoreboard e1-u90-shallow-s1 (results/protein/runs/e1-u90-shallow-s1/ckpt_011800020969.pt)
+[2026-12-11 01:28:01] scoreboard e1-u90-looped-s1 (results/protein/runs/e1-u90-looped-s1/ckpt_011800020969.pt)
+[2026-12-11 01:28:34] ALL DONE
+results/protein/e1-logs/score-e1-u90-looped-s1.log:
+[proteinnet] first protein tertiary shape (453, 3), L=453
+{
+}
 ```
 <!-- AUTO-COMPACT-SNAPSHOT:END -->
 
