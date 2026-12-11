@@ -167,8 +167,8 @@ const DATA = __DATA__;
       : `<tr><td>${esc(x.name)}</td><td colspan="5" style="text-align:left;color:var(--muted)">no checkpoint scored yet</td></tr>`).join("") + "</tbody>";
 
   // ---------- interactive charts (Plotly) ----------
-  const EXP = { p2a: ["P2a · first deep runs, 5B", "dot"], p2b: ["P2b · UniRef50", "solid"], p2c: ["P2c · UniRef90 sampling", "dash"],
-    e1: ["E1 · one full pass, 11.8B", "longdash"], pd005: ["PD-005 · speed check runs", "dashdot"] };
+  const EXP = { p2a: ["P2a · first deep runs, 5B", "dot"], p2b: ["P2b · UniRef50", "longdashdot"], p2c: ["P2c · UniRef90 sampling", "dash"],
+    e1: ["E1 · one full pass, 11.8B", "longdash"], e2: ["E2 · second pass with a fresh warm-up, 23.6B", "solid"], pd005: ["PD-005 · speed check runs", "dashdot"] };
   const expOf = (r) => r.run.split("-")[0];
   const expLabel = (e) => (EXP[e] ? EXP[e][0] : e.toUpperCase());
   const expDash = (e) => (EXP[e] ? EXP[e][1] : "dashdot");
@@ -176,7 +176,7 @@ const DATA = __DATA__;
   const KEY = "protein-dashboard-hidden-v1";
   let hidden = new Set();
   try { hidden = new Set(JSON.parse(localStorage.getItem(KEY) || "[]")); } catch (e) {}
-  if (!localStorage.getItem(KEY)) runs.filter((r) => ["p2a", "pd005"].includes(expOf(r))).forEach((r) => hidden.add(r.run)); // default: latest experiments
+  if (!localStorage.getItem(KEY)) runs.filter((r) => ["p2a", "p2b", "p2c", "pd005"].includes(expOf(r))).forEach((r) => hidden.add(r.run)); // default: latest experiments
   let ddOpen = false;
   let showRefs = localStorage.getItem(KEY + "-refs") !== "0";
   let smoothW = +(localStorage.getItem(KEY + "-smooth") || 5);
