@@ -424,3 +424,24 @@ PD-008 finished at 01:28:34. Looped seed 1 completed its full pass at 01:27:09, 
 
 **What it means.** The amino-acid table is not where more training goes. This was predicted before the rerun. A second pass (the continued-training option discussed today) is not expected to change this page. Protein-level embeddings, where shape and training length could show, are a separate page that Walter wants as a preset-only picker (no in-browser model), not yet designed.
 
+<a id="log-depth-probe-e1"></a>
+## 2026-12-11 · Depth probe rerun on the six E1 models: the second pass does more, the gap is still spread evenly
+
+**What.** The same two eval-only checks as [the 2.5B run](#log-depth-probe), on the final E1 checkpoints (11.8B letters). `scripts/protein_depth_probe.py --set e1`, 176 s of GPU with nothing else running, registered in the lock. The final perplexities match the full scoreboard exactly (deep 14.340 / 14.333, looped 14.809 / 14.746). The page now has a switch between 2.5B and 11.8B and opens on 11.8B.
+
+| Two-seed means | 2.5B (P2b) | 11.8B (E1) |
+|---|---|---|
+| Looped minus deep, final perplexity | 0.18 | 0.44 |
+| Looped second-pass gain / deep last-3-block gain, perplexity | 1.29 / 2.74 (47%) | 2.71 / 3.69 (74%) |
+| Same, Q3 | 0.026 / 0.037 (69%) | 0.033 / 0.039 (84%) |
+| Same, long contacts | 0.040 / 0.040 (102%) | 0.046 / 0.044 (106%) |
+| Share of the shallow-to-deep gap closed, fifths by difficulty | 48–59% | 43–63% |
+| Same, fifths by ESM-2 35M gain over 8M | 46–58% | 41–61% |
+| Same, fifths by length | 49–56% | 32–57% |
+| Correlation of per-protein looped-minus-deep gap with 35M-over-8M gain | -0.02 | 0.07 |
+| Shallow-to-deep gap, easiest fifth / hardest fifth | 0.67 / 0.11 | 1.54 / 0.17 |
+
+**Result.** Guess 2 is still wrong at 11.8B. The looped model closes about half the gap in every fifth, and its shortfall does not follow the "needs a bigger model" proxy (r = 0.07). In absolute terms the gap is even more concentrated on easy proteins than at 2.5B (1.54 against 0.17). The second pass now carries more of the gain relative to deep's last three blocks (74% on perplexity, up from 47%), but the looped model's third-block reading is further behind (17.49 against deep's 18.03 and shallow's finished 15.19). Middle readings come from blocks that were never trained to be read, so this split is rough. The long-contact column is the least reliable, given the seed swaps found in E1.
+
+**What it means.** The looped-minus-deep perplexity gap keeps growing with training (0.08, 0.18, 0.44 at 0.75B, 2.5B and 11.8B). That suggests a capacity limit more than slow learning: slow learning should shrink the gap with more letters. It is not a proof, because the schedules differ. Distillation (PD-007 F) is still the direct test.
+

@@ -5,8 +5,9 @@ pass 2 for the looped model). Q3 per block already sits in the full scoreboards 
 Check 2, where the perplexity gap lives: per-protein perplexity for every model plus ESM-2 35M, so the
 held-out proteins can be split by how hard ESM-2 35M finds them.
 
-  nice -n 10 .venv/bin/python scripts/protein_depth_probe.py
-Writes results/protein/depth_probe/depth_probe.json.
+  nice -n 10 .venv/bin/python scripts/protein_depth_probe.py              # P2b, 2.5B letters
+  nice -n 10 .venv/bin/python scripts/protein_depth_probe.py --set e1     # E1, 11.8B letters
+Writes results/protein/depth_probe/depth_probe.json (P2b) or depth_probe_e1.json (E1).
 """
 from __future__ import annotations
 
@@ -37,8 +38,16 @@ from protein_scoreboard import build  # noqa: E402
 
 torch.set_num_threads(12)
 DEV = "cuda"
-RUNS = ["p2b-shallow-s0", "p2b-shallow-s1", "p2b-looped-s0", "p2b-looped-s1", "p2b-deep-s0", "p2b-deep-s1"]
-OUT = ROOT / "results/protein/depth_probe/depth_probe.json"
+# Two sets: "p2b" (2.5B letters, the original page) and "e1" (11.8B letters, one full pass). Pick with --set.
+SETS = {
+    "p2b": (["p2b-shallow-s0", "p2b-shallow-s1", "p2b-looped-s0", "p2b-looped-s1", "p2b-deep-s0", "p2b-deep-s1"],
+            "ckpt_0025*.pt", "depth_probe.json"),
+    "e1": (["e1-u90-shallow-s0", "e1-u90-shallow-s1", "e1-u90-looped-s0", "e1-u90-looped-s1", "e1-u90-deep-s0", "e1-u90-deep-s1"],
+           "ckpt_0118*.pt", "depth_probe_e1.json"),
+}
+SET = sys.argv[sys.argv.index("--set") + 1] if "--set" in sys.argv else "p2b"
+RUNS, CKPT_GLOB, _out = SETS[SET]
+OUT = ROOT / "results/protein/depth_probe" / _out
 
 
 def head(model, h):
@@ -124,7 +133,7 @@ def main():
         if name.startswith("esm2"):
             model = load_esm2({"esm2_35m": "facebook/esm2_t12_35M_UR50D", "esm2_8m": "facebook/esm2_t6_8M_UR50D"}[name])
         else:
-            ck = sorted(glob.glob(str(ROOT / f"results/protein/runs/{name}/ckpt_0025*.pt")))[-1]
+            ck = sorted(glob.glob(str(ROOT / f"results/protein/runs/{name}/{CKPT_GLOB}")))[-1]
             model = build("ckpt", ck)
         model = model.to(DEV).eval()
         is_ours = not name.startswith("esm2")

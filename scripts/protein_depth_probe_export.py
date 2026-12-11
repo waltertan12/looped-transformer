@@ -1,6 +1,7 @@
 """Build the depth-probe page (docs/protein/visual/depth-probe.html) from the eval output.
 
-Reads results/protein/depth_probe/depth_probe.json (from protein_depth_probe.py, git-ignored, 7 MB),
+Reads results/protein/depth_probe/depth_probe.json (P2b) and depth_probe_e1.json (E1), from
+protein_depth_probe.py (git-ignored, about 7 MB each),
 writes the small summary results/protein/depth_probe/summary.json (committed) and inlines it into
 scripts/protein_depth_probe.template.html at __DATA__. CPU only, a few seconds.
 
@@ -13,17 +14,20 @@ from pathlib import Path
 import numpy as np
 
 ROOT = Path(__file__).resolve().parent.parent
-SRC = ROOT / "results/protein/depth_probe/depth_probe.json"
+SRCS = {"p2b": ROOT / "results/protein/depth_probe/depth_probe.json",
+        "e1": ROOT / "results/protein/depth_probe/depth_probe_e1.json"}
+LABELS = {"p2b": "2.5B letters (P2b)", "e1": "11.8B letters (E1)"}
 SUMMARY = ROOT / "results/protein/depth_probe/summary.json"
 TEMPLATE = ROOT / "scripts/protein_depth_probe.template.html"
 OUT = ROOT / "docs/protein/visual/depth-probe.html"
-SHAPES = {"shallow": ["p2b-shallow-s0", "p2b-shallow-s1"], "looped": ["p2b-looped-s0", "p2b-looped-s1"],
-          "deep": ["p2b-deep-s0", "p2b-deep-s1"]}
+RUN_PREFIX = {"p2b": "p2b", "e1": "e1-u90"}
 
 
-def main():
-    d = json.loads(SRC.read_text())
+def summarize(set_key: str) -> dict:
+    d = json.loads(SRCS[set_key].read_text())
     M = d["models"]
+    pre = RUN_PREFIX[set_key]
+    SHAPES = {s: [f"{pre}-{s}-s0", f"{pre}-{s}-s1"] for s in ("shallow", "looped", "deep")}
     n = np.array(M["esm2_35m"]["n"])
 
     def final_ce(name):
@@ -56,11 +60,16 @@ def main():
             rows.append({"lo": float(q[i]), "hi": float(q[i + 1]), "n": int(idx.sum()), **ppl})
         groups[key] = {"label": label, "rows": rows}
     gap = np.mean([final_ce(r) for r in SHAPES["looped"]], 0) / n - np.mean([final_ce(r) for r in SHAPES["deep"]], 0) / n
-    summary = {"generated": datetime.date.today().isoformat(), "n_proteins": d["n_proteins"],
+    return {"label": LABELS[set_key], "n_proteins": d["n_proteins"],
                "by_block": by_block, "groups": groups,
                "corr_gap_capacity": float(np.corrcoef(gap, ce8 - ce35)[0, 1]),
                "corr_gap_difficulty": float(np.corrcoef(gap, ce35)[0, 1]),
                "refs": {"esm2_8m": M["esm2_8m"]["ppl_by_depth"]["6"], "esm2_35m": M["esm2_35m"]["ppl_by_depth"]["12"]}}
+
+
+def main():
+    summary = {"generated": datetime.date.today().isoformat(),
+               "sets": {k: summarize(k) for k in SRCS if SRCS[k].exists()}}
     SUMMARY.write_text(json.dumps(summary, indent=1))
     OUT.write_text(TEMPLATE.read_text().replace("__DATA__", json.dumps(summary)))
     print(f"-> {SUMMARY}\n-> {OUT}")

@@ -52,6 +52,10 @@ svg text{fill:var(--ink-2);font:12px Inter,sans-serif;font-variant-numeric:tabul
 .pred{display:grid;gap:10px}
 .pred div{display:grid;grid-template-columns:6.5em minmax(0,1fr);gap:12px;align-items:baseline}
 .tag{font-size:.8rem;font-weight:600}
+.pick{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:.9rem;color:var(--ink-2)}
+.pick button{font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--axis);border-radius:999px;padding:6px 14px;min-height:36px;cursor:pointer}
+.pick button[aria-pressed=true]{background:var(--ink);color:var(--plane);border-color:var(--ink)}
+.pick button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 .ok{color:var(--s-deep)}.no{color:#c03a3a}.mixed{color:var(--muted)}
 ul{margin:0;padding-left:1.2rem;display:grid;gap:8px;color:var(--ink-2)}
 li b{color:var(--ink)}
@@ -64,6 +68,8 @@ li b{color:var(--ink)}
 <header style="display:grid;gap:14px">
   <h1>Why the looped model guesses letters worse than the deep one</h1>
   <p class="lede">The looped model runs 3 blocks twice. The deep model runs 6 different blocks once. They tie on structure. But the deep model is better at guessing hidden letters. We ran two quick tests to find out why. Short answer: the looped model is a bit worse on every protein, not much worse on a few.</p>
+  <div class="pick" role="group" aria-label="Which models"><span>Models trained on</span><span id="pick"></span></div>
+  <p class="read" id="setnote"></p>
   <nav class="nav" aria-label="Sections"><a href="#ask">The question</a><a href="#blocks">After each block</a><a href="#where">Where the gap lives</a><a href="#mean">What it means</a><a href="#trust">How far to trust this</a></nav>
 </header>
 
@@ -98,6 +104,7 @@ li b{color:var(--ink)}
   <h2 id="h-trust">Limits</h2>
   <ul>
     <li><b>Only two seeds per model.</b> The middle-block contact scores differ a lot between seeds. The final scores match our main scoreboard exactly.</li>
+    <li><b>Long-contact readings are noisy between seeds.</b> E1 showed that our long-contact probe can swap which model looks better from one seed to the next, even when perplexity agrees within 0.01. Lean on perplexity and Q3 here.</li>
     <li><b>"Hard" is judged by ESM-2 35M.</b> We used a bigger model's score as a stand-in. We did not count family sizes directly.</li>
     <li><b>Some test proteins have close relatives in our training data.</b> This affects all three models the same way, so comparing them is still fair.</li>
     <li><b>Same hidden letters for every model.</b> Each model is tested on exactly the same hidden letters.</li>
@@ -108,21 +115,29 @@ li b{color:var(--ink)}
 </main>
 <script>
 const D = __DATA__;
-{
+const KEYS = Object.keys(D.sets);
+let draws = [];
+const ro = new ResizeObserver(() => draws.forEach(d => d()));
+function render(key) {
+document.getElementById("pick").innerHTML = KEYS.map(k => `<button data-k="${k}" aria-pressed="${k === key}">${D.sets[k].label}</button>`).join(" ");
+document.querySelectorAll("#pick button").forEach(b => b.onclick = () => render(b.dataset.k));
+const S = D.sets[key];
 const C = {shallow: "var(--s-shallow)", looped: "var(--s-looped)", deep: "var(--s-deep)"};
 const LABEL = {shallow: "Shallow 3×1", looped: "Looped 3×2", deep: "Deep 6×1"};
 const mean = a => a.reduce((x, y) => x + y, 0) / a.length;
 const f = (v, d) => v.toFixed(d);
-const B = D.by_block;
+const B = S.by_block;
 const avgAt = (s, k, i) => mean(B[s].map(r => r[k][i]));
 
 // predictions and verdicts
-const G = D.groups;
+const G = S.groups;
 const closed = r => (r.shallow - r.looped) / (r.shallow - r.deep);
 const rangePct = g => { const v = G[g].rows.map(closed); return `${Math.round(Math.min(...v) * 100)}–${Math.round(Math.max(...v) * 100)}%`; };
 const pass2 = k => avgAt("looped", k, 5) - avgAt("looped", k, 2);
+const last3 = k => avgAt("deep", k, 5) - avgAt("deep", k, 2);
+const share = k => Math.round(pass2(k) / last3(k) * 100) + "%";
 document.getElementById("pred").innerHTML = [
-  ["mixed", "Partly true", `Guess 1: the second pass should help structure a lot and letter guessing only a little. Compared with the deep model's last 3 blocks, the second pass gives the same gain on contacts but only about half the gain on letter guessing.`],
+  ["mixed", "Partly true", `Guess 1: the second pass should help structure a lot and letter guessing only a little. Compared with the deep model's last 3 blocks, the second pass gives ${share("long")} of their gain on long contacts, ${share("q3")} on Q3 and ${share("ppl")} on letter guessing.`],
   ["no", "Wrong", `Guess 2: the looped model should fall behind mostly on hard proteins, where memory matters most. It doesn't. It closes about half the gap (${rangePct("difficulty")}) on easy and hard proteins alike.`],
 ].map(([c, t, s]) => `<div><span class="tag ${c}">${t}</span><p class="read">${s}</p></div>`).join("");
 
@@ -130,7 +145,8 @@ document.getElementById("pred").innerHTML = [
 const CUR = [{k: "ppl", name: "Perplexity (lower is better)", d: 0, cap: 22}, {k: "q3", name: "Helix / strand / coil (Q3)", d: 2}, {k: "long", name: "Long-range contacts", d: 2}];
 const host = document.getElementById("curves");
 host.innerHTML = CUR.map((c, j) => `<div><h3 style="font-size:.95rem;margin-bottom:6px">${c.name}</h3><div class="fig"><svg id="cv${j}" role="img" aria-label="${c.name} after each block for shallow, looped and deep"></svg></div></div>`).join("");
-const draws = CUR.map((c, j) => () => {
+ro.disconnect();
+draws = CUR.map((c, j) => () => {
   const s = document.getElementById("cv" + j), W = s.clientWidth, H = s.clientHeight;
   if (!W || !H) return;
   const L = 40, R = 10, T = 12, Bm = 30;
@@ -151,11 +167,10 @@ const draws = CUR.map((c, j) => () => {
   }
   s.innerHTML = out;
 });
-const ro = new ResizeObserver(() => draws.forEach(d => d()));
 CUR.forEach((c, j) => ro.observe(document.getElementById("cv" + j)));
 
 document.getElementById("blocks-text").textContent =
-  `The second pass helps every score. In it, the looped model improves perplexity by ${f(-pass2("ppl"), 1)}, Q3 by ${f(pass2("q3"), 3)} and long contacts by ${f(pass2("long"), 3)}. The deep model's last 3 blocks improve them by ${f(avgAt("deep", "ppl", 2) - avgAt("deep", "ppl", 5), 1)}, ${f(avgAt("deep", "q3", 5) - avgAt("deep", "q3", 2), 3)} and ${f(avgAt("deep", "long", 5) - avgAt("deep", "long", 2), 3)}. So the loop keeps up on contacts, mostly keeps up on Q3, and gets about half as far on perplexity. Long contacts show up late in both models, in the last 2 or 3 blocks.`;
+  `The second pass helps every score. In it, the looped model improves perplexity by ${f(-pass2("ppl"), 1)}, Q3 by ${f(pass2("q3"), 3)} and long contacts by ${f(pass2("long"), 3)}. The deep model's last 3 blocks improve them by ${f(avgAt("deep", "ppl", 2) - avgAt("deep", "ppl", 5), 1)}, ${f(avgAt("deep", "q3", 5) - avgAt("deep", "q3", 2), 3)} and ${f(avgAt("deep", "long", 5) - avgAt("deep", "long", 2), 3)}. So the second pass gets ${share("long")} as far as deep's last 3 blocks on long contacts, ${share("q3")} on Q3 and ${share("ppl")} on perplexity. Long contacts show up late in both models, in the last 2 or 3 blocks.`;
 
 // check 2 rows
 const NAMES = {
@@ -186,10 +201,22 @@ document.getElementById("mean-list").innerHTML = [
   `<b>Our memory guess is only partly right.</b> If memory were the whole story, the looped model would fall behind most where memory matters most. Instead it falls behind a little everywhere.`,
   `<b>Two explanations are left.</b> Either the missing memory hurts every protein a little, or the looped model just learns more slowly. These tests can't tell which.`,
   `<b>A teacher test can.</b> Next we train with ESM-2 as a teacher (distillation). If the looped model then catches up, it was learning slowly. If not, it lacks memory.`,
-  `<b>An open question for later.</b> The looped model's curve tracks the shallow model through its first pass, then jumps to land near deep. The deep model climbs more steadily. Why the two take different paths is worth a look.`,
+  `<b>An open question for later.</b> Read at its third block, the looped model is still well behind the finished shallow model, then its second pass lands near deep. The deep model climbs more steadily. Why the two take different paths is worth a look.`,
 ].map(s => `<li>${s}</li>`).join("");
 document.getElementById("built").textContent = D.generated;
+SETTEXT(key, S);
 }
+const avg = a => a.reduce((x, y) => x + y, 0) / a.length;
+const finalPpl = (S, sh) => avg(S.by_block[sh].map(r => r.ppl[r.ppl.length - 1]));
+function SETTEXT(key, S) {
+  const gap = X => finalPpl(X, "looped") - finalPpl(X, "deep");
+  const P = D.sets.p2b, E = D.sets.e1;
+  const passShare = X => { const B = X.by_block, at = (s, i) => avg(B[s].map(r => r.ppl[i])); return Math.round((at("looped", 2) - at("looped", 5)) / (at("deep", 2) - at("deep", 5)) * 100); };
+  document.getElementById("setnote").textContent = key === "e1" && P
+    ? `After one full pass (11.8 billion letters) the looped model trails deep by ${gap(E).toFixed(2)} perplexity, up from ${gap(P).toFixed(2)} at 2.5 billion. Its second pass does more of the work now: ${passShare(E)}% of the gain from deep's last 3 blocks, up from ${passShare(P)}%. The shortfall is still spread over every kind of protein, and is still largest in absolute terms on the easy ones.`
+    : `These are the first tests, on models trained on 2.5 billion letters. Switch to 11.8 billion to see the same tests after one full pass.`;
+}
+render(KEYS.includes("e1") ? "e1" : KEYS[0]);
 </script>
 </body>
 </html>
