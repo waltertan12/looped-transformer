@@ -445,3 +445,24 @@ PD-008 finished at 01:28:34. Looped seed 1 completed its full pass at 01:27:09, 
 
 **What it means.** The looped-minus-deep perplexity gap keeps growing with training (0.08, 0.18, 0.44 at 0.75B, 2.5B and 11.8B). That suggests a capacity limit more than slow learning: slow learning should shrink the gap with more letters. It is not a proof, because the schedules differ. Distillation (PD-007 F) is still the direct test.
 
+<a id="log-protein-classes"></a>
+## 2026-12-11 · Protein classes map: every model groups proteins by family, mostly from the letter mix
+
+**What.** A new page, `docs/protein/visual/protein-classes.html`, built from `scripts/protein_classes.py` ([design](plans/specs/2026-12-11-protein-classes-page.md), [plan](plans/impl/2026-12-11-protein-classes-page.md)). Built by a Haiku subagent and reviewed here. 440 reviewed UniProt proteins, 40 from each of 11 families, at most 2 per species except antibody V regions (human and mouse only, so no cap). One point per protein is the mean of the final hidden state over its letters. Score: the share of proteins whose nearest neighbor (cosine, full space) is in the same family. Chance is 8.8%. CPU only.
+
+| Model | Same family | Kinase | Capsid | Antimicrobial | C2H2 |
+|---|---|---|---|---|---|
+| ESM-2 8M | 95.7% | 98% | 98% | 68% | 100% |
+| Deep 11.8B s0 / s1 | 97.5% / 95.7% | 100% | 100% | 82% | 100% |
+| Looped 11.8B s0 / s1 | 95.7% / 95.9% | 98% | 100% | 80% | 100% |
+| Shallow 11.8B s0 / s1 | 95.7% / 96.4% | 98% | 95% | 78% | 98% |
+| 2.5B models (range) | 93.6–97.0% | | | | |
+| Untrained | 86.8% | 82% | 68% | 52% | 82% |
+| Letter counts only | 87.3% | 75% | 70% | 52% | 88% |
+
+(Per-family columns are seed 0.)
+
+**Result.** Letter counts alone place 87% of proteins next to their own family, and an untrained model does the same (averaging a random model over the letters mostly measures the letter mix). Training adds 6 to 10 points, almost all on kinases, viral capsids, antimicrobial peptides and zinc fingers. Globins, collagen, histones, toxins and antibodies are already separated by their letters. Our models beat ESM-2 8M on antimicrobial peptides (78–82% against 68%). The 11.8B models are 1 to 3 points above the 2.5B ones, which is a few proteins.
+
+**What it means.** These 11 families are too easy to rank models: everything trained is at 94–97%. A harder set, for example families inside one superfamily or proteins with the same letter mix but different folds, would be needed for that. Most of these proteins are in training (UniRef covers nearly all of Swiss-Prot), so this shows what was learned, not how well it carries to new proteins.
+

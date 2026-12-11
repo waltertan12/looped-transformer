@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Protein Classes on Our Models</title>
+<meta name="claude:search" content="A map of whole proteins from 11 known families, placed by each model after it reads the sequence. Pick a model to redraw the map, hide classes, color by family or length, and compare every model's nearest-neighbor match with chance and with letter counts alone. Companion to the amino-acid map.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap">
+<style>
+/* VOICE work: a results page, sibling of the amino-acid maps (same colors, same map)
+   PICTURE PCA map of whole proteins, one dot per protein, colored by family group and shaped by class
+   COLOR plane + ink; five group colors from the amino-acid page; length as a single-hue ramp
+   TYPE Space Grotesk 600 + Inter
+   LAYOUT one column up to 920px, hairlines between sections, boxes only for controls and tooltips */
+:root{color-scheme:light dark;--plane:light-dark(#f8f9f7,#0d0e0d);--surface:light-dark(#fcfdfb,#1a1b1a);--ink:light-dark(#101311,#eff1ee);--ink-2:light-dark(#4c524e,#c1c6c0);--muted:light-dark(#757b76,#8a908b);--grid:light-dark(#e0e4df,#2b2e2b);--axis:light-dark(#c0c6bf,#3a3e3a);--ring:light-dark(rgba(16,19,17,.10),rgba(255,255,255,.10));--g1:light-dark(#2a78d6,#3987e5);--g2:light-dark(#eb6834,#d95926);--g3:light-dark(#1baf7a,#199e70);--g4:light-dark(#eda100,#c98500);--g5:light-dark(#e87ba4,#d55181);--ramp-lo:light-dark(#dbe8f7,#23364f);--ramp-hi:light-dark(#1d4f91,#9cc3ef);--ref:light-dark(#8a877f,#8f8c84)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--plane);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+main{max-width:920px;margin:0 auto;padding-block:32px 72px;display:grid;gap:32px}
+main>section+section{border-top:1px solid var(--grid);padding-top:28px}
+h1,h2,h3{font-family:"Space Grotesk",system-ui,sans-serif;margin:0;line-height:1.15;font-weight:600}
+h1{font-size:clamp(28px,4.4vw,38px);line-height:1.08}
+h2{font-size:1.3rem}
+h3{font-size:1rem;color:var(--ink-2)}
+p{margin:0}
+a{color:inherit}
+.meta{color:var(--muted);font-size:.92rem}
+.lede{color:var(--ink-2);font-size:1.06rem}
+.note{font-size:.86rem;color:var(--muted)}
+section{display:grid;gap:12px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,13em),1fr));gap:16px}
+.tile{display:grid;gap:4px;align-content:start;border-top:2px solid var(--ink);padding-top:8px}
+.tile b{font:600 clamp(26px,3.6vw,34px)/1.1 "Space Grotesk",sans-serif;font-variant-numeric:tabular-nums}
+.tile span{color:var(--ink-2);font-size:.9rem}
+.tools{background:var(--surface);border:1px solid var(--ring);border-radius:8px;padding:12px 14px;display:grid;gap:12px}
+.row-ctl{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}
+.row-ctl>label{font-size:.9rem;color:var(--ink-2)}
+select{font:500 .95rem Inter,sans-serif;min-height:40px;padding:6px 10px;border:1px solid var(--ring);border-radius:8px;background:var(--plane);color:var(--ink);max-width:100%}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button,button.chip{font:500 .9rem Inter,sans-serif;min-height:40px;padding:6px 12px;border:1px solid var(--ring);border-radius:8px;background:var(--plane);color:var(--ink-2);cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--plane);border-color:var(--ink)}
+button:focus-visible,select:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.crow{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:6px 0;border-bottom:1px solid var(--grid)}
+.crow:last-child{border-bottom:0}
+.crow .lbl{width:12em;color:var(--muted);font-size:.84rem;flex:none}
+button.chip{display:inline-flex;align-items:center;gap:6px;min-height:34px;padding:3px 10px 3px 7px;border-radius:999px;font-size:.86rem}
+button.chip svg{width:12px;height:12px;flex:none}
+button.chip b{font-weight:600;font-variant-numeric:tabular-nums;color:var(--muted)}
+button.chip[aria-pressed=false]{opacity:.42}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:.86rem;color:var(--ink-2)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.dot{width:10px;height:10px;border-radius:50%;display:inline-block;flex:none}
+.ramp{display:flex;align-items:center;gap:8px;font-size:.86rem;color:var(--ink-2);font-variant-numeric:tabular-nums}
+.ramp i{display:inline-block;width:160px;height:10px;border-radius:3px;background:linear-gradient(to right,var(--ramp-lo),var(--ramp-hi))}
+.chart{position:relative}
+svg{display:block;width:100%;height:auto;overflow:visible}
+svg text{font:12px Inter,sans-serif;font-variant-numeric:tabular-nums}
+.tip{position:absolute;pointer-events:none;background:var(--surface);border:1px solid var(--ring);border-radius:8px;padding:8px 10px;font-size:.82rem;color:var(--ink);box-shadow:0 4px 14px rgba(0,0,0,.12);width:min(280px,calc(100% - 20px));z-index:2}
+.tip b{display:block;margin-bottom:2px}
+.tip .row{display:flex;justify-content:space-between;gap:12px;color:var(--ink-2)}
+.tip .row span:last-child{text-align:right}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;font-size:.86rem;font-variant-numeric:tabular-nums;width:100%}
+th,td{padding:7px 8px;text-align:right;border-bottom:1px solid var(--grid);white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{color:var(--muted);font-weight:600}
+tr.ref td{color:var(--muted)}
+tr.sel td{font-weight:600}
+ul{margin:0;padding-left:1.1rem;display:grid;gap:6px;color:var(--ink-2)}
+li b{color:var(--ink)}
+@media(max-width:600px){table{font-size:12.5px}th,td{padding:6px 5px}.crow .lbl{width:100%}}
+</style>
+</head>
+<body>
+<main>
+  <header style="display:grid;gap:10px">
+    <h1>Our models group whole proteins by family, and letter counts get most of the way</h1>
+    <p class="meta">Whole proteins from 11 families, placed by each model after it reads the sequence. Companion to the <a href="amino-acids-ours.html">amino-acid map</a>.</p>
+    <p class="lede" id="lede"></p>
+  </header>
+
+  <section class="tiles" id="tiles" aria-label="Key figures"></section>
+
+  <section>
+    <h2>The map</h2>
+    <div class="tools">
+      <div class="row-ctl">
+        <label for="pick">Model</label>
+        <select id="pick"></select>
+      </div>
+      <div class="row-ctl">
+        <span class="note">Color</span>
+        <div class="seg" role="group" aria-label="Color by" id="colorby">
+          <button data-c="class" aria-pressed="true">Group</button>
+          <button data-c="length" aria-pressed="false">Length</button>
+        </div>
+      </div>
+      <div id="chips"></div>
+      <div class="legend" id="legend"></div>
+    </div>
+    <div class="chart" id="map"></div>
+    <p class="note" id="mapnote"></p>
+  </section>
+
+  <section>
+    <h2>Every model, side by side</h2>
+    <p>Each score asks, for every protein, whether its closest neighbor in the full space is in the same family. The models use 320 numbers per protein, letter counts use 20. Bold is the model picked above.</p>
+    <div class="scroll"><table id="cmp"></table></div>
+    <p class="note" id="cmpnote"></p>
+  </section>
+
+  <section>
+    <h2>What this shows, and what it doesn't</h2>
+    <ul id="proved"></ul>
+    <p class="note" id="datanote"></p>
+  </section>
+</main>
+<script>
+const D = __DATA__;
+{
+  const M = D.models, P = D.proteins, C = D.classes, G = D.groups;
+  const KEYS = Object.keys(C);
+  const GI = k => G.indexOf(C[k].group);
+  const SHAPES = ["circle", "square", "triangle"];
+  const SHAPE_OF = {};
+  G.forEach(g => KEYS.filter(k => C[k].group === g).forEach((k, i) => { SHAPE_OF[k] = i; }));
+  const TRAINED = Object.keys(M).filter(k => /^(e1_|p2c_)/.test(k));
+  const E = M.esm2_8m, CMP = M.composition, RND = M.random;
+  const pct = x => (x * 100).toFixed(1) + "%";
+  const pct0 = x => Math.round(x * 100) + "%";
+  const NS = "http://www.w3.org/2000/svg";
+  const el = (t, a = {}, p) => { const e = document.createElementNS(NS, t); for (const [k, v] of Object.entries(a)) e.setAttribute(k, v); if (p) p.appendChild(e); return e; };
+  const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+  const fmtN = n => n.toLocaleString("en-US");
+  const L = P.map(p => p.length), LMIN = Math.min(...L), LMAX = Math.max(...L);
+  const CUT = 1022;
+  let pick = "e1_deep_s0", colorBy = "class";
+  const shown = new Set(KEYS);
+  const charts = [];
+
+  // numbers for the text, all from classes.json
+  const tm = TRAINED.map(k => M[k].match), tMin = Math.min(...tm), tMax = Math.max(...tm);
+  const best = TRAINED.reduce((a, b) => (M[b].match > M[a].match ? b : a));
+  const chanceP95 = Math.max(...Object.values(M).map(m => m.chance_p95));
+  const chanceMean = E.chance_mean;
+  const gapLo = Math.round((tMin - CMP.match) * 100), gapHi = Math.round((tMax - CMP.match) * 100);
+
+  document.getElementById("lede").textContent =
+    `We took ${P.length} reviewed proteins from 11 families and asked each model which other protein sits closest to each one. For the ${TRAINED.length} trained models, the closest protein is in the same family ${pct(tMin)} to ${pct(tMax)} of the time. ESM-2 8M gets ${pct(E.match)}. Chance is about ${pct0(chanceMean)}. Letter counts alone get ${pct(CMP.match)}, and an untrained model gets ${pct(RND.match)}, so much of the family signal is already in the letter mix.`;
+
+  document.getElementById("tiles").innerHTML = [
+    [pct(M[best].match), `best trained model (${M[best].label.toLowerCase()}) of ${TRAINED.length}, same family as nearest neighbor`],
+    [pct(E.match), "ESM-2 8M, the same measure, for reference"],
+    [pct(CMP.match), "letter counts only: 20 frequencies per protein, no model"],
+    [pct(RND.match), "untrained model, same design, random weights"],
+  ].map(([b, s]) => `<div class="tile"><b>${b}</b><span>${s}</span></div>`).join("");
+
+  document.getElementById("pick").innerHTML = Object.entries(M).filter(([, v]) => v.picker).map(([k, v]) =>
+    `<option value="${k}">${v.label}</option>`).join("");
+  document.getElementById("pick").value = pick;
+
+  // class chips: the legend and the show or hide control in one
+  const marker = (k, size = 12) => {
+    const c = `var(--g${GI(k) + 1})`, s = SHAPES[SHAPE_OF[k]];
+    const d = s === "circle" ? `<circle cx="6" cy="6" r="5" style="fill:${c}"/>`
+      : s === "square" ? `<rect x="1.2" y="1.2" width="9.6" height="9.6" style="fill:${c}"/>`
+      : `<path d="M6 .8 L11.2 10.8 L.8 10.8 Z" style="fill:${c}"/>`;
+    return `<svg width="${size}" height="${size}" viewBox="0 0 12 12" aria-hidden="true">${d}</svg>`;
+  };
+  document.getElementById("chips").innerHTML = G.map(g =>
+    `<div class="crow"><span class="lbl">${g}</span>` + KEYS.filter(k => C[k].group === g).map(k =>
+      `<button class="chip" data-k="${k}" aria-pressed="true">${marker(k)}${C[k].label} <b>${C[k].n}</b></button>`).join("") + "</div>").join("");
+
+  function tipAt(box, tip, ev, html) {
+    tip.innerHTML = html; tip.hidden = false;
+    const b = box.getBoundingClientRect(), w = tip.offsetWidth || 260;
+    let left = ev.clientX - b.left + 14; if (left + w > b.width) left = ev.clientX - b.left - w - 12;
+    tip.style.left = Math.max(0, left) + "px"; tip.style.top = (ev.clientY - b.top - 10) + "px";
+  }
+  const info = (i, nn) => {
+    const p = P[i], q = P[nn], lenNote = p.length > CUT ? ` (model reads the first ${fmtN(CUT)})` : "";
+    return `<b>${p.name}</b><div class="row"><span>organism</span><span>${p.organism}</span></div>` +
+      `<div class="row"><span>length</span><span>${fmtN(p.length)} letters${lenNote}</span></div>` +
+      `<div class="row"><span>family</span><span>${C[p.class].label}</span></div>` +
+      `<div class="row"><span>nearest</span><span>${q.name} (${C[q.class].label})</span></div>`;
+  };
+  const ticks = (lo, hi, n = 5) => { const s = Math.pow(10, Math.floor(Math.log10((hi - lo) / 4))); const st = [1, 2, 5, 10].map(k => k * s).find(k => (hi - lo) / k <= n + 1); const out = []; for (let v = Math.ceil(lo / st) * st; v <= hi + 1e-9; v += st) out.push(+v.toFixed(6)); return out; };
+  const lenT = len => (Math.log(len) - Math.log(LMIN)) / (Math.log(LMAX) - Math.log(LMIN));
+  const fillFor = i => colorBy === "class"
+    ? `var(--g${GI(P[i].class) + 1})`
+    : `color-mix(in srgb, var(--ramp-hi) ${Math.round(lenT(P[i].length) * 100)}%, var(--ramp-lo))`;
+
+  function mark(parent, shape, x, y, r) {
+    let n;
+    if (shape === "circle") n = el("circle", { cx: x, cy: y, r }, parent);
+    else if (shape === "square") n = el("rect", { x: x - r * 0.9, y: y - r * 0.9, width: r * 1.8, height: r * 1.8, rx: 1.5 }, parent);
+    else n = el("path", { d: `M${x} ${y - r * 1.15} L${x + r * 1.05} ${y + r * 0.85} L${x - r * 1.05} ${y + r * 0.85} Z` }, parent);
+    return n;
+  }
+
+  function map() {
+    const host = document.getElementById("map"), m = M[pick];
+    const narrow = window.innerWidth < 500;
+    const W = narrow ? 340 : 640, H = narrow ? 340 : 440, mg = narrow ? { l: 40, r: 10, t: 22, b: 36 } : { l: 48, r: 18, t: 22, b: 36 };
+    host.innerHTML = "";
+    const svg = el("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": `${m.label}: whole-protein map, PC1 against PC2` });
+    host.appendChild(svg);
+    const tip = document.createElement("div"); tip.className = "tip"; tip.hidden = true; host.appendChild(tip);
+    const xs = m.points.map(p => p[0]), ys = m.points.map(p => p[1]);
+    const pad = (a, b) => { const d = (b - a) * 0.06; return [a - d, b + d]; };
+    const [x0, x1] = pad(Math.min(...xs), Math.max(...xs)), [y0, y1] = pad(Math.min(...ys), Math.max(...ys));
+    const X = v => mg.l + ((v - x0) / (x1 - x0)) * (W - mg.l - mg.r);
+    const Y = v => mg.t + (1 - (v - y0) / (y1 - y0)) * (H - mg.t - mg.b);
+    const draw = () => {
+      svg.innerHTML = "";
+      ticks(y0, y1).forEach(v => {
+        el("line", { x1: mg.l, x2: W - mg.r, y1: Y(v), y2: Y(v), style: "stroke:var(--grid)" }, svg);
+        el("text", { x: mg.l - 6, y: Y(v) + 4, "text-anchor": "end", style: "fill:var(--muted)" }, svg).textContent = v.toFixed(2);
+      });
+      ticks(x0, x1).forEach(v => {
+        el("text", { x: X(v), y: H - mg.b + 16, "text-anchor": "middle", style: "fill:var(--muted)" }, svg).textContent = v.toFixed(1);
+      });
+      el("line", { x1: mg.l, x2: W - mg.r, y1: H - mg.b, y2: H - mg.b, style: "stroke:var(--axis)" }, svg);
+      el("text", { x: W - mg.r, y: H - 4, "text-anchor": "end", style: "fill:var(--muted)" }, svg).textContent = `PC1, ${pct0(m.var[0])} of spread`;
+      el("text", { x: mg.l, y: mg.t - 8, style: "fill:var(--muted)" }, svg).textContent = `PC2, ${pct0(m.var[1])} of spread`;
+      P.forEach((p, i) => {
+        if (!shown.has(p.class)) return;
+        const cx = X(m.points[i][0]), cy = Y(m.points[i][1]);
+        const g = el("g", { tabindex: 0, role: "img", "aria-label": `${p.name}, ${C[p.class].label}` }, svg);
+        const mk = mark(g, SHAPES[SHAPE_OF[p.class]], cx, cy, 5.5);
+        mk.style.fill = fillFor(i); mk.style.stroke = "var(--surface)"; mk.style.strokeWidth = "1.2";
+        el("circle", { cx, cy, r: 12, fill: "transparent" }, g);
+        g.addEventListener("pointermove", ev => tipAt(host, tip, ev, info(i, m.nn[i])));
+        g.addEventListener("pointerleave", () => { tip.hidden = true; });
+        g.addEventListener("focus", () => { const r = g.getBoundingClientRect(); tipAt(host, tip, { clientX: r.right, clientY: r.top }, info(i, m.nn[i])); });
+        g.addEventListener("blur", () => { tip.hidden = true; });
+      });
+    };
+    draw(); charts.push(draw);
+    const lg = document.getElementById("legend");
+    lg.innerHTML = colorBy === "class"
+      ? G.map((g, gi) => `<span><i class="dot" style="background:var(--g${gi + 1})"></i>${g}</span>`).join("") +
+        `<span>Shape: the class within its group, in the order of the chips</span>`
+      : `<span class="ramp">${fmtN(LMIN)} letters <i></i> ${fmtN(LMAX)} letters</span>`;
+    const dims = m.dim, varKept = m.var[0] + m.var[1];
+    document.getElementById("mapnote").textContent =
+      `${m.label}: ${dims} numbers per protein, squashed to 2D. The map keeps ${pct0(varKept)} of the spread, so some close neighbors look apart here. The nearest-neighbor score uses all ${dims} numbers and is ${pct(m.match)}. Hover or tab to a dot for details.`;
+  }
+
+  function table() {
+    const rows = ["esm2_8m", ...TRAINED, "random", "composition"];
+    const SHORT = { globin: "Globin", gpcr: "GPCR", collagen: "Collagen", kinase: "Kinase", s1_protease: "S1 protease",
+      three_finger: "3-finger", amp: "AMP", c2h2: "C2H2", h2b: "H2B", ighv: "IGHV", capsid: "Capsid" };
+    const head = `<thead><tr><th>Model</th><th>Same family</th><th>Chance mean</th><th>Chance 95th</th>` +
+      KEYS.map(k => `<th title="${C[k].label}">${SHORT[k]}</th>`).join("") + "</tr></thead>";
+    const isRef = k => k === "esm2_8m" || k === "random" || k === "composition";
+    const body = rows.map(k => { const m = M[k];
+      return `<tr class="${pick === k ? "sel" : ""} ${isRef(k) ? "ref" : ""}">` +
+        `<td>${m.label}</td><td>${pct(m.match)}</td><td>${pct(m.chance_mean)}</td><td>${pct(m.chance_p95)}</td>` +
+        KEYS.map(c => `<td>${pct0(m.per_class[c])}</td>`).join("") + "</tr>"; }).join("");
+    document.getElementById("cmp").innerHTML = head + `<tbody>${body}</tbody>`;
+    document.getElementById("cmpnote").textContent =
+      `Chance is the mean and 95th percentile of the score over 1,000 shuffles of the family labels. With ${P.length} proteins, one protein is ${(100 / P.length).toFixed(2)} points. Each per-family column uses 40 proteins, so it moves in steps of 2.5 points.`;
+  }
+
+  // what the text says, filled from the data
+  const kept = M[pick].var[0] + M[pick].var[1];
+  document.getElementById("proved").innerHTML = [
+    `<b>Shows:</b> every trained model and ESM-2 8M put the closest protein in the same family far more often than chance. Chance is about ${pct0(chanceMean)}, and 95% of the label shuffles stay at or below ${pct0(chanceP95)}.`,
+    `<b>Shows:</b> letter counts alone reach ${pct0(CMP.match)}, so much of the family signal is in the letter mix. The trained models beat that by ${gapLo} to ${gapHi} points.`,
+    `<b>Shows:</b> shape makes no clear difference on this test. At 11.8B letters, the deep, looped and shallow models all land in the same range.`,
+    `<b>Doesn't show:</b> how well the models handle new proteins. Almost all of these proteins are in the training data, because UniRef covers nearly all of reviewed UniProt. This measures what the models learned about known proteins.`,
+    `<b>Doesn't show:</b> clean separation on the map. The map keeps ${pct0(kept)} of the spread for the picked model, so the full-space score is the one to read.`,
+    `<b>Doesn't show:</b> that the match is only about family. Two proteins from different species can be near copies of each other, which pushes the score up. The cap of 2 per species limits that, but it does not remove it.`,
+    `<b>Limit:</b> the antibody class comes almost all from humans. UniProt lists reviewed V regions for only two species (human and mouse), so for this class we dropped the 2-per-species cap. Its 40 proteins are different human and mouse genes, not one gene from 40 species.`,
+  ].map(x => `<li>${x}</li>`).join("");
+  document.getElementById("datanote").textContent =
+    `Data: reviewed UniProt (Swiss-Prot), fetched 2026-12-11, ${P.length} proteins in 11 families, at most 2 per species, seed 0. Scripts: scripts/protein_classes.py (embeds and scores, CPU only) and results/protein/classes/classes.json. Rebuild the page with --page-only.`;
+
+  function render() {
+    charts.length = 0;
+    document.getElementById("pick").value = pick;
+    document.querySelectorAll("#colorby button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.c === colorBy)));
+    document.querySelectorAll("#chips button.chip").forEach(b => b.setAttribute("aria-pressed", String(shown.has(b.dataset.k))));
+    map();
+    table();
+  }
+  document.getElementById("pick").addEventListener("change", ev => { pick = ev.target.value; render(); });
+  document.getElementById("colorby").addEventListener("click", ev => { const b = ev.target.closest("button"); if (b) { colorBy = b.dataset.c; render(); } });
+  document.getElementById("chips").addEventListener("click", ev => {
+    const b = ev.target.closest("button.chip"); if (!b) return;
+    const k = b.dataset.k; shown.has(k) ? shown.delete(k) : shown.add(k); render();
+  });
+  let wasNarrow = window.innerWidth < 500;
+  window.addEventListener("resize", () => { const n = window.innerWidth < 500; if (n !== wasNarrow) { wasNarrow = n; render(); } });
+  const redraw = () => charts.forEach(d => d());
+  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", redraw);
+  const mo = new MutationObserver(redraw);
+  mo.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+  render();
+}
+</script>
+</body>
+</html>
