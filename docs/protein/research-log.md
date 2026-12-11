@@ -477,3 +477,18 @@ PD-008 finished at 01:28:34. Looped seed 1 completed its full pass at 01:27:09, 
 **Launched 14:31.** `scripts/protein_e2_queue.sh`, two lanes. Lane A: deep s0, looped s1, shallow s1. Lane B: shallow s0, looped s0, deep s1. About 28 h, so it should finish near 18:30 on 2026-12-12. Seed 0 is complete after about 16 h. The rules were written before the runs, in PD-010.
 
 **Found while building it.** `--hours` counts total time, including the first pass. E1 deep already used 12.6 h, so reusing E1's `--hours 24` would have stopped deep partway through. The E2 queue uses `--hours 60`.
+
+<a id="log-e2-rule1"></a>
+## 2026-12-11 15:40 · E2 sanity rule 1 fired on shallow s0. No bug found. The rule was miscalibrated. Run resumed (Claude's call, flagged for Walter)
+
+**What fired.** PD-010 rule 1 says each run's quick perplexity must be back below its E1 end value by 13.0B letters, or stop and look for a bug. Shallow s0 read 15.129 at 13.0B and 15.127 at 13.5B, against its E1 end value of 15.091. The run was paused at 15:39 with SIGSTOP on its exact PID. That kept the process, its GPU memory and the queue intact.
+
+**The bug check (CPU only).**
+- Every logged learning rate matches the schedule formula exactly (maximum error 0.0).
+- The optimizer state carried over. Adam's step count continues from E1's 47,154.
+- The weights are continuous with E1's. The relative change from E1's end to E2's 12.0B checkpoint is 2.6%.
+- **At the same learning rate, E2 is better than E1 was.** E1 shallow s0 read 15.305 at 6.5B, where its rate was 2.1e-4. E2 reads 15.127 at a similar rate (2.0e-4), which is 0.18 better. Deep s0 is the same: 14.273 at 12.5B, against E1 deep's 14.586 at the same rate.
+
+**What it means.** No bug. The rise above the E1 end value is the expected cost of raising the rate again. E1's last stretch, at a low and falling rate, bought about 0.16 perplexity for shallow (15.25 at 8.0B to 15.09 at 11.8B). At a rate of 2e-4 the model can't hold that gain until the rate falls again. Rule 1 assumed the bump would be over within about 1B letters. In fact it lasts until the rate comes down, so it was a bad alarm. It would also have fired for deep and the other runs.
+
+**Call made alone, flagged for Walter.** Shallow s0 was resumed at 15:42 with SIGCONT, after about 3 minutes paused. Nothing was lost, and the code, schedule and data are unchanged. Rules 2 to 5, which decide the result, are untouched. From now on, check-ins watch for bugs by comparing each E2 checkpoint with E1 at the same learning rate. If E2 is ever worse than E1 was at the same rate, the run is stopped. That comparison is a monitoring choice. It is not a new pass or fail rule.
