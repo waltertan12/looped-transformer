@@ -359,3 +359,50 @@ Deep 6x1 seed 1 finished its full pass at 22:04:42, 11.8B letters in 12h35m at 2
 **The short-contact oddity from seed 0 repeats.** E1 deep seed 1's short-range contacts read 0.1126 on the quick scoreboard against seed 0's 0.1061, both near 0.11, and both well below P2a deep's 0.1372 and P2b deep's 0.1327 at smaller budgets. Two seeds agreeing makes this more likely to be real than the single-seed reading suggested this morning. The full scoreboards will confirm it.
 
 **What the final write-up can and cannot say.** Perplexity and Q3 will be reported as two-seed means with the per-shape spreads attached, and the ordering and the rough loop share on those two scores are safe. On contacts only the 228-protein full scoreboards should be quoted, both seeds should be given separately, and the resolution limit found here should be stated rather than hidden inside an average. If the full scoreboards show the same seed spread as the quick ones, E1 cannot answer the structural half of PH1 and a larger contact set is the obvious next card.
+
+## 2026-12-11 01:28 · E1 complete, two seeds: looping recovers 48 percent of the depth gap in perplexity, and the long-contact reading cannot be used at all {#log-e1-done}
+
+PD-008 finished at 01:28:34. Looped seed 1 completed its full pass at 01:27:09, then the queue ran the three 228-protein full scoreboards in 85 seconds and printed ALL DONE. Six full passes over 11.8B letters each, three shapes times two seeds, all on one 5090, no crash, no restart and no intervention at any point across 32 hours.
+
+**The full scoreboards, 228 proteins, 11.8B letters, both seeds and their means.**
+
+| Shape | Seed | Perplexity | Q3 | Long | Medium | Short |
+|---|---|---|---|---|---|---|
+| deep 6x1 | 0 | 14.340 | 0.7224 | 0.1224 | 0.1047 | 0.1036 |
+| deep 6x1 | 1 | 14.333 | 0.7197 | 0.0920 | 0.0974 | 0.1128 |
+| **deep 6x1** | **mean** | **14.337** | **0.7211** | **0.1072** | **0.1011** | **0.1082** |
+| looped 3x2 | 0 | 14.809 | 0.7196 | 0.0847 | 0.0790 | 0.0981 |
+| looped 3x2 | 1 | 14.746 | 0.7211 | 0.1143 | 0.0853 | 0.0902 |
+| **looped 3x2** | **mean** | **14.777** | **0.7204** | **0.0995** | **0.0821** | **0.0942** |
+| shallow 3x1 | 0 | 15.233 | 0.6997 | 0.0697 | 0.0530 | 0.0785 |
+| shallow 3x1 | 1 | 15.141 | 0.7050 | 0.0676 | 0.0697 | 0.0869 |
+| **shallow 3x1** | **mean** | **15.187** | **0.7023** | **0.0687** | **0.0613** | **0.0827** |
+| ESM-2 8M | - | 12.863 | 0.7422 | 0.2038 | 0.2105 | 0.2558 |
+
+**The loop-gap share, per seed and from the means.** Share is the fraction of the deep-to-shallow gap that looped recovers.
+
+| Score | Seed 0 | Seed 1 | From the means | Usable? |
+|---|---|---|---|---|
+| Perplexity | 47.4% | 48.9% | **48.1%** | yes, the two seeds agree to 1.5 points |
+| Medium contacts | 50.2% | 56.3% | **52.4%** | yes, the two seeds agree to 6 points |
+| Q3 | 87.7% | 109.4% | 96.2% | directionally, both seeds say looping gives nearly all of deep's Q3 |
+| Short contacts | 78.4% | 12.7% | 45.0% | no |
+| Long contacts | 28.5% | **191.3%** | 80.1% | no |
+
+**The answer to PH1 on perplexity, and it is a clean one. Looping recovers 48 percent of the depth gap, and the two seeds agree to 1.5 points.** The gap itself is 0.85 perplexity and the per-shape seed spreads on the full scoreboard are 0.006 for deep, 0.063 for looped and 0.092 for shallow, so the measurement is comfortably larger than its own noise. Put beside P2b's 47 percent at 2.5B letters, measured the same way, this says the share is stable across a 4.7-fold change in data budget while the gap it divides grows from 0.40 to 0.85. Looping buys a constant fraction of depth, not a constant amount, and in absolute terms it is worth more with more data: 0.19 perplexity at 2.5B and 0.41 here.
+
+**The long-contact reading is unusable, and that is the second finding of E1.** Seed 0 says looping recovers 28 percent of the depth gap on long-range contacts. Seed 1 says 191 percent, which is to say looped scores above deep. The two seeds do not disagree about size, they disagree about order. Deep's two seeds differ by 0.0304 on this score and looped's by 0.0296, while shallow's differ by only 0.0022, so the instability is in the two deeper shapes rather than across the board. Those swings are 58 and 56 percent of the 0.0527 depth gap that seed 0's 28 percent was computed from. One seed cannot support a claim about shape here, and averaging the two produces 80 percent, a number with no meaning because its two inputs straddle the thing being measured.
+
+**Going to 228 proteins did not rescue it.** The 90-protein quick scoreboard showed the same flip during the run, and the 228-protein full scoreboard reproduces it: deep 0.1224 then 0.0920, looped 0.0847 then 0.1143. Two and a half times the proteins moved deep seed 1's figure from 0.0856 to 0.0920 and left the ordering reversed. So the problem is not sample size in the protein set alone.
+
+**Medium-range contacts, by contrast, do work.** The two seeds give 50.2 and 56.3 percent, a 6-point spread on a share, from a depth gap of 0.0397 and seed spreads of 0.0073 for deep and 0.0063 for looped. That is the one structural score E1 can report: **looping recovers about half of depth's medium-range contact advantage.** It is worth asking why medium behaves and long does not, and the honest answer is that we do not know yet.
+
+**So E1 answers half of PH1.** On how well the model predicts amino acids, looping recovers 48 percent of depth, firmly. On secondary structure, looping recovers nearly all of it. On medium-range contacts, about half. On long-range contacts, which is the part people care about most for structure, E1 cannot say, and a bigger or better-conditioned contact evaluation is the obvious next card rather than more training.
+
+**The short-contact oddity is real.** E1 deep's short-range contacts are 0.1036 and 0.1128 across the two seeds, mean 0.1082, against P2a deep's 0.1372 at 5.0B letters and P2b deep's 0.1327 at 2.5B. Both seeds land below both smaller-budget runs and the seed spread is only 0.0092, so this is not noise: **E1 deep got worse at short-range contacts while getting better at everything else.** Long contacts rose over the same change, 0.0886 at 2.5B to 0.1072 here. A model trading short-range for long-range contact structure as it sees more data is interesting and unexplained.
+
+**Against ESM-2 8M**, our best model by perplexity is deep at a two-seed mean of 14.337, so 1.474 behind ESM-2's 12.863. On Q3 the gap is 0.0211 and on long contacts 0.0966, which puts deep at 53 percent of ESM-2's long-contact score. One full pass cut the perplexity gap from 2.53 at 2.5B to 1.47. Contacts remain the wide gap, and the measurement problem above means we cannot yet tell how much of that gap is the model and how much is the probe.
+
+**What was decided alone overnight.** Nothing about the experiment design, the schedule or the code changed. The only calls made were about what to report: the 0.0084 seed-spread figure from the FlexAttention checks was dropped once a full pass showed per-shape spreads of 0.006 to 0.092 on perplexity, and the decision was made to report contacts per seed rather than as a mean once the ordering flip appeared. Both are written up here rather than applied silently.
+
+**Where everything is.** Runs in `results/protein/runs/e1-u90-{deep,shallow,looped}-s{0,1}/`, full scoreboards in `results/protein/reference/e1-u90-{shape}-s{seed}/full_11800020969.json`, queue log `results/protein/e1-queue.log`, per-run logs `results/protein/e1-logs/`. Card [PD-008](decisions.md#pd-008). Milestones along the way: [shallow s0](#log-e1-shallow-s0), [deep s0](#log-e1-deep-s0), [seed 0 complete](#log-e1-seed0-done), [shallow s1](#log-e1-shallow-s1), [deep s1](#log-e1-deep-s1).

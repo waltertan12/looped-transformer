@@ -41,7 +41,53 @@ results/protein/e1-logs/e1-u90-looped-s1.log:
 ```
 <!-- AUTO-COMPACT-SNAPSHOT:END -->
 
-## E1 seed 0 is complete (2026-12-10 09:29, read this first)
+## Morning report: E1 is complete, both seeds (2026-12-11 01:28, read this first)
+
+**Headline: looping recovers 48 percent of the depth gap in perplexity, and the two seeds agree to 1.5 points. The long-range contact reading cannot be used, because the two seeds disagree about which shape wins.** Full write-up with every number: [log](research-log.md#log-e1-done). Card [PD-008](decisions.md#pd-008).
+
+### What finished
+All of it. Six full passes over 11.8B letters, three shapes times two seeds, on one 5090 in 32 hours. Nothing crashed, nothing needed a restart, and nothing was intervened in. Shallow s0 00:22, deep s0 06:05, looped s0 and seed 0's scoreboards 09:29, then seed 1 started itself: shallow 16:20, deep 22:04, looped 01:27, scoreboards and ALL DONE 01:28:34.
+
+### The result, 228-protein full scoreboards, two-seed means
+
+| Shape | Perplexity | Q3 | Long | Medium | Short |
+|---|---|---|---|---|---|
+| deep 6x1 | 14.337 | 0.7211 | 0.1072 | 0.1011 | 0.1082 |
+| looped 3x2 | 14.777 | 0.7204 | 0.0995 | 0.0821 | 0.0942 |
+| shallow 3x1 | 15.187 | 0.7023 | 0.0687 | 0.0613 | 0.0827 |
+| ESM-2 8M | 12.863 | 0.7422 | 0.2038 | 0.2105 | 0.2558 |
+
+Loop-gap share, per seed and from the means:
+
+| Score | Seed 0 | Seed 1 | Mean | Usable |
+|---|---|---|---|---|
+| Perplexity | 47.4% | 48.9% | **48.1%** | yes |
+| Medium contacts | 50.2% | 56.3% | **52.4%** | yes |
+| Q3 | 87.7% | 109.4% | 96.2% | directionally |
+| Short contacts | 78.4% | 12.7% | 45.0% | no |
+| Long contacts | 28.5% | 191.3% | 80.1% | no |
+
+### Against the rules written before the run
+- **The perplexity ordering and share were the pass criterion, and they pass.** Deep to looped to shallow in both seeds, and the 48 percent share sits beside P2b's 47 percent at a fifth of the data, so the share is stable across a 4.7-fold budget change while the gap it divides grows from 0.40 to 0.85.
+- **The contact criterion fails on long range.** The noise floor written beforehand was 0.001 from rescoring and 0.0084 from the FlexAttention seed checks. Both were wrong for a full pass. Deep's two seeds differ by 0.0304 on long contacts and looped's by 0.0296, which is 58 and 56 percent of the depth gap being measured. **This morning's 28 percent long-contact share is retracted. It was not too high or too low, it was not measurable.**
+- Going from 90 to 228 proteins did not fix it. The flip reproduces in the full scoreboards.
+
+### Calls made alone
+Two, both about reporting rather than the experiment. The 0.0084 seed-spread figure was dropped once a full pass showed per-shape perplexity spreads of 0.006 deep, 0.063 looped and 0.092 shallow. And contacts are reported per seed rather than averaged, because averaging 28 percent and 191 percent gives a number whose inputs straddle the thing being measured. No code, schedule or design change.
+
+### Two things worth your attention
+- **Medium-range contacts do work**, 50.2 and 56.3 percent across seeds. That is the one structural score E1 can report: looping recovers about half of depth's medium-range contact advantage. Why medium is stable and long is not is unexplained.
+- **E1 deep got worse at short-range contacts while improving at everything else.** Two seeds give 0.1036 and 0.1128 against P2a deep's 0.1372 at 5.0B and P2b deep's 0.1327 at 2.5B, with a seed spread of only 0.0092, so it is real. Long contacts rose over the same change.
+
+### Blocked, and waiting on you
+Nothing is blocked and no GPU work is running. The GPU is idle and all locks are released.
+
+Waiting on Walter: **PD-008's next step**, where the obvious candidate is a better contact evaluation rather than more training, since E1 cannot answer the structural half of PH1 as measured. And **PD-007 F**, distillation, where the open choices are teacher size, 35M recommended, and pilot length, 0.5B recommended. PD-006 stays on hold.
+
+### Where everything is
+Runs `results/protein/runs/e1-u90-{deep,shallow,looped}-s{0,1}/`. Full scoreboards `results/protein/reference/e1-u90-{shape}-s{seed}/full_11800020969.json`. Queue log `results/protein/e1-queue.log`, per-run logs `results/protein/e1-logs/`. Dashboard `visual/training.html`, still refreshing every 15 minutes under PID 851501. Research log entries: [shallow s0](research-log.md#log-e1-shallow-s0), [deep s0](research-log.md#log-e1-deep-s0), [seed 0](research-log.md#log-e1-seed0-done), [shallow s1](research-log.md#log-e1-shallow-s1), [deep s1](research-log.md#log-e1-deep-s1), [final](research-log.md#log-e1-done).
+
+## E1 seed 0, superseded by the morning report above (2026-12-10 09:29)
 
 **Headline: looping recovers 47% of the depth gap in perplexity, the same share P2b measured at a fifth of the data, but only 28% of the long-range contact gap, down from 78%.** Full write-up with every number: [log](research-log.md#log-e1-seed0-done). Card [PD-008](decisions.md#pd-008).
 
@@ -61,7 +107,7 @@ Full scoreboards at 11.8B letters, seed 0, one identical schedule for all three 
 
 **Waiting on Walter, not urgent:** PD-008's next step once seed 1 lands, and PD-007 F, distillation, where the open choices are teacher size (35M recommended) and pilot length (0.5B recommended). PD-006 stays on hold. Nothing needs a decision to keep seed 1 running.
 
-## E1 seed 1 running (started 2026-12-10 09:29:47)
+## E1 seed 1, complete (ran 2026-12-10 09:29:47 to 2026-12-11 01:28:34)
 
 - **What:** the same three shapes and schedule, seed 1, runs `e1-u90-<shape>-s1`. Script `scripts/protein_e1_seed1_queue.sh`, lock entries `e1s1-lane-deep` and `e1s1-lane-shallow-looped`. Log `results/protein/e1-queue.log`, per-run logs `results/protein/e1-logs/`.
 - **Expected from measured speeds:** shallow about 16:21, deep about 21:51, looped about 01:20 on 2026-12-11, then the full scoreboards for all three. About 16 h in total.
@@ -92,8 +138,9 @@ Full scoreboards at 11.8B letters, seed 0, one identical schedule for all three 
 5. **Next decision (Walter):** F, distillation from ESM-2 (PD-007): teacher size (35M recommended), pilot length (0.5B first recommended), and whether to do the PD-005 speed-up first. GPU is free.
 6. **Where:** queue log `results/protein/p2c-queue.log`, per-run logs `results/protein/p2c-logs/`, full scoreboards `results/protein/reference/p2c-u90-*/`, store `data/protein/uniref90/` (49 GB, kept for longer runs).
 
-## Running now (updated 2026-12-11 01:01 EST)
+## Running now (nothing is running, updated 2026-12-11 01:31 EST)
 
+- **01:31, PD-008 is finished and nothing is running.** Looped seed 1 completed at 01:27:09, the three 228-protein full scoreboards ran in 85 seconds, and the queue printed ALL DONE at 01:28:34. Both GPU lane locks were removed by the queue itself. GPU idle at 0 percent and 15 MiB. Disk 3.3 TB free. The only thing still running is the dashboard refresh loop, `scripts/protein_dashboard_loop.sh 15`, PID 851501, which updates `visual/training.html` every 15 minutes and uses no GPU. The seed-1 waiter PID 851181 has also finished. **Result and retraction are in the morning report at the top of this file and in [the final log entry](research-log.md#log-e1-done). The overnight watcher is stopped.**
 - **01:01 check-in: looped seed 1 healthy and close to done, running about half an hour later than the 01:00 estimate.** looped-s1 at 10.89B letters of 11.8B, 538k letters per second, 8h38m elapsed, **0.91B left, so it finishes near 01:29** and the three full scoreboards start after that. Quick at 10.5B reads 14.612 / 0.7146 / 0.1169 against looped seed 0's 14.667 / 0.7120 / 0.0976. The 01:00 figure came from extrapolating the solo rate over the whole remaining run while looped had in fact spent its first 5.8B letters sharing the GPU at about 258k, so the correct arithmetic always gave about 01:30. No change to the result, only to the clock. No full scoreboard files exist yet in results/protein/reference/e1-u90-*-s1/, which is expected since the queue runs them only after the last lane finishes. GPU 98 percent, 10.2 GB, disk 3.3 TB free. No action taken.
 - **00:29 check-in: looped seed 1 healthy, no change.** looped-s1 at 9.86B letters, 538k letters per second, 8h05m elapsed. Quick at 9.5B reads 14.666 / 0.7138 / 0.1130 against looped seed 0's 14.721 / 0.7125 / 0.0906. Looped seed 1's last six long-contact readings are 0.1227, 0.1241, 0.1126, 0.1165, 0.1182, 0.1130, so the plateau near 0.118 holds. Seed 1 leads seed 0 at all nineteen matched checkpoints, perplexity by a mean of 0.053 and long contacts by a mean of +0.0228. **Looped has 1.94B letters left, so it finishes near 01:00, then the three full scoreboards.** GPU 98 percent, 10.2 GB, disk 3.3 TB free. No action taken.
 - **23:57 check-in: looped seed 1 healthy, no change in the picture.** looped-s1 at 8.83B letters, 536k letters per second, 7h34m elapsed. Quick at 8.5B reads 14.723 / 0.7133 / 0.1165 against looped seed 0's 14.791 / 0.7107 / 0.0922. Correcting the 23:25 line, looped seed 1's long contacts are not still climbing. The last four read 0.1227, 0.1241, 0.1126, 0.1165, so they have plateaued near 0.115 with the usual 0.01 bounce. The flip against deep seed 1's final 0.0856 stands at about 0.03 rather than widening further. Looped seed 1 remains ahead of looped seed 0 at all seventeen matched checkpoints, perplexity by a mean of 0.053 and long contacts by a mean of +0.0226. **Looped has 2.97B letters left at 536k per second, so it finishes near 01:00, slightly ahead of the 01:10 estimate, then the three full scoreboards.** GPU 98 percent, 10.2 GB, disk 3.3 TB free. No action taken.
