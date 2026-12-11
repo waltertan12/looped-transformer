@@ -11,12 +11,45 @@ Card format: **Question** · **Options** (with what each outcome would tell us) 
 | Card | Question | Claude's recommendation | GPU cost |
 |---|---|---|---|
 | [PD-004](#pd-004) | Which experiment next: firm up P2b, push the loop question, or move to better training / biology? | A (third seed) then F (distillation), with E (speed) done first as engineering | 3.6 h per option, more for some |
+| [PD-009](#pd-009) | Does input injection help the looped 3x2 model? | A: a 2.5B-letter pilot (2 seeds), then a full pass only if it passes | about 3 h pilot, about 13 h full |
 | [PD-008](#pd-008) | One full pass (11.8B letters) for deep, shallow, looped | Decided (Walter, 2026-12-09): run it, seed 0 then seed 1, then decide | about 32 h GPU |
 | [PD-005](#pd-005) | Make training faster before the next run? FlexAttention brief added 2026-12-09 | Done: A chosen, all tests pass, 1.26-1.31x faster, use `--attn flex` | none |
 | [PD-007](#pd-007) | Biology levers (D) then distillation (F) | Done: UniRef90 sampling made no clear difference (P2c). Next: F, distillation, needs teacher size and pilot length | F: under 1 h pilot, about 7 h full |
 | [PD-006](#pd-006) | Set up the shared machine for two people now? | Yes, while the GPU is idle | none |
 
 Snapshot of all work so far, for this discussion: `visual/snapshot.html` ([GitHub Pages](https://waltertan12.github.io/looped-transformer/protein/visual/snapshot.html), [claude.ai copy](https://claude.ai/artifact/NUfsYbJ1zTRN2Hmc19VM4X), slug adecf2f4-2967-46b3-9264-35641e2bd33c).
+
+---
+
+## PD-009 · Input injection for the looped 3x2 model: pilot first or full pass? (open, 2026-12-10) {#pd-009}
+
+**Question.** Does feeding the letter embeddings back in at the start of each loop pass shrink the gap between looped 3x2 and deep 6x1? Why now: Walter wants to try it (2026-12-10). The E1 looped model loops all three blocks, [B1,B2,B3]x2, and passes the hidden state straight from pass 1 to pass 2 with no reminder of the input (`src/looptf/protein/model.py`). Looped-math always used injection. The protein looped model never has. Seed 0 of E1: looped closes 47% of the shallow-to-deep perplexity gap, and only 28% of the long-contact gap (provisional).
+
+**The change.** One new option, `inject`, the same options as looped-math (`src/looptf/toy/model.py`):
+- `add`: at the start of pass 2, set h = h + e, where e is the embedding output. No new weights, so looped keeps the same weight count as today. **Recommended.**
+- `concat`: h = Linear([h, e]), as in looped-math. Adds about 0.2M weights (640x320, about 3% of the model), so the comparison is no longer weight-matched.
+- `none`: today's behaviour, the default. A test checks that `none` gives the same outputs as the current code, so old runs stay comparable.
+
+Shallow and deep make one pass, so injection does nothing to them. Their existing runs are the baselines, and no new shallow or deep runs are needed.
+
+**Options.**
+- **A. Pilot at 2.5B letters, 2 seeds (about 3 h with both runs side by side), then a full pass only if the pilot passes.** Baseline: P2c looped at 2.5B (same data, schedule and budget): perplexity 15.64 / 15.57. For reference, P2c shallow 15.82 / 15.75, deep 15.36 / 15.40. If it helps, we know cheaply and then spend about 13 h to see whether the gain holds at a full pass. If it doesn't, we have spent 3 h. Risk: an effect that appears only with more data would be missed.
+- **B. Full pass (11.8B), 2 seeds, straight away (about 13 h side by side).** Baseline: E1 looped seeds 0 and 1. This compares directly with the E1 headline numbers, but costs four times as much before we know whether the change does anything.
+- **C. Not now.** Run distillation (PD-007 F) or the looped-math prefix-attention test (H15) first.
+
+**What would change our minds (written before the runs).** Perplexity is the main score. Contacts are reported but carry no rule, because seed 1 showed the 90-protein contact probe swinging 0.03 to 0.04 between seeds.
+- **Pilot passes** if the two-seed mean perplexity is at least 0.07 lower than the P2c looped mean (15.605), and both injection seeds beat both plain-looped seeds. 0.07 is the largest seed gap seen in P2c looped. If it passes, run the full pass (option B) and read the share of the depth gap closed against E1's 47%.
+- **Pilot fails** if the mean is within 0.07 of 15.605, or worse. Then injection with `add` doesn't help this model. Record it and move on. Don't try `concat` unless Walter asks.
+- **Surprise:** if injection makes looped worse by more than 0.07, check the code (does `none` still match?) before believing it.
+
+**Confounds.** (1) Seed noise: 2 seeds, plus a rule that both must agree. (2) Code drift: the `none` match test, and the pilot uses the same flags as P2c except `--attn flex` (PD-005 measured that flex gives the same results). (3) Weight count: `add` keeps it identical. (4) Training length: the pilot matches P2c's budget and schedule exactly.
+
+**Cost.** A: a code change with CPU tests (can run while seed 1 trains, at 12 threads or fewer with `nice`), then about 3 h of GPU after E1 seed 1 ends (about 01:20 to 01:40 on 2026-12-11). Add about 13 h if it passes. B: about 13 h. C: none now.
+
+**Recommendation.** A with `add`. It is the cheapest way to learn whether injection matters here, keeps the weights matched, and the full pass stays available.
+
+**Needs Walter?** Yes: it changes the model and spends GPU time.
+**Status.** Open.
 
 ---
 
