@@ -335,3 +335,27 @@ Shallow 3x1 seed 1 finished its full pass at 16:20:37, 11.8B letters in 6h51m at
 **The live question, carried from the check-ins.** The within-seed depth gap on long contacts, deep minus shallow at matched letters, averages +0.0294 across seed 0's first twelve checkpoints and +0.0017 across seed 1's. Seed 0 was positive at eleven of twelve, seed 1 at seven of twelve. So depth bought about 0.03 of long-contact accuracy in seed 0 and nothing measurable in seed 1. Deep seed 1 has 5.2B letters left, so it can still climb, but twelve checkpoints have not shown it starting. If it does not, the seed-0 claim that more data buys deep long-range contacts and buys looped almost none does not reproduce, and the 28 percent long-contact share becomes unreportable rather than imprecise.
 
 **Unaffected.** Perplexity and Q3 still separate the three shapes cleanly in both seeds. Shallow's two seeds span 14.980 to 15.091 while deep sits near 14.34 and looped near 14.81, so the ordering and the rough size of the depth gap survive the spread with room to spare.
+
+## 2026-12-10 22:04 · E1 deep seed 1 done: the two deep seeds agree to 0.009 perplexity and differ by 0.044 on long contacts {#log-e1-deep-s1}
+
+Deep 6x1 seed 1 finished its full pass at 22:04:42, 11.8B letters in 12h35m at 256k letters per second, no crash and no restart. Looped seed 1 now has the GPU alone and has sped up from 274k to 538k letters per second, which confirms the measured solo rate. Looped is at 5.76B letters, so it should finish near 01:15 on 2026-12-11, then the queue runs the three full scoreboards.
+
+**Final quick scoreboard, 90 proteins, deep at 11.8B both seeds.**
+
+| | Perplexity | Q3 | Long | Medium | Short |
+|---|---|---|---|---|---|
+| deep seed 1 | 14.180 | 0.7165 | 0.0856 | 0.0962 | 0.1126 |
+| deep seed 0 | 14.171 | 0.7173 | 0.1300 | 0.1045 | 0.1061 |
+| two-seed mean | 14.176 | 0.7169 | 0.1078 | 0.1004 | 0.1094 |
+
+**The headline is a measurement result, not a model result.** The two deep seeds finish 0.009 apart on perplexity and 0.0008 apart on Q3, which is as close as two independent runs can reasonably land. On long-range contacts they finish 0.0444 apart. Two runs that agree to a hundredth on the loss cannot genuinely differ by a third of their value on structure, so the 0.0444 is the probe talking, not the models.
+
+**This is larger than the effect it was meant to measure.** Seed 0's full-scoreboard deep-to-shallow long-contact gap, the gap whose recovery gave the 28 percent loop share, was 0.0527. The spread between deep's own two seeds on the same reading is 0.0444, or 84 percent of it. A single seed's long-contact number therefore cannot support a claim about shape at this budget.
+
+**Deep seed 1 tracked seed 0 closely all the way on perplexity.** Across twenty-four matched checkpoints the gap opened to 0.103 at 1.0B, closed through the middle of the schedule, and sat inside 0.01 for the last six checkpoints. Compare the shallow pair, which held a steady 0.11 offset throughout. So the per-shape seed spread on perplexity is about 0.009 for deep and about 0.111 for shallow, and the shallow figure is the one that limits the loop-share precision.
+
+**The depth effect on contacts, measured within each seed.** Deep minus shallow long contacts at matched letters averages +0.0410 across seed 0's twenty-three shared checkpoints and +0.0046 across seed 1's. Seed 0 was positive at twenty-two of twenty-three, seed 1 at fourteen of twenty-three. Both means are positive, so depth does help long-range contacts in both seeds, but the size differs by a factor of nine and the 90-protein probe cannot resolve which figure is closer to the truth.
+
+**The short-contact oddity from seed 0 repeats.** E1 deep seed 1's short-range contacts read 0.1126 on the quick scoreboard against seed 0's 0.1061, both near 0.11, and both well below P2a deep's 0.1372 and P2b deep's 0.1327 at smaller budgets. Two seeds agreeing makes this more likely to be real than the single-seed reading suggested this morning. The full scoreboards will confirm it.
+
+**What the final write-up can and cannot say.** Perplexity and Q3 will be reported as two-seed means with the per-shape spreads attached, and the ordering and the rough loop share on those two scores are safe. On contacts only the 228-protein full scoreboards should be quoted, both seeds should be given separately, and the resolution limit found here should be stated rather than hidden inside an average. If the full scoreboards show the same seed spread as the quick ones, E1 cannot answer the structural half of PH1 and a larger contact set is the obvious next card.
