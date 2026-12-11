@@ -103,3 +103,50 @@ def test_microbatch_same_gradient():
     assert abs(loss_a - loss_b) < 1e-4
     for x, y in zip(ga, gb):
         assert torch.allclose(x, y, atol=1e-5)
+
+
+def test_rewarm_schedule_shape():
+    from looptf.protein.train import _lr_at
+    cfg = TrainConfig(run="x", lr=4e-4, letters_per_batch=250_000, letters_total=23_600_000_000, warmup_steps=2000)
+    start = 47_200  # end of one pass at 11.8B letters
+    full = _lr_at(start, cfg)  # from-scratch 23.6B schedule at the halfway point
+    assert abs(full - 4e-4 * (1 - 0.9 * (start - 2000) / (94_400 - 2000))) < 1e-12
+    assert abs(_lr_at(start, cfg, start) - (4e-5 + (full - 4e-5) / 2000)) < 1e-12  # starts at the floor
+    assert abs(_lr_at(start + 1999, cfg, start) - full) < 1e-12  # peak after the warm-up
+    assert abs(_lr_at(94_400, cfg, start) - 4e-5) < 1e-12  # floor at the end
+    lrs = [_lr_at(s, cfg, start) for s in range(start + 1999, 94_401, 500)]
+    assert all(b <= a for a, b in zip(lrs, lrs[1:]))
+    cfg.rewarm_peak = 1e-4
+    assert abs(_lr_at(start + 1999, cfg, start) - 1e-4) < 1e-12
+    assert _lr_at(10, cfg) == _lr_at(10, cfg, 0)  # old runs unchanged
+
+
+def test_init_from_continues(tmp_path):
+    train(_cfg(tmp_path, "p", letters_total=200_000), score_fn=lambda m: {"stub": 1.0})
+    parent = tmp_path / "runs" / "p" / "last.pt"
+    st = torch.load(parent, weights_only=False)
+    cfg = _cfg(tmp_path, "c", letters_total=400_000, init_from=str(parent))
+    train(cfg, score_fn=lambda m: {"stub": 1.0})
+    L = _lines(tmp_path, "c")
+    tr = [x for x in L if x["kind"] == "train"]
+    assert tr[0]["letters"] > st["letters"] and tr[0]["step"] == st["step"] + 1
+    assert tr[0]["lr"] < 2.5e-4  # one step into a 10-step warm-up from the floor (1e-4), far below the peak
+    assert abs(tr[-1]["lr"] - 1e-4) < 2.5e-5  # near the floor (0.1 x lr): batches run over 2000 letters, so the run ends a few steps early
+    c = json.loads((tmp_path / "runs" / "c" / "config.json").read_text())
+    assert c["sched_start"] == st["step"]
+    last = torch.load(tmp_path / "runs" / "c" / "last.pt", weights_only=False)
+    assert last["sched_start"] == st["step"] and last["letters"] >= 400_000
+    p_lines = _lines(tmp_path, "p")  # the parent run is untouched
+    assert max(x["letters"] for x in p_lines) == st["letters"]
+
+
+def test_init_from_resume_keeps_schedule(tmp_path):
+    train(_cfg(tmp_path, "p2", letters_total=200_000), score_fn=lambda m: {"stub": 1.0})
+    parent = str(tmp_path / "runs" / "p2" / "last.pt")
+    start = torch.load(parent, weights_only=False)["step"]
+    train(_cfg(tmp_path, "c2", letters_total=300_000, init_from=parent, ckpt_every=50_000), score_fn=lambda m: {"stub": 1.0})
+    train(_cfg(tmp_path, "c2", letters_total=400_000, init_from=parent, resume=True), score_fn=lambda m: {"stub": 1.0})
+    last = torch.load(tmp_path / "runs" / "c2" / "last.pt", weights_only=False)
+    assert last["sched_start"] == start
+    tl = [x["letters"] for x in _lines(tmp_path, "c2") if x["kind"] == "ckpt"]
+    assert tl == sorted(tl) and len(tl) == len(set(tl))

@@ -6,7 +6,7 @@ _Rewritten 2026-12-07 23:30 EST. Update it whenever the running state changes._
 Walter wants to learn protein modeling and ML research. Target (PD-001): train ESM-2-style protein models from scratch on the RTX 5090, score them on a fixed scoreboard against ESM-2 8M, then compare shallow / looped / deep versions and iterate on biology levers. Loops are one thread, not the whole point. Walter decides every open card. In a brainstorm, list options and stop: do not write plans around one option.
 
 <!-- AUTO-COMPACT-SNAPSHOT:START -->
-## Machine state before the last context compaction (automatic, 2026-12-11 07:35 EST, manual)
+## Machine state before the last context compaction (automatic, 2026-12-11 14:09 EST, manual)
 
 Written by `scripts/hooks/precompact_handoff.py`. Facts only. The sections above and below are the real handoff.
 
@@ -18,22 +18,21 @@ GPU: 0 %, 15 MiB, 32607 MiB
 python jobs: none
 
 last commits:
-d318193 Protein: E1 complete, loop share 48 percent on perplexity, long-contact share retracted
-593f861 Protein dashboard: auto refresh 2026-12-11 01:14 EST
-85e9a08 Protein dashboard: auto refresh 2026-12-11 00:59 EST
+21db821 Protein: protein classes page, 11 families mapped by every model
+936e594 Protein: depth probe rerun on E1, page switches between 2.5B and 11.8B
+bb94cca Protein: implementation plan for the protein classes page
 uncommitted files:
-M docs/protein/HANDOFF.md
 ?? scripts/protein_e1_queue_seed.sh
 
 newest logs:
+results/protein/depth_probe/e1-run.log:
+Loading weights: 100%|██████████| 107/107 [00:00<00:00, 10200.71it/s]
+esm2_8m {'6': 12.863} {} 176s
+-> /mnt/data/walter/loop-transformer/results/protein/depth_probe/depth_probe_e1.json in 176s
 results/protein/e1-queue.log:
 [2026-12-11 01:27:41] scoreboard e1-u90-shallow-s1 (results/protein/runs/e1-u90-shallow-s1/ckpt_011800020969.pt)
 [2026-12-11 01:28:01] scoreboard e1-u90-looped-s1 (results/protein/runs/e1-u90-looped-s1/ckpt_011800020969.pt)
 [2026-12-11 01:28:34] ALL DONE
-results/protein/e1-logs/score-e1-u90-looped-s1.log:
-[proteinnet] first protein tertiary shape (453, 3), L=453
-{
-}
 ```
 <!-- AUTO-COMPACT-SNAPSHOT:END -->
 
@@ -134,8 +133,9 @@ Full scoreboards at 11.8B letters, seed 0, one identical schedule for all three 
 5. **Next decision (Walter):** F, distillation from ESM-2 (PD-007): teacher size (35M recommended), pilot length (0.5B first recommended), and whether to do the PD-005 speed-up first. GPU is free.
 6. **Where:** queue log `results/protein/p2c-queue.log`, per-run logs `results/protein/p2c-logs/`, full scoreboards `results/protein/reference/p2c-u90-*/`, store `data/protein/uniref90/` (49 GB, kept for longer runs).
 
-## Running now (nothing is running, updated 2026-12-11 10:40 EST)
+## Running now (E2 is training, updated 2026-12-11 14:35 EST)
 
+- **14:31: E2 launched ([PD-010](decisions.md#pd-010), decided by Walter).** It's a second pass for all six E1 runs, 11.8B to 23.6B letters, continued with a fresh warm-up (`--init_from`). Queue `scripts/protein_e2_queue.sh`, PID 1145305, log `results/protein/e2-queue.log`. Per-run logs are in `results/protein/e2-logs/`. Lane locks `e2-lane-a` (PID 1145309: deep s0, then looped s1, then shallow s1) and `e2-lane-b` (PID 1145310: shallow s0, then looped s0, then deep s1). The first trainings are deep s0 (PID 1145314) and shallow s0 (PID 1145315). Seed 0 is complete about 06:30 on 2026-12-12, and everything about 18:30, followed by six full scoreboards. Rerunning the queue resumes. The 10-minute smoke test passed: [log](research-log.md#log-e2-start). Check rule 1 at 13.0B: quick perplexity must be back below each run's E1 end value. **No other GPU work until E2 ends.**
 - **10:40: protein classes page built (CPU only).** 440 proteins, 11 families. Trained models 93.6–97.5%, ESM-2 95.7%, letter counts 87.3%. The test is near its ceiling. [log](research-log.md#log-protein-classes). Next for Walter: continued training with a fresh warm-up (option A), which needs a decision card.
 - **10:05: depth probe rerun on E1 (176 s of GPU, done).** The page has a 2.5B / 11.8B switch. Looped's shortfall is still spread evenly. The gap keeps growing with training (0.18 to 0.44). [log](research-log.md#log-depth-probe-e1). The protein-class page is being built by a Haiku subagent (CPU only), plan `docs/protein/plans/impl/2026-12-11-protein-classes-page.md`. Next for Walter: continued training with a fresh warm-up (option A), which needs a decision card.
 - **09:25: amino-acid map rerun with the six E1 models (CPU only).** Longer training changes little: nearest neighbor 60–65%, hydropathy r 0.78–0.86, ARI 0.36–0.54. [log](research-log.md#log-aa-map-e1). Open with Walter: (1) whether to build continued training with a fresh warm-up as a standard tool and run E1 to 2 passes (needs a decision card first), (2) a separate page comparing preset protein classes on a PCA of protein-level embeddings, computed offline, no in-browser model.

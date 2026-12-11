@@ -11,6 +11,7 @@ Card format: **Question** · **Options** (with what each outcome would tell us) 
 | Card | Question | Claude's recommendation | GPU cost |
 |---|---|---|---|
 | [PD-004](#pd-004) | Which experiment next: firm up P2b, push the loop question, or move to better training / biology? | A (third seed) then F (distillation), with E (speed) done first as engineering | 3.6 h per option, more for some |
+| [PD-010](#pd-010) | Train all six E1 runs to a second pass (23.6B letters), and make "continue with a fresh warm-up" the standard way to extend a run | Decided (Walter, 2026-12-11): A, continue every run with a fresh warm-up | about 28 h GPU |
 | [PD-009](#pd-009) | Does input injection help the looped 3x2 model? | A: a 2.5B-letter pilot (2 seeds), then a full pass only if it passes | about 3 h pilot, about 13 h full |
 | [PD-008](#pd-008) | One full pass (11.8B letters) for deep, shallow, looped | Decided (Walter, 2026-12-09): run it, seed 0 then seed 1, then decide | about 32 h GPU |
 | [PD-005](#pd-005) | Make training faster before the next run? FlexAttention brief added 2026-12-09 | Done: A chosen, all tests pass, 1.26-1.31x faster, use `--attn flex` | none |
@@ -18,6 +19,32 @@ Card format: **Question** · **Options** (with what each outcome would tell us) 
 | [PD-006](#pd-006) | Set up the shared machine for two people now? | Yes, while the GPU is idle | none |
 
 Snapshot of all work so far, for this discussion: `visual/snapshot.html` ([GitHub Pages](https://waltertan12.github.io/looped-transformer/protein/visual/snapshot.html), [claude.ai copy](https://claude.ai/artifact/NUfsYbJ1zTRN2Hmc19VM4X), slug adecf2f4-2967-46b3-9264-35641e2bd33c).
+
+---
+
+## PD-010 · A second pass for all six E1 runs, continued with a fresh warm-up (decided, 2026-12-11) {#pd-010}
+
+**Question.** Do the E1 models keep improving with a second pass over the data (11.8B to 23.6B letters)? Does looped's 48 percent share of the depth gap hold as the gap grows? And how do we extend a finished run without starting over? Why now: Walter wants longer-trained models (2026-12-11), and expects to extend runs often.
+
+**The method (strategy A, now the standard way to extend a run).** The learning rate is tied to the run's planned length. It warms up over 2,000 steps to 4e-4, then falls in a straight line to 4e-5 at `letters_total`. A finished run sits at 4e-5. Resuming it with a larger `letters_total` would jump the rate about 5 times in one step, with no warm-up. So instead, `--init_from <last.pt>` starts a **new run** from the checkpoint. It loads the weights, the optimizer's running averages, the random state, the step and the letter count. The rate then warms up again over 2,000 steps (about 0.5B letters), from 4e-5 to a peak, and falls in a straight line back to 4e-5 at the new `letters_total`.
+- **The peak** is, by default, the rate that a from-scratch run of the new length would have at this point. For 11.8B to 23.6B that is about 2.2e-4. After the warm-up, the continued run follows the second half of the 23.6B schedule exactly. `--rewarm_peak` overrides it.
+- The old run's folder is never written to. The new run's letter count continues from the old one, so curves line up on one x-axis.
+- Rule for later: extend a run with `--init_from`, never with `--resume` and a bigger `letters_total`. `--resume` is only for a crashed run.
+
+**Options considered (2026-12-11).** A, continue with a fresh warm-up (about 28 h). B, continue at the floor rate of 4e-5 (same cost, but at that rate the model barely moves). C, train 23.6B from scratch (about 64 h, the cleanest comparison but more than twice the cost). Walter chose A.
+
+**Rules, written before the runs.** The noise floor is E1's end-of-run seed spread for each shape: perplexity 0.006 deep, 0.063 looped, 0.092 shallow.
+1. **Sanity:** in the first 0.5B letters (the warm-up), held-out perplexity may rise. If any run's quick-scoreboard perplexity is still above its E1 end value at 13.0B letters (1.2B letters after the start), stop and look for a bug.
+2. **Gain:** for each shape, the two-seed mean perplexity gain over E1 is real only if it is bigger than that shape's seed spread. Expected (Claude's prior): 0.2 to 0.5 per shape, because E1's curve was still falling at 11.8B.
+3. **Loop share:** report looped's share of the shallow-to-deep perplexity gap, per seed and from the means, against E1's 48.1 percent. A change smaller than the spread between E1's seeds (47.4 and 48.9) is no change.
+4. **Contacts and Q3:** reported per seed, no rule. E1 showed that long-range contacts flip between seeds.
+5. **"Or convergence."** The schedule is fixed at the start, so a run cannot stop early when it looks converged without leaving the rate high. Convergence is read afterwards from the curve: if the gain over the last 2B letters is below the seed spread, a third pass is not worth it.
+
+**Confounds.** (1) Not the same as training 23.6B from scratch: the first 11.8B used a schedule that ended at the floor, and the warm-up is a bump in between. Compare E2 with E1, not with a from-scratch 23.6B run. (2) The second pass samples new UniRef90 members of the same families, so some proteins repeat. That is intended. (3) The quick scoreboard at checkpoints is noisier than the full one.
+
+**Cost.** About 28 h of GPU, 2 runs at a time, in two lanes of about 28 h each. Lane A: deep s0, looped s1, shallow s1. Lane B: shallow s0, looped s0, deep s1. Seed 0 is complete after about 16 h. Before launch: a 10-minute smoke test from E1 deep s0 to check that the warm-up starts at the floor and the loss stays near E1's end value. Disk: about 1.2 GB of checkpoints per run, about 7 GB in all, with 3.3 TB free.
+
+**Needs Walter?** Yes (more than 30 GPU minutes). **Status.** Decided: A, by Walter, 2026-12-11 ("let's train to 2 epochs (or convergence) continuing from where our E went off. do the small warmup thing before kicking off").
 
 ---
 

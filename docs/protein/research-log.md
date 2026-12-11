@@ -466,3 +466,14 @@ PD-008 finished at 01:28:34. Looped seed 1 completed its full pass at 01:27:09, 
 
 **What it means.** These 11 families are too easy to rank models: everything trained is at 94–97%. A harder set, for example families inside one superfamily or proteins with the same letter mix but different folds, would be needed for that. Most of these proteins are in training (UniRef covers nearly all of Swiss-Prot), so this shows what was learned, not how well it carries to new proteins.
 
+
+<a id="log-e2-start"></a>
+## 2026-12-11 · E2 started: a second pass for all six E1 runs, continued with a fresh warm-up (PD-010)
+
+**What.** Walter asked to train the E1 models to 2 passes, continuing from where E1 ended, with a short warm-up first ([PD-010](decisions.md#pd-010)). The learning rate is tied to the planned length, so a finished run sits at the floor of 4e-5. A new `--init_from <last.pt>` option in `src/looptf/protein/train.py` starts a new run from a checkpoint. It loads the weights, the optimizer state, the random state and the counters. Then it warms the rate up over 2,000 steps from 4e-5 to the rate a from-scratch 23.6B run would have at this point (about 2.2e-4), and falls back to 4e-5 at 23.6B letters. The old run folders are not touched. From now on, this is the standard way to extend a run. `--resume` is only for crashes. Three new tests cover the schedule shape, the continuation, and a crash-resume of a continued run. All 145 tests pass.
+
+**Smoke test (10 minutes, deep seed 0, then moved to `results/protein/runs/stopped/`).** The rate rose from 4.4e-5 to 1.6e-4 over 1,293 steps, as designed. The training loss moved from 2.42 to about 2.45. Quick-scoreboard perplexity went from 14.171 at the end of E1 to 14.205 at 12.0B and 14.225 at 12.12B. That is the expected small rise while the rate climbs. Speed was 531k letters per second running alone.
+
+**Launched 14:31.** `scripts/protein_e2_queue.sh`, two lanes. Lane A: deep s0, looped s1, shallow s1. Lane B: shallow s0, looped s0, deep s1. About 28 h, so it should finish near 18:30 on 2026-12-12. Seed 0 is complete after about 16 h. The rules were written before the runs, in PD-010.
+
+**Found while building it.** `--hours` counts total time, including the first pass. E1 deep already used 12.6 h, so reusing E1's `--hours 24` would have stopped deep partway through. The E2 queue uses `--hours 60`.

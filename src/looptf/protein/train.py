@@ -42,6 +42,11 @@ class TrainConfig:
     device: str = "cuda"
     micro_tokens: int = 65_536  # padded tokens per forward pass (rows x width); length-sorted chunks
     attn: str = "sdpa"  # "flex" = FlexAttention (PD-005, faster, same math); eval always uses sdpa
+    # Continued training with a fresh warm-up (strategy A, PD-010). Start a NEW run from this checkpoint:
+    # weights, optimizer moments, random state, step and letters are loaded. The rate then warms up over
+    # warmup_steps from the floor (0.1 x lr) to rewarm_peak, and falls linearly to the floor at letters_total.
+    init_from: str = ""
+    rewarm_peak: float = 0.0  # 0 = the rate a from-scratch schedule of letters_total has at the start point
 
 
 def mask_tokens(tokens: torch.Tensor, gen: torch.Generator, rate: float = 0.15):
@@ -88,8 +93,19 @@ def accumulate_grads(model, inp, tgt, micro_tokens: int, dev, amp: bool = False,
     return loss_sum, padded
 
 
-def _lr_at(step: int, cfg: TrainConfig) -> float:
+def _lr_at(step: int, cfg: TrainConfig, start: int = 0) -> float:
+    """start = 0: warm up from zero, then fall linearly to 0.1 x lr at letters_total.
+    start > 0 (continued run): warm up from 0.1 x lr to the peak over warmup_steps after start, then fall
+    linearly to 0.1 x lr at letters_total."""
     total = max(1, cfg.letters_total // cfg.letters_per_batch)
+    if start > 0:
+        floor = 0.1 * cfg.lr
+        peak = cfg.rewarm_peak or _lr_at(start, cfg)
+        k = step - start
+        if k < cfg.warmup_steps:
+            return floor + (peak - floor) * (k + 1) / cfg.warmup_steps
+        frac = min(1.0, (k - cfg.warmup_steps) / max(1, total - start - cfg.warmup_steps))
+        return peak + (floor - peak) * frac
     if step < cfg.warmup_steps:
         return cfg.lr * (step + 1) / cfg.warmup_steps
     frac = min(1.0, (step - cfg.warmup_steps) / max(1, total - cfg.warmup_steps))
@@ -129,16 +145,24 @@ def train(cfg: TrainConfig, score_fn: Callable[[ProteinLM], dict] | None) -> Non
                          n_heads=cfg.n_heads, d_ff=cfg.d_ff, attn=cfg.attn)
     model = ProteinLM(mcfg)
     opt = _make_optimizer(model, cfg)
-    step, letters, elapsed_prev = 0, 0, 0.0
+    step, letters, elapsed_prev, start = 0, 0, 0.0, 0
     metrics_path = run_dir / "metrics.jsonl"
-    if cfg.resume and (run_dir / "last.pt").exists():
-        st = torch.load(run_dir / "last.pt", map_location="cpu", weights_only=False)
+    resuming = cfg.resume and (run_dir / "last.pt").exists()
+    if resuming or cfg.init_from:
+        st = torch.load(run_dir / "last.pt" if resuming else cfg.init_from, map_location="cpu", weights_only=False)
         model.load_state_dict(st["model"])
         opt.load_state_dict(st["optimizer"])
         step, letters, elapsed_prev = st["step"], st["letters"], st.get("elapsed", 0.0)
         rng.bit_generator.state = st["np_rng"]
         gen.set_state(st["torch_rng"])
+        start = st.get("sched_start", 0) if resuming else step
+        if cfg.init_from and start == 0:
+            raise ValueError("init_from needs a checkpoint with step > 0")
+    if resuming:
         _trim_metrics(metrics_path, letters)
+    elif cfg.init_from:
+        (run_dir / "config.json").write_text(json.dumps({**asdict(cfg), "sched_start": start}, indent=1))
+        metrics_path.write_text("")
     else:
         init_weights(model)
         (run_dir / "config.json").write_text(json.dumps(asdict(cfg), indent=1))
@@ -150,7 +174,7 @@ def train(cfg: TrainConfig, score_fn: Callable[[ProteinLM], dict] | None) -> Non
                 s[k] = v.to(dev)
     model.train()
 
-    ckpt_letters = letters if cfg.resume and step > 0 else -1  # letters at the last checkpoint line
+    ckpt_letters = letters if step > 0 else -1  # letters at the last checkpoint line
     next_ckpt = (letters // cfg.ckpt_every + 1) * cfg.ckpt_every
     t0 = time.time()
     t_log, letters_log = t0, letters
@@ -168,7 +192,7 @@ def train(cfg: TrainConfig, score_fn: Callable[[ProteinLM], dict] | None) -> Non
         nonlocal ckpt_letters
         state = {"model": model.state_dict(), "optimizer": opt.state_dict(), "step": step, "letters": letters,
                  "elapsed": elapsed(), "np_rng": rng.bit_generator.state, "torch_rng": gen.get_state(),
-                 "cfg": asdict(cfg)}
+                 "cfg": asdict(cfg), "sched_start": start}
         torch.save(state, run_dir / f"ckpt_{letters:012d}.pt")
         torch.save(state, run_dir / "last.pt")
         extra = {}
@@ -184,7 +208,7 @@ def train(cfg: TrainConfig, score_fn: Callable[[ProteinLM], dict] | None) -> Non
         toks, n = sample_batch(store, rng, cfg.letters_per_batch)
         inp, tgt = mask_tokens(toks, gen)
         for g in opt.param_groups:
-            g["lr"] = _lr_at(step, cfg)
+            g["lr"] = _lr_at(step, cfg, start)
         loss_sum, padded = accumulate_grads(model, inp, tgt, cfg.micro_tokens, dev, amp)
         pad_frac = 1.0 - (toks != 1).sum().item() / padded
         torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
@@ -195,7 +219,7 @@ def train(cfg: TrainConfig, score_fn: Callable[[ProteinLM], dict] | None) -> Non
         done = letters >= cfg.letters_total or elapsed() >= cfg.hours * 3600
         if step % 100 == 0 or step == 1 or done:  # also first and last step, so short runs have a curve
             now = time.time()
-            write({"kind": "train", "step": step, "letters": letters, "loss": loss_sum, "lr": _lr_at(step, cfg),
+            write({"kind": "train", "step": step, "letters": letters, "loss": loss_sum, "lr": _lr_at(step, cfg, start),
                    "letters_per_s": (letters - letters_log) / max(1e-9, now - t_log), "time": elapsed(), "pad_frac": pad_frac})
             t_log, letters_log = now, letters
         if letters >= next_ckpt:
