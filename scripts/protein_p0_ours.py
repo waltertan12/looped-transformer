@@ -3,7 +3,7 @@
 
 Same analysis as scripts/protein_p0.py (which reads ESM-2), applied to the input embedding table of
 our trained checkpoints, an untrained model, and ESM-2 8M for reference. Also follows the scores
-through training on the two P2a deep runs. CPU only, a few minutes.
+through training on the two P2a deep runs and the six E1 runs (11.8B letters). CPU only, a few minutes.
 
     OMP_NUM_THREADS=6 nice -n 10 .venv/bin/python scripts/protein_p0_ours.py   # -> results/protein/p0/p0_ours.json and the page
     .venv/bin/python scripts/protein_p0_ours.py --page-only   # rebuild docs/protein/visual/amino-acids-ours.html from the json
@@ -36,6 +36,12 @@ KDV = np.array([KD[a] for a in AAS])
 # key -> (label, checkpoint or None, shown in the page's picker)
 MODELS = {
     "esm2_8m": ("ESM-2 8M (Meta)", "esm", True),
+    "e1_deep_s0": ("Deep, 11.8B letters, seed 0", "e1-u90-deep-s0", True),
+    "e1_deep_s1": ("Deep, 11.8B letters, seed 1", "e1-u90-deep-s1", False),
+    "e1_looped_s0": ("Looped, 11.8B letters, seed 0", "e1-u90-looped-s0", True),
+    "e1_looped_s1": ("Looped, 11.8B letters, seed 1", "e1-u90-looped-s1", False),
+    "e1_shallow_s0": ("Shallow, 11.8B letters, seed 0", "e1-u90-shallow-s0", True),
+    "e1_shallow_s1": ("Shallow, 11.8B letters, seed 1", "e1-u90-shallow-s1", False),
     "deep5b_s0": ("Deep, 5B letters, seed 0", "p2a-deep-s0", True),
     "deep5b_s1": ("Deep, 5B letters, seed 1", "p2a-deep-s1", False),
     "deep_s0": ("Deep, 2.5B, seed 0", "p2b-deep-s0", True),
@@ -107,7 +113,7 @@ def main() -> None:
         print(f"{label:30s} match {res['group_match']:.2f} (chance {res['chance_mean']:.2f}, p95 {res['chance_p95']:.2f})"
               f"  r(PC1,KD) {res['r_hydropathy_pc'][0]:.2f}  kmeans ARI {res['clustering']['kmeans']['ari']:.2f}"
               f"  " + " | ".join("".join(m) for m in res["clustering"]["kmeans"]["clusters"]))
-    for run in ["p2a-deep-s0", "p2a-deep-s1"]:
+    for run in ["p2a-deep-s0", "p2a-deep-s1"] + [f"e1-u90-{sh}-s{sd}" for sh in ("deep", "looped", "shallow") for sd in (0, 1)]:
         pts = []
         for ck in sorted((RUNS / run).glob("ckpt_*.pt")):
             res = analyse(table_from_ckpt(ck), rng, full=False)

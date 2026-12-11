@@ -406,3 +406,21 @@ PD-008 finished at 01:28:34. Looped seed 1 completed its full pass at 01:27:09, 
 **What was decided alone overnight.** Nothing about the experiment design, the schedule or the code changed. The only calls made were about what to report: the 0.0084 seed-spread figure from the FlexAttention checks was dropped once a full pass showed per-shape spreads of 0.006 to 0.092 on perplexity, and the decision was made to report contacts per seed rather than as a mean once the ordering flip appeared. Both are written up here rather than applied silently.
 
 **Where everything is.** Runs in `results/protein/runs/e1-u90-{deep,shallow,looped}-s{0,1}/`, full scoreboards in `results/protein/reference/e1-u90-{shape}-s{seed}/full_11800020969.json`, queue log `results/protein/e1-queue.log`, per-run logs `results/protein/e1-logs/`. Card [PD-008](decisions.md#pd-008). Milestones along the way: [shallow s0](#log-e1-shallow-s0), [deep s0](#log-e1-deep-s0), [seed 0 complete](#log-e1-seed0-done), [shallow s1](#log-e1-shallow-s1), [deep s1](#log-e1-deep-s1).
+
+<a id="log-aa-map-e1"></a>
+## 2026-12-11 · Amino-acid map rerun with the six E1 models: longer training changes little
+
+**What.** Added the six E1 runs (11.8B letters, both seeds) to `scripts/protein_p0_ours.py`, and their 24-checkpoint series to the trajectory data. Rebuilt `docs/protein/visual/amino-acids-ours.html`. The over-training chart now shows the two deep E1 runs to 11.8B instead of the two P2a runs to 5B. CPU only, a few minutes, nothing on the GPU.
+
+| Model (11.8B) | Nearest in group | r hydropathy | k-means ARI |
+|---|---|---|---|
+| deep s0 / s1 | 60% / 60% | 0.85 / 0.78 | 0.52 / 0.39 |
+| looped s0 / s1 | 65% / 65% | 0.81 / 0.85 | 0.52 / 0.45 |
+| shallow s0 / s1 | 65% / 65% | 0.86 / 0.83 | 0.54 / 0.36 |
+| ESM-2 8M | 70% | 0.80 | 0.62 |
+| 2.5B models (range) | 60–70% | 0.65–0.74 | 0.32–0.52 |
+
+**Result.** The input table is mostly learned by 1B letters. Nearest neighbor is flat from 2.5B (deep, both seeds at 60% at every checkpoint after that). Hydropathy rises until about 5B and then stays flat (deep s0 0.86 at 5B, 0.85 at 11.8B; s1 0.76 and 0.78). The 11.8B models are higher on hydropathy than the 2.5B ones (0.78–0.86 against 0.65–0.74), and 5 of 6 are above ESM-2's 0.80. Clustering against the six chemistry groups does not improve with training and stays below ESM-2. Shape still makes no clear difference, which is expected because all three shapes have the same kind of input table.
+
+**What it means.** The amino-acid table is not where more training goes. This was predicted before the rerun. A second pass (the continued-training option discussed today) is not expected to change this page. Protein-level embeddings, where shape and training length could show, are a separate page that Walter wants as a preset-only picker (no in-browser model), not yet designed.
+
