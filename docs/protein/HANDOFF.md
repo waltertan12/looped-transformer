@@ -6,7 +6,7 @@ _Rewritten 2026-12-07 23:30 EST. Update it whenever the running state changes._
 Walter wants to learn protein modeling and ML research. Target (PD-001): train ESM-2-style protein models from scratch on the RTX 5090, score them on a fixed scoreboard against ESM-2 8M, then compare shallow / looped / deep versions and iterate on biology levers. Loops are one thread, not the whole point. Walter decides every open card. In a brainstorm, list options and stop: do not write plans around one option.
 
 <!-- AUTO-COMPACT-SNAPSHOT:START -->
-## Machine state before the last context compaction (automatic, 2026-12-10 09:59 EST, manual)
+## Machine state before the last context compaction (automatic, 2026-12-10 20:54 EST, auto)
 
 Written by `scripts/hooks/precompact_handoff.py`. Facts only. The sections above and below are the real handoff.
 
@@ -22,21 +22,21 @@ e1s1-lane-shallow-looped pid 1008536  track protein  GPU  since 2026-12-10 09:29
     PD-008 one pass seed 1, shallow then looped
     log: results/protein/e1-logs
 
-GPU: 99 %, 16533 MiB, 32607 MiB
+GPU: 99 %, 20497 MiB, 32607 MiB
 python jobs: 1008540 .venv/bin/python scripts/protein_train.py --run e1-u90-deep-s1 --seed 1 --n_blocks 6 --n_loops 1 --letters_total 11800000000 --hours 24 --ckpt_every 500
-1008541 .venv/bin/python scripts/protein_train.py --run e1-u90-shallow-s1 --seed 1 --n_blocks 3 --n_loops 1 --letters_total 11800000000 --hours 24 --ckpt_every
+1076505 .venv/bin/python scripts/protein_train.py --run e1-u90-looped-s1 --seed 1 --n_blocks 3 --n_loops 2 --letters_total 11800000000 --hours 24 --ckpt_every 5
 
 last commits:
-7aa9805 Protein dashboard: auto refresh 2026-12-10 09:57 EST
-49fc7ad Protein dashboard: auto refresh 2026-12-10 09:42 EST
-f20897e Protein: E1 seed 0 complete, loop share 47 percent on perplexity and 28 percent on contacts
+e2f95cc Hypotheses: H15 (prefix attention) ranked next by Walter
+f057110 Protein dashboard: auto refresh 2026-12-10 20:44 EST
+2a92a01 Protein: E1 seed 1 check-in at 20:45, no change
 uncommitted files:
 ?? scripts/protein_e1_queue_seed.sh
 
 newest logs:
-results/protein/e1-logs/e1-u90-shallow-s1.log:
-
 results/protein/e1-logs/e1-u90-deep-s1.log:
+
+results/protein/e1-logs/e1-u90-looped-s1.log:
 
 ```
 <!-- AUTO-COMPACT-SNAPSHOT:END -->
@@ -93,6 +93,8 @@ Full scoreboards at 11.8B letters, seed 0, one identical schedule for all three 
 6. **Where:** queue log `results/protein/p2c-queue.log`, per-run logs `results/protein/p2c-logs/`, full scoreboards `results/protein/reference/p2c-u90-*/`, store `data/protein/uniref90/` (49 GB, kept for longer runs).
 
 ## Running now (updated 2026-12-10 20:45 EST)
+
+- **21:00 note after a context compaction, no change in the runs.** Deep-s1 is still due about 22:05 and looped-s1 about 01:20. Walter asked about the looped layout. The E1 looped model is all 3 blocks looped twice, [B1,B2,B3]x2. It has no separate entry or exit block and no input injection (`src/looptf/protein/model.py`, `run looped 3 2`). Looped-math uses a different layout: 1 prelude, 2 core blocks x8, 1 coda, with concat injection. **Open for Walter:** whether to card a sandwich and/or injection variant (ideas.md "Loop-specific" row) after seed 1 lands.
 
 - **20:45 check-in: both lanes healthy, no change.** deep-s1 at 10.54B letters, 256k letters/s, quick at 10.5B reads 14.240 / 0.7151 / 0.0863 against seed 0's 14.244 / 0.7170 / 0.1289, so the deep seeds are 0.004 apart on perplexity and 0.0426 apart on long contacts, the widest contact split yet while the loss agreement is the tightest yet. Deep seed 1's long-contact series since 4.5B: 0.0630, 0.0746, 0.0704, 0.0762, 0.0793, 0.0864, 0.0838, 0.0893, 0.0848, 0.0793, 0.0869, 0.0887, 0.0863. Depth-gap means over twenty-one matched points: seed 1 +0.0038, seed 0 +0.0394. `e1-u90-looped-s1` at 4.05B letters and 259k per second, quick at 4.0B reads 15.158 / 0.7099 / 0.1100. **Deep seed 1 has 1.27B letters left, on track for about 22:05.** GPU back to 99 percent, 20.5 GB, disk 3.3 TB free. No action taken.
 - **20:13 check-in: both lanes healthy, no change.** deep-s1 at 10.03B letters, 257k letters/s, quick at 10.0B reads 14.264 / 0.7141 / 0.0887 against seed 0's 14.271 / 0.7180 / 0.1224, so the deep seeds are now within 0.007 on perplexity and 0.0039 on Q3 while still 0.034 apart on long contacts. Deep seed 1's long-contact series since 4.5B: 0.0630, 0.0746, 0.0704, 0.0762, 0.0793, 0.0864, 0.0838, 0.0893, 0.0848, 0.0793, 0.0869, 0.0887. Depth-gap means over twenty matched points: seed 1 +0.0035, seed 0 +0.0386. `e1-u90-looped-s1` at 3.55B letters and 258k per second, quick at 3.5B reads 15.218 / 0.7064 / 0.1060. **Deep seed 1 has 1.77B letters left, on track for about 22:05.** GPU briefly read 83 percent rather than the usual 99, which is a momentary dip and not a stall, since both runs advanced on schedule. 20.5 GB in use, disk 3.3 TB free. No action taken.
