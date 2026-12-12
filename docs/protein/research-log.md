@@ -492,3 +492,20 @@ PD-008 finished at 01:28:34. Looped seed 1 completed its full pass at 01:27:09, 
 **What it means.** No bug. The rise above the E1 end value is the expected cost of raising the rate again. E1's last stretch, at a low and falling rate, bought about 0.16 perplexity for shallow (15.25 at 8.0B to 15.09 at 11.8B). At a rate of 2e-4 the model can't hold that gain until the rate falls again. Rule 1 assumed the bump would be over within about 1B letters. In fact it lasts until the rate comes down, so it was a bad alarm. It would also have fired for deep and the other runs.
 
 **Call made alone, flagged for Walter.** Shallow s0 was resumed at 15:42 with SIGCONT, after about 3 minutes paused. Nothing was lost, and the code, schedule and data are unchanged. Rules 2 to 5, which decide the result, are untouched. From now on, check-ins watch for bugs by comparing each E2 checkpoint with E1 at the same learning rate. If E2 is ever worse than E1 was at the same rate, the run is stopped. That comparison is a monitoring choice. It is not a new pass or fail rule.
+
+<a id="log-e2-shallow-s0"></a>
+## 2026-12-11 21:25 · E2 shallow seed 0 finished: 0.31 better on quick perplexity than E1, and nearly flat over its last 2B letters
+
+**What.** The first E2 run to finish ([PD-010](decisions.md#pd-010)). Shallow 3x1, seed 0, continued from E1 at 11.8B letters to 23.6B with a fresh warm-up. It took 6h54m (14:31 to 21:25) at about 478k letters per second, sharing the GPU with deep s0. No bug alarm fired at any checkpoint after the rule-1 pause ([log](#log-e2-rule1)).
+
+| Quick scoreboard (90 proteins) | E1 end, 11.8B | E2 end, 23.6B | Change |
+|---|---|---|---|
+| Perplexity | 15.091 | 14.779 | -0.312 |
+| Q3 | 0.6934 | 0.6988 | +0.0054 |
+| Long contacts | 0.0694 | 0.0862 | +0.0168 |
+
+**Convergence (PD-010 rule 5).** Over the last 2B letters, quick perplexity fell from 14.826 at 21.5B to 14.779 at 23.6B, a gain of 0.047. That's about half the shallow seed spread of 0.092. Per rule 5, a third pass is probably not worth it for shallow. The final call waits for seed 1 and the full scoreboards. Most of the second pass's gain came while the rate was falling from 2e-4 to 1e-4 (15.19 at 12.5B to 14.86 at 20.0B).
+
+**Not yet the result.** The quick probe uses 90 proteins. PD-010's gain rule uses the two-seed mean on the 228-protein full scoreboard, and contacts are reported per seed. The single-seed gain of 0.31 is already more than three times the seed spread, so it's likely to hold. The quick long-contact reading has moved between 0.064 and 0.086 during this pass, so its +0.017 is not yet reliable.
+
+**Next.** Looped s0 started at 21:25:14 in lane B. Deep s0 is at 18.5B letters and should finish near 02:30.
