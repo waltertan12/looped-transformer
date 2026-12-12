@@ -578,3 +578,20 @@ No new milestone since the shallow s0 entry. Deep s0 is at 19.44B letters, with 
 **Loop share, seed 0.** Loop share is (shallow - looped) / (shallow - deep) on quick perplexity. At E1 end, seed 0 alone gives (15.091 - 14.629) / (15.091 - 14.171) = 50.2%. At E2 end it gives (14.779 - 14.264) / (14.779 - 13.783) = 51.7%. E1's two-seed value was 48.1%. So for seed 0, doubling the data moved loop share by +1.5 points, well inside what one seed can swing. The gap from shallow to deep widened from 0.920 to 0.996, and looped kept its place at about the middle of it.
 
 **What it means so far.** Each extra block of compute still buys about the same thing at 2x the data. The bigger the model, the more it gained from the second pass (shallow 0.31, looped 0.37, deep 0.39), which fits deep not being converged. This is one seed. The two-seed result comes when seed 1 finishes, near 23:00 tonight.
+
+<a id="log-fit-gap"></a>
+## 2026-12-12 15:45 · Train versus held-out gap: flat or shrinking through both passes, so no sign of memorizing
+
+**What.** `scripts/protein_fit_gap.py` (CPU only) scored seed 0 checkpoints of all three shapes, every 2B letters in E1 and every 3B in E2, on two fixed sets of 2,000 sequences each. The training set is drawn from the training pool (cropped to 1,022 letters). The held-out set is drawn from the 10,326 held-out proteins. Both use the same masked-letter perplexity as the scoreboard. Results are in `results/protein/fit_gap/fit_gap.json`.
+
+| Shape | Gap at 2.5B | Gap at E1 end, 11.8B | Gap at E2 end, 23.6B | Held-out ppl, E1 end to E2 end |
+|---|---|---|---|---|
+| Shallow 3x1 | 1.029 | 1.020 | 0.962 | 15.241 to 14.936 |
+| Looped 3x2 | 1.115 | 1.090 | 1.001 | 14.825 to 14.457 |
+| Deep 6x1 | 1.098 | 0.929 | 0.869 | 14.359 to 13.986 |
+
+Gap = held-out perplexity minus training-pool perplexity.
+
+**What it means.** A model that memorizes its data gets better on the training set while the held-out score stalls, so the gap grows. Here the gap never grows. It holds or shrinks in every shape, and it shrinks most in the second pass, when sequences start to repeat. The gap of about 1 is there from the first checkpoint, so it comes from the held-out proteins being a different kind of protein (recent, reviewed, from families removed from training), not from fitting. This matches the training-loss chart, where the gap between batch perplexity and quick perplexity fell from 2.76 to 2.43 (deep) and from 3.02 to 2.75 (shallow) during E2.
+
+**So.** At this model size, more data is not the limit and repeating the data is not yet harmful. The flattening curves are the models' size limit. This agrees with Serrano et al. 2024, where every size plateaus near loss 2.4, and our deep training loss is 2.425.

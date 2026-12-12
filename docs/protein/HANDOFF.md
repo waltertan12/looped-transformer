@@ -141,7 +141,9 @@ Full scoreboards at 11.8B letters, seed 0, one identical schedule for all three 
 5. **Next decision (Walter):** F, distillation from ESM-2 (PD-007): teacher size (35M recommended), pilot length (0.5B first recommended), and whether to do the PD-005 speed-up first. GPU is free.
 6. **Where:** queue log `results/protein/p2c-queue.log`, per-run logs `results/protein/p2c-logs/`, full scoreboards `results/protein/reference/p2c-u90-*/`, store `data/protein/uniref90/` (49 GB, kept for longer runs).
 
-## Running now (E2 is training, updated 2026-12-12 15:27 EST)
+## Running now (E2 is training, updated 2026-12-12 15:45 EST)
+
+- **15:45: train versus held-out check done (CPU only), no sign of memorizing.** The gap held or shrank in all three shapes through both passes (deep 1.10 at 2.5B, 0.93 at E1 end, 0.87 at E2 end). [log](research-log.md#log-fit-gap). looped-s1 last checkpoint 23.5B, quick 14.217, finishing about 15:52. deep-s1 at 17.04B, rate 1.47e-4, due near 23:00. Open for Walter: rule-1 resume made alone, checkpoint backup destination, PD-008 next step, PD-007 teacher and pilot, PD-009. PD-006 on hold.
 
 - **15:27 check-in: both lanes healthy, no alarms.** looped-s1 is at 23.22B letters, 255k letters per second, rate 4.7e-5, due near 15:52. Quick at 23.0B is 14.225 / 0.7167 / 0.1239, 0.337 below its E1 end value and 0.355 below E1 at the same rate. deep-s1 is at 16.77B, 257k letters per second, rate 1.51e-4. Quick at 16.5B is 14.052 / 0.7138 / 0.0869, 0.128 below its E1 end and 0.375 below E1 at the same rate. GPU 99%, 22.2 GB, disk 3.3 TB free.
 
