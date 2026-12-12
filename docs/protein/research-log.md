@@ -513,3 +513,20 @@ PD-008 finished at 01:28:34. Looped seed 1 completed its full pass at 01:27:09, 
 ## 2026-12-11 22:35, E2 status snapshot {#log-e2-snap-2235}
 
 No new milestone since the shallow s0 entry. Deep s0 is at 19.44B letters, with quick perplexity 13.943 at 19.0B (E1 end 14.171). Looped s0 is at 12.89B letters, in the fall after its warm-up peak, with quick perplexity 14.731 at 12.5B (E1 end 14.629, E1 at the same rate 14.964). Every E2 checkpoint so far is below E1 at the same learning rate. Contacts on the 90-protein quick probe move less than the E1 seed spread of about 0.03 while perplexity keeps falling. The 228-protein full scoreboards after the queue ends are the real read on contacts.
+
+<a id="log-e2-deep-s0"></a>
+## 2026-12-12 03:04 · E2 deep seed 0 finished: 0.39 better on quick perplexity than E1, and still improving at the end
+
+**What.** The second E2 run to finish ([PD-010](decisions.md#pd-010)). Deep 6x1, seed 0, continued from E1 at 11.8B letters to 23.6B with a fresh warm-up. It took 12h34m (14:31 to 03:04:43) at about 257k letters per second, sharing the GPU the whole time, first with shallow s0, then with looped s0. Its learning rate never needed the rule-1 pause. No bug alarm fired at any checkpoint: every one was below E1 at the same learning rate.
+
+| Quick scoreboard (90 proteins) | E1 end, 11.8B | E2 end, 23.6B | Change |
+|---|---|---|---|
+| Perplexity | 14.171 | 13.783 | -0.388 |
+| Q3 | 0.7173 | 0.7244 | +0.0071 |
+| Short contacts | 0.1061 | 0.1047 | -0.0014 |
+| Medium contacts | 0.1045 | 0.1071 | +0.0026 |
+| Long contacts | 0.1300 | 0.1360 | +0.0060 |
+
+**Convergence (PD-010 rule 5).** Over the last 2B letters, quick perplexity fell from 13.837 at 21.5B to 13.783 at 23.6B, a gain of 0.054. That's about nine times the deep seed spread of 0.006, so by rule 5 deep is not converged: more data would still help it. This differs from shallow, whose last-2B gain was half its own spread ([log](#log-e2-shallow-s0)). The bigger model keeps using data longer, as expected. The contact changes are all well inside the E1 long-contact seed spread of about 0.03, so the second pass bought perplexity and a little Q3, not measurable contacts. The 228-protein full scoreboards after the queue ends are the real read.
+
+**Next in the queue.** Looped s1 started in lane A at 03:04:43. Looped s0 is at 17.29B letters in lane B.
