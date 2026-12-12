@@ -141,7 +141,11 @@ Full scoreboards at 11.8B letters, seed 0, one identical schedule for all three 
 5. **Next decision (Walter):** F, distillation from ESM-2 (PD-007): teacher size (35M recommended), pilot length (0.5B first recommended), and whether to do the PD-005 speed-up first. GPU is free.
 6. **Where:** queue log `results/protein/p2c-queue.log`, per-run logs `results/protein/p2c-logs/`, full scoreboards `results/protein/reference/p2c-u90-*/`, store `data/protein/uniref90/` (49 GB, kept for longer runs).
 
-## Running now (E2 is training, updated 2026-12-12 15:45 EST)
+## Running now (E2 is training, updated 2026-12-12 16:31 EST)
+
+- **16:31 check-in: both lanes healthy, no alarms.** shallow-s1 is at 12.94B letters, 480k letters per second, rate 2.14e-4 (warm-up peak). Quick at 12.5B is 15.054 / 0.6999 / 0.0790, 0.074 above its E1 end (warm-up bump, expected) and 0.186 below E1 at the same rate. deep-s1 is at 17.77B, 263k letters per second, rate 1.35e-4. Quick at 17.5B is 14.000 / 0.7138 / 0.0897, 0.180 below its E1 end and 0.398 below E1 at the same rate. GPU 99%, 18.2 GB, disk 3.3 TB free.
+
+- **16:00 check-in: looped s1 DONE at 15:51:17, shallow s1 started in lane A. No alarms.** Looped s1 final quick 14.211 / 0.7181 / 0.1230 against E1 end 14.562 / 0.7165 / 0.1178. Last-2B gain 0.061 against the 0.063 looped spread, the same as seed 0. Looped two-seed mean 14.596 -> 14.238 ([log](research-log.md#log-e2-looped-s1)). shallow-s1 quick at 12.0B is 15.014 (0.034 above its E1 end 14.980, warm-up bump, 0.046 below E1 at the same rate), due near 22:35. deep-s1 at 17.29B, quick at 17.0B 14.027, due near 22:40.
 
 - **15:45: train versus held-out check done (CPU only), no sign of memorizing.** The gap held or shrank in all three shapes through both passes (deep 1.10 at 2.5B, 0.93 at E1 end, 0.87 at E2 end). [log](research-log.md#log-fit-gap). looped-s1 last checkpoint 23.5B, quick 14.217, finishing about 15:52. deep-s1 at 17.04B, rate 1.47e-4, due near 23:00. Open for Walter: rule-1 resume made alone, checkpoint backup destination, PD-008 next step, PD-007 teacher and pilot, PD-009. PD-006 on hold.
 
