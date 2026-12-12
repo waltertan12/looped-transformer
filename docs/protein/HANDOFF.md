@@ -6,7 +6,7 @@ _Rewritten 2026-12-07 23:30 EST. Update it whenever the running state changes._
 Walter wants to learn protein modeling and ML research. Target (PD-001): train ESM-2-style protein models from scratch on the RTX 5090, score them on a fixed scoreboard against ESM-2 8M, then compare shallow / looped / deep versions and iterate on biology levers. Loops are one thread, not the whole point. Walter decides every open card. In a brainstorm, list options and stop: do not write plans around one option.
 
 <!-- AUTO-COMPACT-SNAPSHOT:START -->
-## Machine state before the last context compaction (automatic, 2026-12-12 09:42 EST, manual)
+## Machine state before the last context compaction (automatic, 2026-12-12 15:03 EST, manual)
 
 Written by `scripts/hooks/precompact_handoff.py`. Facts only. The sections above and below are the real handoff.
 
@@ -19,20 +19,26 @@ e2-lane-b      pid 1145310  track protein  GPU  since 2026-12-11 14:31
     PD-010 second pass: shallow s0, looped s0, deep s1
     log: results/protein/e2-logs
 
-GPU: 99 %, 22173 MiB, 32607 MiB
-python jobs: 1152567 .venv/bin/python scripts/protein_train.py --run e2-u90-looped-s0 --seed 0 --n_blocks 3 --n_loops 2 --letters_total 23600000000 --hours 60 --ckpt_every 5
-1157437 .venv/bin/python scripts/protein_train.py --run e2-u90-looped-s1 --seed 1 --n_blocks 3 --n_loops 2 --letters_total 23600000000 --hours 60 --ckpt_every 5
+GPU: 99 %, 21651 MiB, 32607 MiB
+python jobs: 1157437 .venv/bin/python scripts/protein_train.py --run e2-u90-looped-s1 --seed 1 --n_blocks 3 --n_loops 2 --letters_total 23600000000 --hours 60 --ckpt_every 5
+1174347 .venv/bin/python scripts/protein_train.py --run e2-u90-deep-s1 --seed 1 --n_blocks 6 --n_loops 1 --letters_total 23600000000 --hours 60 --ckpt_every 500
+1178503 /bin/bash -c source /home/walter/.claude/shell-snapshots/snapshot-bash-1797105345091-fnqfme.sh 2>/dev/null || true && \builtin shopt -u extglob failglob
+1178505 .venv/bin/python scripts/protein_fit_gap.py
 
 last commits:
-48ec662 protein: E2 09:36 check-in
-03656bd Protein dashboard: auto refresh 2026-12-12 09:28 EST
-a420ddd Protein dashboard: auto refresh 2026-12-12 09:13 EST
+4ec5b90 Protein dashboard: auto refresh 2026-12-12 15:01 EST
+8c1a0d1 protein: E2 14:56 check-in
+7c1f35b Protein dashboard: auto refresh 2026-12-12 14:46 EST
 uncommitted files:
 ?? scripts/protein_e1_queue_seed.sh
+?? scripts/protein_fit_gap.py
+?? tests/test_protein_fit_gap.py
 
 newest logs:
-results/protein/e2-logs/e2-u90-looped-s0.log:
-
+results/protein/fit_gap/run.log:
+e1-u90-shallow-s0        8.5B  train 14.332  heldout 15.358  gap 1.027
+e1-u90-shallow-s0       10.5B  train 14.252  heldout 15.271  gap 1.019
+e1-u90-shallow-s0       11.8B  train 14.221  heldout 15.241  gap 1.020
 results/protein/e2-logs/e2-u90-looped-s1.log:
 
 ```
@@ -135,7 +141,9 @@ Full scoreboards at 11.8B letters, seed 0, one identical schedule for all three 
 5. **Next decision (Walter):** F, distillation from ESM-2 (PD-007): teacher size (35M recommended), pilot length (0.5B first recommended), and whether to do the PD-005 speed-up first. GPU is free.
 6. **Where:** queue log `results/protein/p2c-queue.log`, per-run logs `results/protein/p2c-logs/`, full scoreboards `results/protein/reference/p2c-u90-*/`, store `data/protein/uniref90/` (49 GB, kept for longer runs).
 
-## Running now (E2 is training, updated 2026-12-12 14:56 EST)
+## Running now (E2 is training, updated 2026-12-12 15:27 EST)
+
+- **15:27 check-in: both lanes healthy, no alarms.** looped-s1 is at 23.22B letters, 255k letters per second, rate 4.7e-5, due near 15:52. Quick at 23.0B is 14.225 / 0.7167 / 0.1239, 0.337 below its E1 end value and 0.355 below E1 at the same rate. deep-s1 is at 16.77B, 257k letters per second, rate 1.51e-4. Quick at 16.5B is 14.052 / 0.7138 / 0.0869, 0.128 below its E1 end and 0.375 below E1 at the same rate. GPU 99%, 22.2 GB, disk 3.3 TB free.
 
 - **14:56 check-in: both lanes healthy, no alarms.** looped-s1 is at 22.75B letters, 257k letters per second, rate 5.4e-5. Quick at 22.5B is 14.245 / 0.7173 / 0.1206, 0.317 below its E1 end value and 0.354 below E1 at the same rate. deep-s1 is at 16.29B, 257k letters per second, rate 1.59e-4. Quick at 16.0B is 14.064 / 0.7133 / 0.0890, 0.116 below its E1 end and 0.363 below E1 at the same rate. GPU 99%, 21.7 GB, disk 3.3 TB free.
 
