@@ -135,7 +135,9 @@ Full scoreboards at 11.8B letters, seed 0, one identical schedule for all three 
 5. **Next decision (Walter):** F, distillation from ESM-2 (PD-007): teacher size (35M recommended), pilot length (0.5B first recommended), and whether to do the PD-005 speed-up first. GPU is free.
 6. **Where:** queue log `results/protein/p2c-queue.log`, per-run logs `results/protein/p2c-logs/`, full scoreboards `results/protein/reference/p2c-u90-*/`, store `data/protein/uniref90/` (49 GB, kept for longer runs).
 
-## Running now (E2 is training, updated 2026-12-12 10:13 EST)
+## Running now (E2 is training, updated 2026-12-12 10:45 EST)
+
+- **10:45 check-in: both lanes healthy, no alarms.** looped-s1 is at 18.89B letters, 258k letters per second, rate 1.17e-4. Quick at 18.5B is 14.360 / 0.7175 / 0.1260, 0.202 below its E1 end value and 0.340 below E1 at the same rate. deep-s1 is at 12.41B, 257k letters per second, rate 2.22e-4 (warm-up peak). Its first E2 checkpoint at 12.0B reads 14.202, 0.022 above its E1 end of 14.180 (the expected warm-up bump, rule 1 is not a pause trigger) and 0.103 below E1 at the same rate. GPU 99%, 21.7 GB, disk 3.3 TB free.
 
 - **10:13 check-in: looped s0 DONE at 10:05:19, so seed 0 is complete. Deep s1 started in lane B at 10:05:20. No alarms.** Looped s0 final quick 14.264 / 0.7182 / 0.0972 against E1 end 14.629 / 0.7140 / 0.0896. Last-2B gain 0.061 against the 0.063 looped spread, so on the edge of converged ([log](research-log.md#log-e2-looped-s0)). Seed-0 loop share 51.7% at E2 end against 50.2% at E1 end, E1 two-seed 48.1% ([log](research-log.md#log-e2-seed0)). Looped s1 at 18.39B, rate 1.25e-4, last quick 14.386 at 18.0B (E1 same rate 14.700, ok). Deep s1 at 11.91B, no E2 checkpoint yet (expect it to bump above its E1 end 14.180 during warm-up, rule 1 is not a pause trigger). GPU 99%, 21.1 GB, disk 3.3 TB free. Also this morning: classes page got ESM-2 35M plus k-means and tree views (CPU only, [log](research-log.md#log-classes-clusters)).
 
