@@ -21,6 +21,7 @@ OUT_DIR = REPO / "docs" / "protein" / "visual"
 MAX_TRAIN = 500
 RUNNING_S = 15 * 60
 DROP_REF = {"ss_q3_by_layer"}
+FIT_GAP = REPO / "results" / "protein" / "fit_gap" / "fit_gap.json"  # from scripts/protein_fit_gap.py
 
 
 def _thin(pts: list, n: int = MAX_TRAIN) -> list:
@@ -96,7 +97,17 @@ def _run(d: Path, now: float) -> dict:
     }
 
 
-def export(runs_root: Path, ref_root: Path) -> dict:
+def _fit_gap(path: Path) -> list:
+    """Train-pool vs held-out perplexity per checkpoint. Empty list when the file is missing or bad."""
+    try:
+        rows = json.loads(path.read_text())
+    except (OSError, json.JSONDecodeError):
+        return []
+    keep = ("run", "shape", "letters_b", "train", "heldout", "gap")
+    return [{k: r[k] for k in keep} for r in rows if all(k in r for k in keep)]
+
+
+def export(runs_root: Path, ref_root: Path, fit_gap: Path = FIT_GAP) -> dict:
     now = time.time()
     runs = []
     if runs_root.exists():
@@ -107,7 +118,8 @@ def export(runs_root: Path, ref_root: Path) -> dict:
     if ref_root.exists():
         for p in sorted(ref_root.glob("*.json")):
             ref[p.stem] = {k: v for k, v in json.loads(p.read_text()).items() if k not in DROP_REF}
-    return _clean({"generated": datetime.fromtimestamp(now, timezone.utc).isoformat(timespec="seconds"), "runs": runs, "reference": ref})
+    return _clean({"generated": datetime.fromtimestamp(now, timezone.utc).isoformat(timespec="seconds"), "runs": runs, "reference": ref,
+                   "fit_gap": _fit_gap(fit_gap)})
 
 
 def main() -> None:

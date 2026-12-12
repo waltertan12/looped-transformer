@@ -70,3 +70,14 @@ def test_tolerates_incomplete_run(tmp_path):
     out = mod.export(runs, ref)
     assert len(out["runs"]) == 2
     assert all(r["eta"] is None or isinstance(r["eta"], str) for r in out["runs"])
+
+
+def test_fit_gap_loads_and_tolerates_missing(tmp_path):
+    import importlib.util, json
+    spec = importlib.util.spec_from_file_location("dash", "scripts/protein_dashboard_export.py")
+    m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
+    assert m._fit_gap(tmp_path / "nope.json") == []
+    p = tmp_path / "fg.json"
+    p.write_text(json.dumps([{"run": "e1-x", "shape": "deep", "ckpt": "c.pt", "letters_b": 0.5, "train": 15.0, "heldout": 16.0, "gap": 1.0},
+                             {"run": "bad"}]))
+    assert m._fit_gap(p) == [{"run": "e1-x", "shape": "deep", "letters_b": 0.5, "train": 15.0, "heldout": 16.0, "gap": 1.0}]

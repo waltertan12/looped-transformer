@@ -614,3 +614,5 @@ Gap = held-out perplexity minus training-pool perplexity.
 **Looped, both seeds.** The two-seed mean went from 14.596 at E1 end to 14.238 at E2 end, a gain of 0.358, about six times the looped seed spread. The two E2 seeds sit 0.053 apart, a little closer than in E1 (0.067). Contacts again moved by less than the long-contact seed spread of about 0.03, in both directions.
 
 **Next in the queue.** Shallow s1 started in lane A at 15:51:17 (478k letters per second, due near 22:35). Its first checkpoint at 12.0B reads 15.014 against E1 end 14.980, the usual warm-up bump, and 0.046 below E1 at the same rate. Deep s1 is at 17.3B in lane B, due near 22:40.
+
+**Correction, 2026-12-12 16:20.** The entry above says the gap never grows and is there from the first checkpoint. Both overstate it. The gap rises from about 0.80 at 0.5B letters to 1.03–1.12 at 2.5B, while the models first learn what common proteins look like. From 2.5B on it never grows. The conclusion stands. The training dashboard now has this check as its own section, with both curves and the gap ([page](visual/training.html#fitgap)).

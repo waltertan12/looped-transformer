@@ -114,6 +114,21 @@ svg text { fill: var(--muted); font: 11px var(--f-body); font-variant-numeric: t
     <div class="charts" id="charts"></div>
     <p class="note">The x axis is billions of letters seen. Data: <code>results/protein/runs/*/metrics.jsonl</code> and <code>results/protein/reference/*.json</code>, exported by <code>scripts/protein_dashboard_export.py</code>.</p>
   </section>
+  <section id="fitgap">
+    <h2>The models are not memorizing: the gap between training and held-out proteins stays flat</h2>
+    <p><b>What we did.</b> We took the seed 0 checkpoints of each shape, every 2B letters in E1 and every 3B in E2. We scored each checkpoint on two fixed sets of 2,000 proteins each. One set comes from the training data. The other is held-out proteins, from families we removed from training. Both use the same score as the held-out perplexity chart above.</p>
+    <p><b>Why.</b> A model that memorizes keeps getting better on its training data but stops getting better on new proteins, so the gap between the two lines grows. If the gap stays flat, the model is still learning rules that carry over to new proteins.</p>
+    <p><b>Result.</b> <span id="fg-result"></span></p>
+    <p><b>What it means.</b> Showing the models more protein data is not what holds them back right now. Their size is. The gap reaches about 1 within the first 2.5B letters and then stops growing, so it comes from the held-out proteins being harder (newer, and from families the model never saw), not from memorizing.</p>
+    <p class="note">The training loss chart above can't settle this alone. Each of its points is a different random batch, and it hides letters a slightly different way, so its level can't be compared with held-out perplexity. Here both sets are fixed and scored the same way at every checkpoint.</p>
+    <div class="legend" id="fg-legend"></div>
+    <div class="charts">
+      <div class="chart"><h3>Perplexity on the two fixed sets (lower is better)</h3><div class="plot" id="pl-fg-ppl"></div></div>
+      <div class="chart"><h3>Gap: held-out minus training</h3><p class="note">The axis starts at 0 so a flat line looks flat. A growing gap would mean memorizing.</p><div class="plot" id="pl-fg-gap"></div></div>
+    </div>
+    <div class="scroll"><table id="fg-table"></table></div>
+    <p class="note">Seed 0 only, E1 and E2 joined into one line per shape. The gray line marks where E2, the second pass, starts. Data: <code>results/protein/fit_gap/fit_gap.json</code>, made by <code>scripts/protein_fit_gap.py</code> (CPU only).</p>
+  </section>
 </main>
 
 <script>
@@ -301,6 +316,50 @@ const DATA = __DATA__;
     });
   }
   matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => { renderControls(); drawAll(); });
+
+  // ---------- train vs held-out gap ----------
+  (() => {
+    const FG = DATA.fit_gap || [];
+    const sec = document.getElementById("fitgap");
+    if (!FG.length) { sec.hidden = true; return; }
+    const shapes = Object.keys(MODELS).filter((m) => FG.some((r) => r.shape === m));
+    const by = Object.fromEntries(shapes.map((m) => [m, FG.filter((r) => r.shape === m).sort((a, b) => a.letters_b - b.letters_b)]));
+    const near = (rs, x) => rs.reduce((b, r) => (Math.abs(r.letters_b - x) < Math.abs(b.letters_b - x) ? r : b));
+    const e1End = (rs) => near(rs.filter((r) => r.run.startsWith("e1")), 11.8);
+    const last = (rs) => rs[rs.length - 1];
+    const deep = by.deep;
+    document.getElementById("fg-result").textContent = deep
+      ? `Both lines keep falling. The gap rises in the first 2.5B letters, while the model learns what common proteins look like, and never grows after that. For the deep model it is ${f(near(deep, 2.5).gap, 2)} at 2.5B letters, ${f(e1End(deep).gap, 2)} at the end of E1 and ${f(last(deep).gap, 2)} at the end of E2. The other shapes stay flat too (table below). The gap shrinks most in the second pass, when the model starts to see some proteins again.`
+      : "Both lines keep falling, and after the first 2.5B letters the gap never grows (table below).";
+    document.getElementById("fg-legend").innerHTML =
+      shapes.map((m) => `<span><i class="sw" style="border-color:var(${MODELS[m][0]})"></i>${MODELS[m][1]}</span>`).join("") +
+      `<span><i class="sw" style="border-color:var(--ink-2)"></i>held-out proteins</span><span><i class="sw" style="border-color:var(--ink-2);border-top-style:dotted"></i>training proteins</span>`;
+    const head2 = "<thead><tr><th>shape</th><th>gap at 2.5B</th><th>gap at E1 end</th><th>gap at E2 end</th><th>held-out, E1 end</th><th>held-out, E2 end</th></tr></thead>";
+    document.getElementById("fg-table").innerHTML = head2 + "<tbody>" + shapes.map((m) => {
+      const rs = by[m], a = near(rs, 2.5), b = e1End(rs), c = last(rs);
+      return `<tr><td>${MODELS[m][1]}</td><td>${f(a.gap, 2)}</td><td>${f(b.gap, 2)}</td><td>${f(c.gap, 2)}</td><td>${f(b.heldout, 2)}</td><td>${f(c.heldout, 2)}</td></tr>`;
+    }).join("") + "</tbody>";
+    if (!window.Plotly) return;
+    const line = (m, key, dash, label, d) => ({ type: "scatter", mode: "lines+markers", name: `${MODELS[m][1]}, ${label}`,
+      x: by[m].map((r) => r.letters_b), y: by[m].map((r) => r[key]),
+      line: { color: color(m), width: 2, dash }, marker: { size: 6, color: color(m) },
+      hovertemplate: `%{y:.${d}f}<extra>${MODELS[m][1]}, ${label}</extra>` });
+    const xmax = Math.max(...FG.map((r) => r.letters_b));
+    const lay = (ytitle, yrange) => {
+      const L = layout({ id: "fg-" + ytitle, y: ytitle });
+      delete L.xaxis.range; L.xaxis.autorange = true;
+      if (yrange) L.yaxis.range = yrange;
+      L.shapes = [{ type: "line", x0: 11.8, x1: 11.8, yref: "paper", y0: 0, y1: 1, line: { color: css("--axis"), width: 1 } }];
+      L.annotations = [{ x: 11.8, y: 1, yref: "paper", text: "E2 starts", showarrow: false, xanchor: "left", yanchor: "top", font: { size: 11, color: css("--muted") } }];
+      return L;
+    };
+    const drawFG = () => {
+      Plotly.react("pl-fg-ppl", shapes.flatMap((m) => [line(m, "heldout", "solid", "held-out", 2), line(m, "train", "dot", "training", 2)]), lay("perplexity"), CFG);
+      Plotly.react("pl-fg-gap", shapes.map((m) => line(m, "gap", "solid", "gap", 3)), lay("gap", [0, 1.3]), CFG);
+    };
+    drawFG();
+    matchMedia("(prefers-color-scheme: dark)").addEventListener("change", drawFG);
+  })();
 })();
 </script>
 </body>
