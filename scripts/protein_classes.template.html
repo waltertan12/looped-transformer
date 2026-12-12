@@ -67,6 +67,10 @@ th:first-child,td:first-child{text-align:left}
 th{color:var(--muted);font-weight:600}
 tr.ref td{color:var(--muted)}
 tr.sel td{font-weight:600}
+tr[data-k]{cursor:pointer}
+tr[data-k]:hover td{background-color:var(--surface)}
+tr.grp td{color:var(--ink-2);font-weight:600;padding-top:14px;text-align:left}
+td.z{color:var(--grid)}
 ul{margin:0;padding-left:1.1rem;display:grid;gap:6px;color:var(--ink-2)}
 li b{color:var(--ink)}
 @media(max-width:600px){table{font-size:12.5px}th,td{padding:6px 5px}.crow .lbl{width:100%}}
@@ -104,10 +108,45 @@ li b{color:var(--ink)}
   </section>
 
   <section>
-    <h2>Every model, side by side</h2>
-    <p>Each score asks, for every protein, whether its closest neighbor in the full space is in the same family. The models use 320 numbers per protein, letter counts use 20. Bold is the model picked above.</p>
+    <h2 id="cmphead">Trained models beat letter counts on all three tests, and no test separates deep, looped and shallow</h2>
+    <p>Three tests, one question: does the model keep each family together? Higher is better on all three.</p>
+    <ul>
+      <li><b>Nearest neighbor.</b> For each protein, find the one protein the model places closest to it. The score is how often that protein comes from the same family.</li>
+      <li><b>K-means.</b> Split the <span class="nP"></span> proteins into 11 groups without telling the method the families. The score is the share of proteins whose group is mostly their own family.</li>
+      <li><b>Tree.</b> Join the two closest proteins, then the next closest pair or group, until everything is one tree. Cut the tree into 11 groups and score it the same way as k-means.</li>
+    </ul>
+    <p id="chancep"></p>
+    <p id="readp"></p>
     <div class="scroll"><table id="cmp"></table></div>
     <p class="note" id="cmpnote"></p>
+  </section>
+
+  <section>
+    <h2 id="famhead">Antimicrobial peptides are the family every model mixes up</h2>
+    <p>The nearest-neighbor score again, split by family. Each family has 40 proteins, so one protein is 2.5 points. A low number means the model often puts that family's proteins next to another family's. Darker cells are lower.</p>
+    <div class="scroll"><table id="fam"></table></div>
+  </section>
+
+  <section>
+    <h2 id="clhead">Collagens, zinc fingers and antimicrobial peptides get split across groups</h2>
+    <p>K-means and the tree only see the model's numbers, not the family names. This view shows where each family ended up. A clean result has one big number per row.</p>
+    <div class="tools">
+      <div class="row-ctl">
+        <label for="pick2">Model</label>
+        <select id="pick2"></select>
+      </div>
+      <div class="row-ctl">
+        <span class="note">Method</span>
+        <div class="seg" role="group" aria-label="Clustering method" id="method">
+          <button data-m="kmeans" aria-pressed="true">K-means</button>
+          <button data-m="tree" aria-pressed="false">Tree</button>
+        </div>
+      </div>
+    </div>
+    <div class="chart" id="tree"></div>
+    <p class="note" id="treenote"></p>
+    <div class="scroll"><table id="grid"></table></div>
+    <p class="note" id="gridnote"></p>
   </section>
 
   <section>
@@ -135,7 +174,7 @@ const D = __DATA__;
   const fmtN = n => n.toLocaleString("en-US");
   const L = P.map(p => p.length), LMIN = Math.min(...L), LMAX = Math.max(...L);
   const CUT = 1022;
-  let pick = "e1_deep_s0", colorBy = "class";
+  let pick = "e1_deep_s0", colorBy = "class", method = "kmeans";
   const shown = new Set(KEYS);
   const charts = [];
 
@@ -147,18 +186,20 @@ const D = __DATA__;
   const gapLo = Math.round((tMin - CMP.match) * 100), gapHi = Math.round((tMax - CMP.match) * 100);
 
   document.getElementById("lede").textContent =
-    `We took ${P.length} reviewed proteins from 11 families and asked each model which other protein sits closest to each one. For the ${TRAINED.length} trained models, the closest protein is in the same family ${pct(tMin)} to ${pct(tMax)} of the time. ESM-2 8M gets ${pct(E.match)}. Chance is about ${pct0(chanceMean)}. Letter counts alone get ${pct(CMP.match)}, and an untrained model gets ${pct(RND.match)}, so much of the family signal is already in the letter mix.`;
+    `We took ${P.length} reviewed proteins from 11 families and asked each model which other protein sits closest to each one. For the ${TRAINED.length} trained models, the closest protein is in the same family ${pct(tMin)} to ${pct(tMax)} of the time. ESM-2 8M gets ${pct(E.match)}. Chance is about ${pct0(chanceMean)}. ESM-2 35M gets ${pct(M.esm2_35m.match)}. Letter counts alone get ${pct(CMP.match)}, and an untrained model gets ${pct(RND.match)}, so much of the family signal is already in the letter mix. Clustering, further down, shows the gap more clearly.`;
 
   document.getElementById("tiles").innerHTML = [
     [pct(M[best].match), `best trained model (${M[best].label.toLowerCase()}) of ${TRAINED.length}, same family as nearest neighbor`],
     [pct(E.match), "ESM-2 8M, the same measure, for reference"],
+    [pct(M.esm2_35m.match), "ESM-2 35M, four times bigger, no better here"],
     [pct(CMP.match), "letter counts only: 20 frequencies per protein, no model"],
-    [pct(RND.match), "untrained model, same design, random weights"],
   ].map(([b, s]) => `<div class="tile"><b>${b}</b><span>${s}</span></div>`).join("");
 
   document.getElementById("pick").innerHTML = Object.entries(M).filter(([, v]) => v.picker).map(([k, v]) =>
     `<option value="${k}">${v.label}</option>`).join("");
   document.getElementById("pick").value = pick;
+  document.getElementById("pick2").innerHTML = document.getElementById("pick").innerHTML;
+  document.querySelectorAll(".nP").forEach(e => { e.textContent = P.length; });
 
   // class chips: the legend and the show or hide control in one
   const marker = (k, size = 12) => {
@@ -248,28 +289,124 @@ const D = __DATA__;
       `${m.label}: ${dims} numbers per protein, squashed to 2D. The map keeps ${pct0(varKept)} of the spread, so some close neighbors look apart here. The nearest-neighbor score uses all ${dims} numbers and is ${pct(m.match)}. Hover or tab to a dot for details.`;
   }
 
+  const SHORT = { globin: "Globin", gpcr: "GPCR", collagen: "Collagen", kinase: "Kinase", s1_protease: "S1 protease",
+    three_finger: "3-finger", amp: "AMP", c2h2: "C2H2", h2b: "H2B", ighv: "IGHV", capsid: "Capsid" };
+  const ROWS = ["esm2_35m", "esm2_8m", ...TRAINED, "random", "composition"].filter(k => M[k]);
+  const isRef = k => /^esm2_/.test(k) || k === "random" || k === "composition";
+  const tint = (v, lo, hi) => { const t = Math.max(0, Math.min(1, (hi - v) / (hi - lo))); return t > 0.02 ? ` style="background:color-mix(in srgb, var(--ramp-hi) ${Math.round(t * 55)}%, transparent)"` : ""; };
+  const groupHead = (txt, n) => `<tr class="grp"><td colspan="${n}">${txt}</td></tr>`;
+
   function table() {
-    const rows = ["esm2_8m", ...TRAINED, "random", "composition"];
-    const SHORT = { globin: "Globin", gpcr: "GPCR", collagen: "Collagen", kinase: "Kinase", s1_protease: "S1 protease",
-      three_finger: "3-finger", amp: "AMP", c2h2: "C2H2", h2b: "H2B", ighv: "IGHV", capsid: "Capsid" };
-    const head = `<thead><tr><th>Model</th><th>Same family</th><th>Chance mean</th><th>Chance 95th</th>` +
-      KEYS.map(k => `<th title="${C[k].label}">${SHORT[k]}</th>`).join("") + "</tr></thead>";
-    const isRef = k => k === "esm2_8m" || k === "random" || k === "composition";
-    const body = rows.map(k => { const m = M[k];
-      return `<tr class="${pick === k ? "sel" : ""} ${isRef(k) ? "ref" : ""}">` +
-        `<td>${m.label}</td><td>${pct(m.match)}</td><td>${pct(m.chance_mean)}</td><td>${pct(m.chance_p95)}</td>` +
-        KEYS.map(c => `<td>${pct0(m.per_class[c])}</td>`).join("") + "</tr>"; }).join("");
+    const head = `<thead><tr><th>Model</th><th>Nearest neighbor</th><th>K-means</th><th>Tree</th></tr></thead>`;
+    const row = k => { const m = M[k];
+      return `<tr data-k="${k}" class="${pick === k ? "sel" : ""} ${isRef(k) ? "ref" : ""}">` +
+        `<td>${m.label}</td><td>${pct(m.match)}</td><td>${pct(m.kmeans.purity)}</td><td>${pct(m.tree.purity)}</td></tr>`; };
+    const body = [["Meta's ESM-2, for reference", ROWS.filter(k => /^esm2_/.test(k))], ["Our trained models", TRAINED],
+      ["No training", ["random", "composition"]]].map(([t, ks]) => groupHead(t, 4) + ks.map(row).join("")).join("");
     document.getElementById("cmp").innerHTML = head + `<tbody>${body}</tbody>`;
     document.getElementById("cmpnote").textContent =
-      `Chance is the mean and 95th percentile of the score over 1,000 shuffles of the family labels. With ${P.length} proteins, one protein is ${(100 / P.length).toFixed(2)} points. Each per-family column uses 40 proteins, so it moves in steps of 2.5 points.`;
+      `Bold is the model picked in the map. Click a row to pick it. Models use ${M.e1_deep_s0.dim} numbers per protein (ESM-2 35M uses ${M.esm2_35m.dim}), letter counts use 20. With ${P.length} proteins, one protein is ${(100 / P.length).toFixed(2)} points.`;
   }
+
+  function famTable() {
+    const head = `<thead><tr><th>Model</th>` + KEYS.map(k => `<th title="${C[k].label}">${SHORT[k]}</th>`).join("") + "</tr></thead>";
+    const row = k => { const m = M[k];
+      return `<tr data-k="${k}" class="${pick === k ? "sel" : ""} ${isRef(k) ? "ref" : ""}"><td>${m.label}</td>` +
+        KEYS.map(c => `<td${tint(m.per_class[c], 0.5, 1)}>${pct0(m.per_class[c])}</td>`).join("") + "</tr>"; };
+    const body = [["Meta's ESM-2, for reference", ROWS.filter(k => /^esm2_/.test(k))], ["Our trained models", TRAINED],
+      ["No training", ["random", "composition"]]].map(([t, ks]) => groupHead(t, KEYS.length + 1) + ks.map(row).join("")).join("");
+    document.getElementById("fam").innerHTML = head + `<tbody>${body}</tbody>`;
+  }
+
+  // one family per row, one found group per column, cell = how many of the family's proteins went there
+  function clusters() {
+    const m = M[pick], cl = m[method], A = cl.assign, K = Math.max(...A) + 1;
+    const cnt = Array.from({ length: KEYS.length }, () => new Array(K).fill(0));
+    P.forEach((p, i) => { cnt[KEYS.indexOf(p.class)][A[i]] += 1; });
+    const major = c => { let best = 0; KEYS.forEach((_, f) => { if (cnt[f][c] > cnt[best][c]) best = f; }); return best; };
+    const size = c => cnt.reduce((s, r) => s + r[c], 0);
+    const cols = [...Array(K).keys()].sort((a, b) => major(a) - major(b) || size(b) - size(a));
+    const head = `<thead><tr><th>Family</th>` + cols.map((c, i) => `<th title="${size(c)} proteins">${i + 1}</th>`).join("") + `<th>Kept together</th></tr></thead>`;
+    const body = KEYS.map((k, f) => {
+      const n = C[k].n, top = Math.max(...cnt[f]);
+      return `<tr><td>${C[k].label}</td>` + cols.map(c => { const v = cnt[f][c];
+        return v ? `<td style="background:color-mix(in srgb, var(--ramp-hi) ${Math.round((v / n) * 60)}%, transparent)">${v}</td>` : `<td class="z">·</td>`; }).join("") +
+        `<td>${pct0(top / n)}</td></tr>`; }).join("");
+    document.getElementById("grid").innerHTML = head + `<tbody>${body}</tbody>`;
+    const lost = KEYS.filter((k, f) => Math.max(...cnt[f]) / C[k].n < 0.75).map(k => C[k].label.toLowerCase());
+    document.getElementById("gridnote").textContent =
+      `${m.label}, ${method === "kmeans" ? "k-means" : "tree"}: columns are the 11 groups it found, numbered by the family they hold most of. ` +
+      `"Kept together" is the share of a family inside its biggest group. Score ${pct(cl.purity)}, chance ${pct(cl.chance_mean)}. ` +
+      (lost.length ? `Split up most: ${lost.join(", ")}.` : "Every family keeps at least 75% in one group.");
+    drawTree();
+  }
+
+  function drawTree() {
+    const host = document.getElementById("tree");
+    host.innerHTML = "";
+    document.getElementById("treenote").textContent = "";
+    if (method !== "tree") return;
+    const m = M[pick], T = m.tree, N = P.length, Z = T.linkage;
+    const narrow = window.innerWidth < 500;
+    const W = narrow ? 340 : 880, H = narrow ? 240 : 300, mg = { l: 8, r: 8, t: 10, b: 40 };
+    const svg = el("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": `${m.label}: tree of all ${N} proteins, leaves colored by family group` });
+    host.appendChild(svg);
+    const tip = document.createElement("div"); tip.className = "tip"; tip.hidden = true; host.appendChild(tip);
+    const pos = new Array(N), step = (W - mg.l - mg.r) / N;
+    T.order.forEach((leaf, j) => { pos[leaf] = mg.l + (j + 0.5) * step; });
+    const hMax = Z[Z.length - 1][2] || 1, base = H - mg.b;
+    const Y = h => base - (h / hMax) * (base - mg.t);
+    const nx = new Array(2 * N - 1), ny = new Array(2 * N - 1);
+    for (let i = 0; i < N; i++) { nx[i] = pos[i]; ny[i] = base; }
+    const draw = () => {
+      svg.innerHTML = "";
+      let d = "";
+      Z.forEach(([a, b, h], i) => {
+        const y = Y(h); nx[N + i] = (nx[a] + nx[b]) / 2; ny[N + i] = y;
+        d += `M${nx[a].toFixed(1)} ${ny[a].toFixed(1)}V${y.toFixed(1)}H${nx[b].toFixed(1)}V${ny[b].toFixed(1)}`;
+      });
+      el("path", { d, style: "fill:none;stroke:var(--muted);stroke-width:.7" }, svg);
+      const k = 11, cut = (Z[Z.length - k][2] + Z[Z.length - k + 1][2]) / 2;
+      el("line", { x1: mg.l, x2: W - mg.r, y1: Y(cut), y2: Y(cut), style: "stroke:var(--ink);stroke-dasharray:4 3" }, svg);
+      el("text", { x: W - mg.r, y: Y(cut) - 5, "text-anchor": "end", style: "fill:var(--ink-2)" }, svg).textContent = "cut into 11 groups";
+      T.order.forEach((leaf, j) => {
+        const x = mg.l + j * step, p = P[leaf];
+        const r = el("rect", { x, y: base + 4, width: Math.max(step, 1), height: 14, style: `fill:var(--g${GI(p.class) + 1})` }, svg);
+        const hit = el("rect", { x, y: base + 2, width: Math.max(step, 1), height: 34, fill: "transparent" }, svg);
+        hit.addEventListener("pointermove", ev => tipAt(host, tip, ev, info(leaf, m.nn[leaf])));
+        hit.addEventListener("pointerleave", () => { tip.hidden = true; });
+      });
+      let j0 = 0;
+      const A = T.assign;
+      for (let j = 1; j <= N; j++) {
+        if (j === N || A[T.order[j]] !== A[T.order[j0]]) {
+          el("rect", { x: mg.l + j0 * step + 0.5, y: base + 22, width: Math.max((j - j0) * step - 1, 1), height: 6, rx: 1.5, style: "fill:var(--axis)" }, svg);
+          j0 = j;
+        }
+      }
+    };
+    draw(); charts.push(draw);
+    document.getElementById("treenote").textContent =
+      `${m.label}. Each of the ${N} proteins is a thin bar at the bottom, colored by family group as in the map. Lines join proteins the model finds alike, and lower joins mean more alike. The dashed line cuts the tree into the 11 groups shown as gray bars. Long runs of one color mean the tree keeps that family together. Hover a bar for the protein.`;
+  }
+
+  const ch = k => M[k].kmeans.chance_mean, rng = (ks, f) => [Math.min(...ks.map(f)), Math.max(...ks.map(f))];
+  const [kmLo, kmHi] = rng(TRAINED, k => M[k].kmeans.purity), [trLo, trHi] = rng(TRAINED, k => M[k].tree.purity);
+  const [nnLo, nnHi] = rng(TRAINED, k => M[k].match);
+  const baseNN = Math.max(CMP.match, RND.match), baseKM = Math.max(CMP.kmeans.purity, RND.kmeans.purity), baseTR = Math.max(CMP.tree.purity, RND.tree.purity);
+  document.getElementById("chancep").textContent =
+    `Chance is what each test scores when the family names are shuffled: about ${pct0(chanceMean)} for nearest neighbor and about ${pct0(ch("esm2_8m"))} for k-means and the tree. Every model is far above chance on all three.`;
+  document.getElementById("readp").textContent =
+    `How to read it: compare each trained model with the best row under "No training". Trained models lead it by ${Math.round((nnLo - baseNN) * 100)} to ${Math.round((nnHi - baseNN) * 100)} points on nearest neighbor, ${Math.round((kmLo - baseKM) * 100)} to ${Math.round((kmHi - baseKM) * 100)} on k-means and ${Math.round((trLo - baseTR) * 100)} to ${Math.round((trHi - baseTR) * 100)} on the tree. Nearest neighbor is close to 100% for everyone, so it has little room to show a difference. The clustering tests have more room, but they also move more between seeds. Seed 0 and seed 1 of the same model can differ by up to ${Math.round(Math.max(...["e1_deep", "e1_looped", "e1_shallow", "p2c_deep", "p2c_looped", "p2c_shallow"].map(b => Math.abs(M[b + "_s0"].kmeans.purity - M[b + "_s1"].kmeans.purity))) * 100)} points on k-means, so a gap smaller than that between two models means nothing.`;
 
   // what the text says, filled from the data
   const kept = M[pick].var[0] + M[pick].var[1];
   document.getElementById("proved").innerHTML = [
     `<b>Shows:</b> every trained model and ESM-2 8M put the closest protein in the same family far more often than chance. Chance is about ${pct0(chanceMean)}, and 95% of the label shuffles stay at or below ${pct0(chanceP95)}.`,
     `<b>Shows:</b> letter counts alone reach ${pct0(CMP.match)}, so much of the family signal is in the letter mix. The trained models beat that by ${gapLo} to ${gapHi} points.`,
-    `<b>Shows:</b> shape makes no clear difference on this test. At 11.8B letters, the deep, looped and shallow models all land in the same range.`,
+    `<b>Shows:</b> when the proteins are clustered with no family names, trained models put ${pct0(kmLo)} to ${pct0(kmHi)} in a group led by their own family (k-means). Letter counts reach ${pct0(CMP.kmeans.purity)} and an untrained model ${pct0(RND.kmeans.purity)}. Training adds clearly more here than on nearest neighbor.`,
+    `<b>Shows:</b> shape makes no clear difference on these tests. Deep, looped and shallow land in the same range, and two seeds of one shape differ as much as two shapes do.`,
+    `<b>Shows:</b> ESM-2 35M is no better than ESM-2 8M or our models here (${pct0(M.esm2_35m.match)} nearest neighbor, ${pct0(M.esm2_35m.kmeans.purity)} k-means). A bigger model does not help this simple a test.`,
     `<b>Doesn't show:</b> how well the models handle new proteins. Almost all of these proteins are in the training data, because UniRef covers nearly all of reviewed UniProt. This measures what the models learned about known proteins.`,
     `<b>Doesn't show:</b> clean separation on the map. The map keeps ${pct0(kept)} of the spread for the picked model, so the full-space score is the one to read.`,
     `<b>Doesn't show:</b> that the match is only about family. Two proteins from different species can be near copies of each other, which pushes the score up. The cap of 2 per species limits that, but it does not remove it.`,
@@ -281,12 +418,22 @@ const D = __DATA__;
   function render() {
     charts.length = 0;
     document.getElementById("pick").value = pick;
+  document.getElementById("pick2").innerHTML = document.getElementById("pick").innerHTML;
+  document.querySelectorAll(".nP").forEach(e => { e.textContent = P.length; });
     document.querySelectorAll("#colorby button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.c === colorBy)));
     document.querySelectorAll("#chips button.chip").forEach(b => b.setAttribute("aria-pressed", String(shown.has(b.dataset.k))));
+    document.getElementById("pick2").value = pick;
+    document.querySelectorAll("#method button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.m === method)));
     map();
     table();
+    famTable();
+    clusters();
   }
   document.getElementById("pick").addEventListener("change", ev => { pick = ev.target.value; render(); });
+  document.getElementById("pick2").addEventListener("change", ev => { pick = ev.target.value; render(); });
+  document.getElementById("method").addEventListener("click", ev => { const b = ev.target.closest("button"); if (b) { method = b.dataset.m; render(); } });
+  ["cmp", "fam"].forEach(id => document.getElementById(id).addEventListener("click", ev => {
+    const tr = ev.target.closest("tr[data-k]"); if (tr) { pick = tr.dataset.k; render(); } }));
   document.getElementById("colorby").addEventListener("click", ev => { const b = ev.target.closest("button"); if (b) { colorBy = b.dataset.c; render(); } });
   document.getElementById("chips").addEventListener("click", ev => {
     const b = ev.target.closest("button.chip"); if (!b) return;

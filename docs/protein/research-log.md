@@ -530,3 +530,19 @@ No new milestone since the shallow s0 entry. Deep s0 is at 19.44B letters, with 
 **Convergence (PD-010 rule 5).** Over the last 2B letters, quick perplexity fell from 13.837 at 21.5B to 13.783 at 23.6B, a gain of 0.054. That's about nine times the deep seed spread of 0.006, so by rule 5 deep is not converged: more data would still help it. This differs from shallow, whose last-2B gain was half its own spread ([log](#log-e2-shallow-s0)). The bigger model keeps using data longer, as expected. The contact changes are all well inside the E1 long-contact seed spread of about 0.03, so the second pass bought perplexity and a little Q3, not measurable contacts. The 228-protein full scoreboards after the queue ends are the real read.
 
 **Next in the queue.** Looped s1 started in lane A at 03:04:43. Looped s0 is at 17.29B letters in lane B.
+
+## 2026-12-12 10:20 EST: classes page gets ESM-2 35M and two clustering views {#log-classes-clusters}
+
+**What.** Walter asked for ESM-2 35M on the protein classes map and for k-means and hierarchical clustering. All of it runs on the CPU from the existing checkpoints, so no GPU time was used. The page's old comparison table was also rewritten in plain words.
+
+**How.** Same 440 proteins and mean-pooled last layer as before. The vectors are scaled to unit length (to match the cosine nearest-neighbor score), then clustered into 11 groups, one per family. K-means uses 20 starts and seed 0. The tree uses Ward linkage. The score is purity: the share of proteins whose group is mostly their own family. Chance comes from 1,000 label shuffles, about 16.5%. Average linkage was tried first. It put 216–255 of the 440 proteins in one group for every model, ESM-2 included, so it measured the method and not the model. Vectors are now cached in `results/protein/classes/emb/`.
+
+| Model | Nearest neighbor | K-means | Tree |
+|---|---|---|---|
+| ESM-2 35M | 95.0% | 77.5% | 78.4% |
+| ESM-2 8M | 95.7% | 79.3% | 79.5% |
+| Our 12 models (range) | 93.6–97.5% | 75.0–82.7% | 76.6–86.1% |
+| Letter counts | 87.3% | 68.0% | 66.1% |
+| Untrained | 86.8% | 58.9% | 65.9% |
+
+**Meaning.** Clustering leaves more room above the baselines than nearest neighbor, which sits near 100% for every model. It also moves more between seeds: up to 7 points on k-means for two seeds of one shape. So no shape wins, and ESM-2 35M is no better than 8M on this test. The families that get split are collagens, C2H2 zinc fingers and antimicrobial peptides. Page: `docs/protein/visual/protein-classes.html`.

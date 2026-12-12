@@ -52,3 +52,22 @@ def test_nn_class_match_and_pca():
     assert rate == 1.0 and nn == [1, 0, 3, 2]
     P, var = pca2(X)
     assert P.shape == (4, 2) and abs(sum(var) - 1) < 1e-9
+
+
+def test_purity_counts_majority_family_per_cluster():
+    assert mod.purity([0, 0, 1, 1], ["a", "a", "b", "b"]) == 1.0
+    assert mod.purity([0, 0, 0, 0], ["a", "a", "a", "b"]) == 0.75
+
+
+def test_cluster_scores_separate_clean_groups():
+    rng = np.random.default_rng(0)
+    centers = np.eye(3) * 10
+    X = np.concatenate([c + rng.normal(0, 0.1, (8, 3)) for c in centers])
+    labels = ["a"] * 8 + ["b"] * 8 + ["c"] * 8
+    out = mod.cluster_scores(X, labels, k=3, n_chance=20)
+    for m in ("kmeans", "tree"):
+        assert out[m]["purity"] == 1.0
+        assert len(out[m]["assign"]) == 24 and len(set(out[m]["assign"])) == 3
+        assert out[m]["chance_mean"] < 0.6
+    assert sorted(out["tree"]["order"]) == list(range(24))
+    assert len(out["tree"]["linkage"]) == 23 and len(out["tree"]["linkage"][0]) == 3

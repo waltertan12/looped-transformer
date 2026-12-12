@@ -121,6 +121,46 @@ def pca2(X: np.ndarray) -> tuple[np.ndarray, list[float]]:
     return P, [float(v) for v in var]
 
 
+def purity(assign: list[int], labels: list[str]) -> float:
+    """Share of proteins whose cluster's most common family is their own family."""
+    from collections import Counter
+
+    by: dict[int, list[str]] = {}
+    for a, lab in zip(assign, labels):
+        by.setdefault(a, []).append(lab)
+    return sum(Counter(v).most_common(1)[0][1] for v in by.values()) / len(labels)
+
+
+def cluster_scores(X: np.ndarray, labels: list[str], k: int = 11, n_chance: int = 1000) -> dict:
+    """Cluster the proteins without their labels, two ways, on unit-length vectors (cosine, like the neighbor score).
+
+    kmeans: k-means with k clusters, 20 starts, seed 0.
+    tree: Ward tree (each join adds the least spread) on the unit vectors, cut into k clusters. Average
+    linkage was tried first: it put about half the proteins in one group for every model, ESM-2 included. Also returns the leaf order and the
+    merges ([child a, child b, height], scipy numbering) so the page can draw the tree.
+    Chance: purity of the same clusters after shuffling the family labels.
+    """
+    from scipy.cluster.hierarchy import fcluster, leaves_list, linkage
+    from sklearn.cluster import KMeans
+    from threadpoolctl import threadpool_limits
+
+    Xn = X / np.linalg.norm(X, axis=1, keepdims=True)
+    with threadpool_limits(12):
+        km = KMeans(n_clusters=k, n_init=20, random_state=0).fit(Xn).labels_
+    Z = linkage(Xn, method="ward")
+    tree = fcluster(Z, k, criterion="maxclust") - 1
+    rng = np.random.default_rng(0)
+    out = {}
+    for name, assign in (("kmeans", km), ("tree", tree)):
+        assign = [int(a) for a in assign]
+        chance = [purity(assign, list(rng.permutation(labels))) for _ in range(n_chance)]
+        out[name] = {"assign": assign, "purity": purity(assign, labels),
+                     "chance_mean": float(np.mean(chance)), "chance_p95": float(np.quantile(chance, 0.95))}
+    out["tree"]["order"] = [int(i) for i in leaves_list(Z)]
+    out["tree"]["linkage"] = [[int(a), int(b), round(float(h), 5)] for a, b, h, _ in Z]
+    return out
+
+
 # ---------------------------------------------------------------- fetch (UniProt REST, run once)
 
 UNIPROT = "https://rest.uniprot.org/uniprotkb/search"
@@ -207,6 +247,7 @@ def fetch() -> None:
 # key -> (label, source, shown in the page's model picker)
 #   source: ("esm", hf name), ("ckpt", run name), None (untrained), or "composition"
 MODELS = {
+    "esm2_35m": ("ESM-2 35M (Meta)", ("esm", "esm2_35m"), True),
     "esm2_8m": ("ESM-2 8M (Meta)", ("esm", "esm2_8m"), True),
     "e1_deep_s0": ("Deep, 11.8B letters, seed 0", ("ckpt", "e1-u90-deep-s0"), True),
     "e1_deep_s1": ("Deep, 11.8B letters, seed 1", ("ckpt", "e1-u90-deep-s1"), False),
@@ -225,6 +266,9 @@ MODELS = {
 }
 N_PER_BATCH = 32
 N_CHANCE = 1000
+N_CLUSTERS = 11  # one per family
+EMB = DATA / "emb"  # cached per-model vectors, so a rerun only embeds new models
+HF = {"esm2_8m": "facebook/esm2_t6_8M_UR50D", "esm2_35m": "facebook/esm2_t12_35M_UR50D"}
 
 
 def _load(src):
@@ -272,6 +316,7 @@ def score(X: np.ndarray, labels: list[str]) -> dict:
     if P[0, 0] < 0:
         P[:, 0] *= -1
     match, nn = nn_class_match(X, labels)
+    clusters = cluster_scores(X, labels, k=N_CLUSTERS, n_chance=N_CHANCE)
     rng = np.random.default_rng(0)
     chance = [nn_class_match(X, list(rng.permutation(labels)))[0] for _ in range(N_CHANCE)]
     per_class = {}
@@ -280,7 +325,7 @@ def score(X: np.ndarray, labels: list[str]) -> dict:
         per_class[key] = float(np.mean([labels[i] == labels[nn[i]] for i in idx])) if idx else float("nan")
     return {"dim": int(X.shape[1]), "points": [[round(float(x), 5), round(float(y), 5)] for x, y in P],
             "var": var, "nn": nn, "match": match, "chance_mean": float(np.mean(chance)),
-            "chance_p95": float(np.quantile(chance, 0.95)), "per_class": per_class}
+            "chance_p95": float(np.quantile(chance, 0.95)), "per_class": per_class, **clusters}
 
 
 def run() -> None:
@@ -293,14 +338,21 @@ def run() -> None:
     labels = [r["class"] for r in rows]
     models = {}
     for key, (label, src, picker) in MODELS.items():
-        X = embed(src, seqs)
+        cache = EMB / f"{key}.npy"
+        if cache.exists() and np.load(cache).shape[0] == len(seqs):
+            X = np.load(cache)
+        else:
+            X = embed(src, seqs)
+            EMB.mkdir(parents=True, exist_ok=True)
+            np.save(cache, X)
         res = score(X, labels)
         models[key] = {"label": label, "picker": picker,
                        "source": "letter frequencies" if src == "composition" else (
-                           "init_weights, seed 0" if src is None else (src[1] if src[0] == "ckpt" else "facebook/esm2_t6_8M_UR50D")),
+                           "init_weights, seed 0" if src is None else (src[1] if src[0] == "ckpt" else HF[src[1]])),
                        **res}
-        print(f"{label:32s} match {res['match']:.3f}  chance {res['chance_mean']:.3f}  p95 {res['chance_p95']:.3f}",
-              flush=True)
+        print(f"{label:32s} match {res['match']:.3f}  chance {res['chance_mean']:.3f}  "
+              f"kmeans {res['kmeans']['purity']:.3f}  tree {res['tree']['purity']:.3f}  "
+              f"(chance {res['kmeans']['chance_mean']:.3f})", flush=True)
     out = {
         "classes": {k: {"label": v["label"], "group": v["group"], "n": labels.count(k)} for k, v in CLASSES.items()},
         "groups": GROUPS,

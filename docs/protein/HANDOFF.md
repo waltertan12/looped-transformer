@@ -6,7 +6,7 @@ _Rewritten 2026-12-07 23:30 EST. Update it whenever the running state changes._
 Walter wants to learn protein modeling and ML research. Target (PD-001): train ESM-2-style protein models from scratch on the RTX 5090, score them on a fixed scoreboard against ESM-2 8M, then compare shallow / looped / deep versions and iterate on biology levers. Loops are one thread, not the whole point. Walter decides every open card. In a brainstorm, list options and stop: do not write plans around one option.
 
 <!-- AUTO-COMPACT-SNAPSHOT:START -->
-## Machine state before the last context compaction (automatic, 2026-12-11 22:34 EST, manual)
+## Machine state before the last context compaction (automatic, 2026-12-12 09:42 EST, manual)
 
 Written by `scripts/hooks/precompact_handoff.py`. Facts only. The sections above and below are the real handoff.
 
@@ -19,21 +19,21 @@ e2-lane-b      pid 1145310  track protein  GPU  since 2026-12-11 14:31
     PD-010 second pass: shallow s0, looped s0, deep s1
     log: results/protein/e2-logs
 
-GPU: 99 %, 22657 MiB, 32607 MiB
-python jobs: 1145314 .venv/bin/python scripts/protein_train.py --run e2-u90-deep-s0 --seed 0 --n_blocks 6 --n_loops 1 --letters_total 23600000000 --hours 60 --ckpt_every 500
-1152567 .venv/bin/python scripts/protein_train.py --run e2-u90-looped-s0 --seed 0 --n_blocks 3 --n_loops 2 --letters_total 23600000000 --hours 60 --ckpt_every 5
+GPU: 99 %, 22173 MiB, 32607 MiB
+python jobs: 1152567 .venv/bin/python scripts/protein_train.py --run e2-u90-looped-s0 --seed 0 --n_blocks 3 --n_loops 2 --letters_total 23600000000 --hours 60 --ckpt_every 5
+1157437 .venv/bin/python scripts/protein_train.py --run e2-u90-looped-s1 --seed 1 --n_blocks 3 --n_loops 2 --letters_total 23600000000 --hours 60 --ckpt_every 5
 
 last commits:
-c087537 Protein dashboard: auto refresh 2026-12-11 22:27 EST
-bff15b7 Protein dashboard: auto refresh 2026-12-11 22:12 EST
-a017a5a Protein handoff: E2 check-in 22:05
+48ec662 protein: E2 09:36 check-in
+03656bd Protein dashboard: auto refresh 2026-12-12 09:28 EST
+a420ddd Protein dashboard: auto refresh 2026-12-12 09:13 EST
 uncommitted files:
 ?? scripts/protein_e1_queue_seed.sh
 
 newest logs:
 results/protein/e2-logs/e2-u90-looped-s0.log:
 
-results/protein/e2-logs/e2-u90-deep-s0.log:
+results/protein/e2-logs/e2-u90-looped-s1.log:
 
 ```
 <!-- AUTO-COMPACT-SNAPSHOT:END -->
