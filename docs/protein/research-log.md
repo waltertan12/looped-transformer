@@ -595,3 +595,22 @@ Gap = held-out perplexity minus training-pool perplexity.
 **What it means.** A model that memorizes its data gets better on the training set while the held-out score stalls, so the gap grows. Here the gap never grows. It holds or shrinks in every shape, and it shrinks most in the second pass, when sequences start to repeat. The gap of about 1 is there from the first checkpoint, so it comes from the held-out proteins being a different kind of protein (recent, reviewed, from families removed from training), not from fitting. This matches the training-loss chart, where the gap between batch perplexity and quick perplexity fell from 2.76 to 2.43 (deep) and from 3.02 to 2.75 (shallow) during E2.
 
 **So.** At this model size, more data is not the limit and repeating the data is not yet harmful. The flattening curves are the models' size limit. This agrees with Serrano et al. 2024, where every size plateaus near loss 2.4, and our deep training loss is 2.425.
+
+<a id="log-e2-looped-s1"></a>
+## 2026-12-12 15:51 · E2 looped seed 1 finished: 0.35 better on quick perplexity than E1, the same last-2B gain as seed 0
+
+**What.** The fourth E2 run to finish ([PD-010](decisions.md#pd-010)). Looped 3x2, seed 1, continued from E1 at 11.8B letters to 23.6B with a fresh warm-up. It took 12h47m (03:04:43 to 15:51:17) at about 257k letters per second, sharing the GPU with looped s0 and then deep s1. No bug alarm fired at any checkpoint: every one was below E1 at the same learning rate.
+
+| Quick scoreboard (90 proteins) | E1 end, 11.8B | E2 end, 23.6B | Change |
+|---|---|---|---|
+| Perplexity | 14.562 | 14.211 | -0.351 |
+| Q3 | 0.7165 | 0.7181 | +0.0016 |
+| Short contacts | 0.0871 | 0.0806 | -0.0065 |
+| Medium contacts | 0.0863 | 0.0971 | +0.0108 |
+| Long contacts | 0.1178 | 0.1230 | +0.0052 |
+
+**Convergence (PD-010 rule 5).** Over the last 2B letters, quick perplexity fell from 14.272 at 21.5B to 14.211 at 23.6B, a gain of 0.061. That's the same gain as seed 0 and about one looped seed spread (0.063). So looped is on the edge of converged for both seeds.
+
+**Looped, both seeds.** The two-seed mean went from 14.596 at E1 end to 14.238 at E2 end, a gain of 0.358, about six times the looped seed spread. The two E2 seeds sit 0.053 apart, a little closer than in E1 (0.067). Contacts again moved by less than the long-contact seed spread of about 0.03, in both directions.
+
+**Next in the queue.** Shallow s1 started in lane A at 15:51:17 (478k letters per second, due near 22:35). Its first checkpoint at 12.0B reads 15.014 against E1 end 14.980, the usual warm-up bump, and 0.046 below E1 at the same rate. Deep s1 is at 17.3B in lane B, due near 22:40.
