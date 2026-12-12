@@ -546,3 +546,35 @@ No new milestone since the shallow s0 entry. Deep s0 is at 19.44B letters, with 
 | Untrained | 86.8% | 58.9% | 65.9% |
 
 **Meaning.** Clustering leaves more room above the baselines than nearest neighbor, which sits near 100% for every model. It also moves more between seeds: up to 7 points on k-means for two seeds of one shape. So no shape wins, and ESM-2 35M is no better than 8M on this test. The families that get split are collagens, C2H2 zinc fingers and antimicrobial peptides. Page: `docs/protein/visual/protein-classes.html`.
+
+<a id="log-e2-looped-s0"></a>
+## 2026-12-12 10:05 · E2 looped seed 0 finished: 0.37 better on quick perplexity than E1, and the last 2B letters gained about one seed spread
+
+**What.** The third E2 run to finish ([PD-010](decisions.md#pd-010)). Looped 3x2, seed 0, continued from E1 at 11.8B letters to 23.6B with a fresh warm-up. It took 12h40m (21:25:14 to 10:05:19) at about 259k letters per second, sharing the GPU with deep s0 and then looped s1. No bug alarm fired at any checkpoint: every one was below E1 at the same learning rate.
+
+| Quick scoreboard (90 proteins) | E1 end, 11.8B | E2 end, 23.6B | Change |
+|---|---|---|---|
+| Perplexity | 14.629 | 14.264 | -0.365 |
+| Q3 | 0.7140 | 0.7182 | +0.0042 |
+| Short contacts | 0.0934 | 0.1055 | +0.0121 |
+| Medium contacts | 0.0773 | 0.0822 | +0.0049 |
+| Long contacts | 0.0896 | 0.0972 | +0.0076 |
+
+**Convergence (PD-010 rule 5).** Over the last 2B letters, quick perplexity fell from 14.325 at 21.5B to 14.264 at 23.6B, a gain of 0.061. The looped seed spread is 0.063, so the gain is about one spread: on the edge. Looped sits between shallow (gain about half its spread, near converged) and deep (gain about nine times its spread, not converged). The contact changes are inside the long-contact seed spread of about 0.03, so again the second pass bought perplexity and a little Q3, not measurable contacts.
+
+**Next in the queue.** Deep s1 started in lane B at 10:05:20, from E1 at 11.8B. Looped s1 is at 18.4B letters in lane A.
+
+<a id="log-e2-seed0"></a>
+## 2026-12-12 10:05 · E2 seed 0 complete: all three shapes improved by 0.31 to 0.39, and looping still recovers about half of what depth adds
+
+**What.** With looped s0 done, seed 0 has all three shapes at 23.6B letters. Quick scoreboard, 90 proteins.
+
+| Shape | E1 end ppl, 11.8B | E2 end ppl, 23.6B | Change | E1 long contacts | E2 long contacts |
+|---|---|---|---|---|---|
+| Shallow 3x1 | 15.091 | 14.779 | -0.312 | 0.0694 | 0.0862 |
+| Looped 3x2 | 14.629 | 14.264 | -0.365 | 0.0896 | 0.0972 |
+| Deep 6x1 | 14.171 | 13.783 | -0.388 | 0.1300 | 0.1360 |
+
+**Loop share, seed 0.** Loop share is (shallow - looped) / (shallow - deep) on quick perplexity. At E1 end, seed 0 alone gives (15.091 - 14.629) / (15.091 - 14.171) = 50.2%. At E2 end it gives (14.779 - 14.264) / (14.779 - 13.783) = 51.7%. E1's two-seed value was 48.1%. So for seed 0, doubling the data moved loop share by +1.5 points, well inside what one seed can swing. The gap from shallow to deep widened from 0.920 to 0.996, and looped kept its place at about the middle of it.
+
+**What it means so far.** Each extra block of compute still buys about the same thing at 2x the data. The bigger the model, the more it gained from the second pass (shallow 0.31, looped 0.37, deep 0.39), which fits deep not being converged. This is one seed. The two-seed result comes when seed 1 finishes, near 23:00 tonight.
