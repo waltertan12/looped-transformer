@@ -509,3 +509,7 @@ PD-008 finished at 01:28:34. Looped seed 1 completed its full pass at 01:27:09, 
 **Not yet the result.** The quick probe uses 90 proteins. PD-010's gain rule uses the two-seed mean on the 228-protein full scoreboard, and contacts are reported per seed. The single-seed gain of 0.31 is already more than three times the seed spread, so it's likely to hold. The quick long-contact reading has moved between 0.064 and 0.086 during this pass, so its +0.017 is not yet reliable.
 
 **Next.** Looped s0 started at 21:25:14 in lane B. Deep s0 is at 18.5B letters and should finish near 02:30.
+
+## 2026-12-11 22:35, E2 status snapshot {#log-e2-snap-2235}
+
+No new milestone since the shallow s0 entry. Deep s0 is at 19.44B letters, with quick perplexity 13.943 at 19.0B (E1 end 14.171). Looped s0 is at 12.89B letters, in the fall after its warm-up peak, with quick perplexity 14.731 at 12.5B (E1 end 14.629, E1 at the same rate 14.964). Every E2 checkpoint so far is below E1 at the same learning rate. Contacts on the 90-protein quick probe move less than the E1 seed spread of about 0.03 while perplexity keeps falling. The 228-protein full scoreboards after the queue ends are the real read on contacts.

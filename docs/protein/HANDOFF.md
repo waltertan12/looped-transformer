@@ -6,33 +6,35 @@ _Rewritten 2026-12-07 23:30 EST. Update it whenever the running state changes._
 Walter wants to learn protein modeling and ML research. Target (PD-001): train ESM-2-style protein models from scratch on the RTX 5090, score them on a fixed scoreboard against ESM-2 8M, then compare shallow / looped / deep versions and iterate on biology levers. Loops are one thread, not the whole point. Walter decides every open card. In a brainstorm, list options and stop: do not write plans around one option.
 
 <!-- AUTO-COMPACT-SNAPSHOT:START -->
-## Machine state before the last context compaction (automatic, 2026-12-11 14:09 EST, manual)
+## Machine state before the last context compaction (automatic, 2026-12-11 22:34 EST, manual)
 
 Written by `scripts/hooks/precompact_handoff.py`. Facts only. The sections above and below are the real handoff.
 
 ```
 registered jobs (scripts/lock.py show):
-Nothing running.
+e2-lane-a      pid 1145309  track protein  GPU  since 2026-12-11 14:31
+    PD-010 second pass: deep s0, looped s1, shallow s1
+    log: results/protein/e2-logs
+e2-lane-b      pid 1145310  track protein  GPU  since 2026-12-11 14:31
+    PD-010 second pass: shallow s0, looped s0, deep s1
+    log: results/protein/e2-logs
 
-GPU: 0 %, 15 MiB, 32607 MiB
-python jobs: none
+GPU: 99 %, 22657 MiB, 32607 MiB
+python jobs: 1145314 .venv/bin/python scripts/protein_train.py --run e2-u90-deep-s0 --seed 0 --n_blocks 6 --n_loops 1 --letters_total 23600000000 --hours 60 --ckpt_every 500
+1152567 .venv/bin/python scripts/protein_train.py --run e2-u90-looped-s0 --seed 0 --n_blocks 3 --n_loops 2 --letters_total 23600000000 --hours 60 --ckpt_every 5
 
 last commits:
-21db821 Protein: protein classes page, 11 families mapped by every model
-936e594 Protein: depth probe rerun on E1, page switches between 2.5B and 11.8B
-bb94cca Protein: implementation plan for the protein classes page
+c087537 Protein dashboard: auto refresh 2026-12-11 22:27 EST
+bff15b7 Protein dashboard: auto refresh 2026-12-11 22:12 EST
+a017a5a Protein handoff: E2 check-in 22:05
 uncommitted files:
 ?? scripts/protein_e1_queue_seed.sh
 
 newest logs:
-results/protein/depth_probe/e1-run.log:
-Loading weights: 100%|██████████| 107/107 [00:00<00:00, 10200.71it/s]
-esm2_8m {'6': 12.863} {} 176s
--> /mnt/data/walter/loop-transformer/results/protein/depth_probe/depth_probe_e1.json in 176s
-results/protein/e1-queue.log:
-[2026-12-11 01:27:41] scoreboard e1-u90-shallow-s1 (results/protein/runs/e1-u90-shallow-s1/ckpt_011800020969.pt)
-[2026-12-11 01:28:01] scoreboard e1-u90-looped-s1 (results/protein/runs/e1-u90-looped-s1/ckpt_011800020969.pt)
-[2026-12-11 01:28:34] ALL DONE
+results/protein/e2-logs/e2-u90-looped-s0.log:
+
+results/protein/e2-logs/e2-u90-deep-s0.log:
+
 ```
 <!-- AUTO-COMPACT-SNAPSHOT:END -->
 
@@ -133,8 +135,9 @@ Full scoreboards at 11.8B letters, seed 0, one identical schedule for all three 
 5. **Next decision (Walter):** F, distillation from ESM-2 (PD-007): teacher size (35M recommended), pilot length (0.5B first recommended), and whether to do the PD-005 speed-up first. GPU is free.
 6. **Where:** queue log `results/protein/p2c-queue.log`, per-run logs `results/protein/p2c-logs/`, full scoreboards `results/protein/reference/p2c-u90-*/`, store `data/protein/uniref90/` (49 GB, kept for longer runs).
 
-## Running now (E2 is training, updated 2026-12-11 22:05 EST)
+## Running now (E2 is training, updated 2026-12-11 22:35 EST)
 
+- **22:35 check-in: both lanes healthy, no alarms.** deep-s0 is at 19.44B letters, 257k letters per second, rate 1.08e-4. Quick at 19.0B is 13.943 / 0.7207 / 0.1337, 0.228 below its E1 end value and 0.345 below E1 at the same rate. looped-s0 is at 12.89B letters, 258k per second, rate 2.15e-4 (past the warm-up peak, falling). Quick at 12.5B is 14.731 / 0.7126 / 0.0982, above its E1 end value of 14.629 as expected during the warm-up, and 0.233 below E1 at the same rate. Deep finishes near 02:30, then looped s1 starts in lane A. Open with Walter: the rule-1 resume made alone, checkpoint backup destination, PD-008 next step, PD-007 teacher size and pilot length, PD-009. Dashboard loop PID 1146437. GPU 99 percent, 22.7 GB, disk 3.3 TB free. No action taken.
 - **22:05 check-in: both lanes healthy, no alarms.** deep-s0 is at 18.97B letters, 257k letters per second, rate 1.16e-4. Quick at 18.5B is 13.961 / 0.7216 / 0.1288, 0.210 below its E1 end value. looped-s0 is at 12.39B letters, 259k per second, rate 2.23e-4 (at the peak of its warm-up). Quick at 12.0B is 14.661 / 0.7116 / 0.0912, against its E1 end value of 14.629 and E1's 14.721 at the same rate. Dashboard loop PID 1146437. GPU 99 percent, 22.7 GB, disk 3.3 TB free. No action taken.
 - **21:33 check-in, MILESTONE: shallow s0 finished at 21:25:14, and looped s0 started in lane B.** Shallow's final quick scores are 14.779 / 0.6988 / 0.0862, against its E1 end of 15.091 / 0.6934 / 0.0694. So perplexity is 0.312 better, more than three times the 0.092 seed spread. It gained 0.047 over its last 2B letters, which is below the spread, so it's close to converged. [log](research-log.md#log-e2-shallow-s0). looped-s0 is at 11.91B letters, 258k letters per second while sharing the GPU, still in its warm-up. Its E1 end value is 14.629. deep-s0 is at 18.47B letters, 257k per second, rate 1.24e-4. Quick at 18.0B is 13.980 / 0.7217 / 0.1283, 0.191 below its E1 end value. Deep has 5.1B letters left, so it finishes near 02:30. Dashboard loop PID 1146437. GPU 99 percent, 22.1 GB, disk 3.3 TB free. No action taken.
 - **20:52 check-in: both lanes healthy, no alarms.** deep-s0 is at 17.82B letters, 264k letters per second, rate 1.34e-4. Quick at 17.5B is 14.008 / 0.7208 / 0.1279, 0.163 below its E1 end value. shallow-s0 is at 22.62B letters, 477k per second, rate 5.6e-5. Quick at 22.0B is 14.814 / 0.6970 / 0.0834, and at 22.5B it's 14.811 / 0.6976 / 0.0805. That's 0.280 below its E1 end value. Its gain per 0.5B letters is down to 0.003 to 0.012. It has 0.98B letters left, so it finishes near 21:26. Dashboard loop PID 1146437. GPU 99 percent, disk 3.3 TB free. No action taken.
