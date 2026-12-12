@@ -135,7 +135,9 @@ Full scoreboards at 11.8B letters, seed 0, one identical schedule for all three 
 5. **Next decision (Walter):** F, distillation from ESM-2 (PD-007): teacher size (35M recommended), pilot length (0.5B first recommended), and whether to do the PD-005 speed-up first. GPU is free.
 6. **Where:** queue log `results/protein/p2c-queue.log`, per-run logs `results/protein/p2c-logs/`, full scoreboards `results/protein/reference/p2c-u90-*/`, store `data/protein/uniref90/` (49 GB, kept for longer runs).
 
-## Running now (E2 is training, updated 2026-12-12 12:51 EST)
+## Running now (E2 is training, updated 2026-12-12 13:22 EST)
+
+- **13:22 check-in: both lanes healthy, no alarms.** looped-s1 is at 21.32B letters, 256k letters per second, rate 7.7e-5. Quick at 21.0B is 14.284 / 0.7168 / 0.1166, 0.278 below its E1 end value and 0.328 below E1 at the same rate. deep-s1 is at 14.84B, 258k letters per second, rate 1.83e-4. Quick at 14.5B is 14.143 / 0.7138 / 0.0824, 0.037 below its E1 end and 0.377 below E1 at the same rate. GPU 99%, 21.7 GB, disk 3.3 TB free.
 
 - **12:51 check-in: both lanes healthy, no alarms.** looped-s1 is at 20.82B letters, 256k letters per second, rate 8.6e-5. Quick at 20.5B is 14.302 / 0.7175 / 0.1226, 0.260 below its E1 end value and 0.342 below E1 at the same rate. deep-s1 is at 14.36B, 257k letters per second, rate 1.91e-4. Quick at 14.0B is 14.177 / 0.7132 / 0.0912, now 0.003 below its E1 end (warm-up bump gone) and 0.343 below E1 at the same rate. GPU 99%, 21.7 GB, disk 3.3 TB free.
 
