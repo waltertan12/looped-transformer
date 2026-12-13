@@ -70,8 +70,8 @@ All six E2 runs (11.8B to 23.6B letters, fresh warm-up) and all 12 full scoreboa
 - PD-006 stays on hold.
 - New: a third pass for deep only? Rule 5 says only deep would gain. Not a card yet.
 
-### Next (pre-approved, in progress)
-E2 depth probe on the GPU, then E2 models on the over-training chart and the classes page (CPU). Pages, docs README and index get updated with them.
+### Follow-ups done (23:20)
+E2 depth probe (GPU, 157 s): looped still trails deep by 0.43, and its second pass now does 91 percent of what deep's blocks 4 to 6 do (74 percent at E1). Its reading after the first pass got worse with training while its final reading improved. E2 is now on the depth-probe page, the amino-acid map and the classes map. No clear change in either map. [log](research-log.md#log-e2-probes). Nothing is running. No GPU work starts until Walter picks a card.
 
 ## Morning report: E1 is complete, both seeds (2026-12-11 01:28, read this first)
 
@@ -170,7 +170,9 @@ Full scoreboards at 11.8B letters, seed 0, one identical schedule for all three 
 5. **Next decision (Walter):** F, distillation from ESM-2 (PD-007): teacher size (35M recommended), pilot length (0.5B first recommended), and whether to do the PD-005 speed-up first. GPU is free.
 6. **Where:** queue log `results/protein/p2c-queue.log`, per-run logs `results/protein/p2c-logs/`, full scoreboards `results/protein/reference/p2c-u90-*/`, store `data/protein/uniref90/` (49 GB, kept for longer runs).
 
-## Running now (E2 is done, updated 2026-12-12 22:50 EST)
+## Running now (E2 is done, updated 2026-12-12 23:25 EST)
+
+- **23:25: follow-ups done, GPU idle, nothing running.** E2 depth probe, amino-acid map and classes map updated ([log](research-log.md#log-e2-probes)). Dashboard refreshed with the final points. Check-ins stopped.
 
 - **22:50: E2 ALL DONE at 22:44:01. Nothing running, GPU free, locks clear.** Shallow s1 finished 22:40:55 (quick 14.710, last-2B gain 0.047), deep s1 finished 22:41:15 (quick 13.805, last-2B gain 0.061). All 12 full scoreboards are in `results/protein/reference/e2-u90-*/`. Result: [log](research-log.md#log-e2-done). Next: E2 depth probe.
 
