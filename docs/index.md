@@ -25,8 +25,8 @@ Does looping add reasoning depth? Tiny models trained from scratch on nested ari
 Train ESM-2-style protein models from scratch and score them against ESM-2 8M; compare shallow, looped and deep versions. [README](protein/README.md) · [Plan](protein/plan.md) · [Hypotheses](protein/hypotheses.md) · [Decisions](protein/decisions.md) · [Ideas and background](protein/ideas.md)
 
 - **[Training dashboard](protein/visual/training.html)**: progress, scores against ESM-2 8M, training curves for every run, and a train versus held-out check for memorizing (live from P1 task 7 on)
-- **[Snapshot](protein/visual/snapshot.html)**: all protein work so far, findings, and the open decisions
-- **[Results](protein/visual/results.html)**: shallow vs looped vs deep. Loops match the deep model on structure, not on perplexity
+- **[Snapshot](protein/visual/snapshot.html)**: all protein work so far, findings, and the open decisions. Start here. Updated 2026-12-12 with the longest runs: the loop gets about half of what extra layers give on guessing letters, nearly all on local shape
+- **[First results](protein/visual/results.html)**: the first shallow vs looped vs deep test at 2.5B letters. Partly revised by the longer runs, see the notice at the top
 - **[Why loops lag on perplexity](protein/visual/depth-probe.html)**: the looped model closes about half the perplexity gap on every kind of protein, not just hard ones. Now also at 23.6B letters (E2)
 - **[Our amino-acid map](protein/visual/amino-acids-ours.html)**: our own trained models sort amino acids by chemistry about as well as ESM-2 8M, and 23.6B letters changes little
 - **[Protein classes map](protein/visual/protein-classes.html)**: 440 proteins from 11 families (globins, kinases, viral capsids, collagen, histones, antibodies and more), placed by each model. Every trained model groups them by family, and letter counts alone do most of it. Now with ESM-2 35M, two clustering views (k-means and a tree) and the E2 models

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Protein Track Snapshot</title>
-<meta name="claude:search" content="A one-page snapshot of a small research project training protein language models from scratch: what was built, how the models learn, the main findings with charts (scores against ESM-2 8M, how much a looped model closes the gap to a deeper one, amino-acid chemistry in the embeddings), caveats, and the open decisions with options and recommendations. Like a project status brief or a lab meeting handout.">
+<meta name="claude:search" content="A one-page snapshot of a small research project training protein language models from scratch: what was built, how the models learn, the main findings with charts (scores against ESM-2 8M, how much a looped model closes the gap to a deeper one, what longer training changed, amino-acid chemistry and protein families), caveats, and the open decisions with options and recommendations. Like a project status brief or a lab meeting handout.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap">
@@ -90,10 +90,10 @@ li b{color:var(--ink)}
 <main>
 
 <header style="display:grid;gap:12px">
-  <h1>Protein track snapshot: a working ESM-2 copy, a split verdict on loops, three decisions open</h1>
-  <p class="meta">Everything done on the protein track up to 2026-12-08, in one page, for choosing what comes next.</p>
-  <p class="lede">We built and scored ESM-2-style protein models from scratch on one RTX 5090. A one-night copy of ESM-2 8M gets close on local structure and about halfway on contacts. Running half the weights twice (a loop) matches the full model on structure but not on guessing letters. All our models learned amino-acid chemistry as ESM-2 did.</p>
-  <nav class="nav" aria-label="Sections"><a href="#done">What we did</a><a href="#how">How it learns</a><a href="#f1">Against ESM-2</a><a href="#f2">Loops</a><a href="#f3">Chemistry</a><a href="#trust">Caveats</a><a href="#decide">Decisions</a><a href="#ideas">Parked ideas</a><a href="#pages">All pages</a></nav>
+  <h1>Protein track snapshot: more training helped every model, and the loop still gets about half of what extra layers give</h1>
+  <p class="meta">Everything done on the protein track up to 2026-12-12, on one page, for choosing what comes next.</p>
+  <p class="lede">We train small protein models from scratch on one RTX 5090 and compare three shapes: a small one, a big one, and the small one run twice (a "loop"). We trained each shape for 2.5, 11.8 and 23.6 billion letters. Every model kept getting better. At each length, the loop gets about half of the big model's gain at guessing hidden letters, and nearly all of it at reading local protein shape.</p>
+  <nav class="nav" aria-label="Sections"><a href="#done">What we did</a><a href="#how">How it learns</a><a href="#f1">Against ESM-2</a><a href="#f2">Loops</a><a href="#f4">Longer training</a><a href="#f3">What the models learned</a><a href="#trust">Caveats</a><a href="#decide">Decisions</a><a href="#ideas">Parked ideas</a><a href="#pages">All pages</a></nav>
 </header>
 
 <section aria-label="Key figures"><div class="figs" id="figs"></div></section>
@@ -101,113 +101,118 @@ li b{color:var(--ink)}
 <section id="done" aria-labelledby="h-done">
   <h2 id="h-done">What we did</h2>
   <div class="time">
-    <div class="trow"><span class="when">2026-11-24</span><b>P0 · ESM-2's amino acids</b><p>Read ESM-2's table of 20 amino-acid vectors. It groups them by side-chain chemistry (70% nearest neighbour in the same group, chance 14%). CPU only.</p></div>
-    <div class="trow"><span class="when">2026-12-07</span><b>P1 · Build</b><p>Our own model code (reproduces ESM-2 8M's outputs exactly), the UniRef50 data store (13 GB, plus the 9 GB download), the three-score scoreboard, the live dashboard. Scored ESM-2 8M, 35M and random weights as references.</p></div>
-    <div class="trow"><span class="when">Night of 12-07</span><b>P2a · Copy ESM-2 8M</b><p>Deep 6-block model, 2 seeds, 5 billion letters each, 7 hours side by side. Set the seed noise floor and the per-try budget (2.5 billion letters).</p></div>
-    <div class="trow"><span class="when">2026-12-08</span><b>P2b · Shallow vs looped vs deep</b><p>Three shapes, 2 seeds each, 2.5 billion letters each, same schedule. About 9 hours of GPU time. Tests the hypothesis that loops can stand in for weights.</p></div>
-    <div class="trow"><span class="when">2026-12-08</span><b>P0 on our models</b><p>The amino-acid test rerun on all 8 models we trained, an untrained one and ESM-2 8M. CPU only.</p></div>
+    <div class="trow"><span class="when">2026-11-24</span><b>P0 · ESM-2's amino acids</b><p>Looked at how ESM-2 stores the 20 amino acids. It groups them by chemistry. CPU only.</p></div>
+    <div class="trow"><span class="when">2026-12-07</span><b>P1 · Build</b><p>Our own model code (it gives exactly ESM-2 8M's outputs when loaded with its weights), the protein data, a fixed scoreboard and a live training dashboard.</p></div>
+    <div class="trow"><span class="when">12-07 to 12-08</span><b>P2a, P2b · First runs</b><p>A copy of ESM-2 8M trained for one night, then the first shallow vs looped vs deep test at 2.5 billion letters.</p></div>
+    <div class="trow"><span class="when">12-08 to 12-09</span><b>P2c · Better data sampling</b><p>Drew training proteins the way ESM-2 does (UniRef90 sampling). No clear change at 2.5 billion letters, but we kept it because longer runs need it.</p></div>
+    <div class="trow"><span class="when">2026-12-09</span><b>Faster training</b><p>Switched to a faster attention method (FlexAttention). Same results, about 1.3 times faster.</p></div>
+    <div class="trow"><span class="when">12-09 to 12-11</span><b>E1 · One full pass</b><p>All three shapes, two seeds each, 11.8 billion letters each: every protein family in the data seen about once. 32 hours of GPU time.</p></div>
+    <div class="trow"><span class="when">12-11 to 12-12</span><b>E2 · Second pass</b><p>The six E1 models trained on for another 11.8 billion letters, to 23.6 billion. About 32 more hours.</p></div>
+    <div class="trow"><span class="when">Along the way</span><b>Checks on the CPU</b><p>Where the looped model falls behind (depth probe), whether the models memorize (they don't), how they store amino acids, and whether they group whole proteins by family.</p></div>
   </div>
 </section>
 
 <section id="how" aria-labelledby="h-how">
   <h2 id="h-how">How a protein model learns biology from letters</h2>
   <div class="how">
-    <div><h3>The model type</h3><p>ESM-2 is a BERT-style encoder-only Transformer. Unlike a chat model, which only sees the words before the current one, every letter here can see every other letter in both directions, so a hidden letter is guessed from the whole protein around it. Our models copy that design.</p></div>
-    <div><h3>The game</h3><p>Hide 15% of the letters (amino acids) in a real protein. The model guesses each one. The penalty is −log of the probability it gave the right letter: 0.69 at 50%, 3.0 at 5%. Training lowers the average. Perplexity is e to that penalty: 20 is random, ESM-2 8M reaches 12.9.</p></div>
-    <div><h3>Why biology falls out</h3><p>Every sequence in the database survived evolution, so it folds and works. To guess well the model must learn which letters swap safely (chemistry), the rhythm of helices and strands (local shape), and which distant positions change together because they touch (contacts).</p></div>
-    <div><h3>The three shapes</h3><p>Deep: 6 distinct blocks, ESM-2 8M's exact shape, 7.5M weights. Shallow: 3 blocks once, 3.8M. Looped: the same 3 blocks run twice, 3.8M weights with deep's compute.</p></div>
-    <div><h3>The three scores</h3><p>Perplexity on 10,326 held-out proteins. Q3: a straight-line probe reads helix / strand / coil from the model's vectors (always "coil" gives 0.44). Long-range contacts read from attention, top L/5 precision on 228 proteins.</p></div>
+    <div><h3>The game</h3><p>A protein is a string of letters, one per amino acid. Hide 15% of the letters and ask the model to guess them. Training makes the guesses better. Perplexity measures how unsure the model is: 20 means a blind guess among 20 letters, lower is better. ESM-2 8M reaches 12.9.</p></div>
+    <div><h3>Why biology falls out</h3><p>Every protein in the data survived evolution, so it folds and works. To guess well, the model has to learn which letters can swap (chemistry), the patterns of helices and strands (local shape), and which far-apart letters change together because they touch (contacts).</p></div>
+    <div><h3>The model type</h3><p>ESM-2 is an encoder: every letter can look at every other letter, before and after it. A chat model only looks back. Ours copy ESM-2's design.</p></div>
+    <div><h3>The three shapes</h3><p><b>Deep:</b> 6 layers, ESM-2 8M's exact shape, 7.5M weights. <b>Shallow:</b> 3 layers, 3.8M weights. <b>Looped:</b> the same 3 layers run twice, so 3.8M weights doing deep's amount of work.</p></div>
+    <div><h3>The three scores</h3><p><b>Perplexity</b> on 10,326 proteins the model never saw. <b>Q3:</b> can a simple reader find helix, strand or coil at each letter (always saying "coil" gets 0.44). <b>Contacts:</b> how often the model's top guesses of touching letter pairs are right, on 228 proteins.</p></div>
   </div>
-  <p class="note">More: the glossary (<code>docs/glossary.md</code>) has residue, homolog, MSA, co-variation and cross-entropy in plain words.</p>
+  <p class="note">Plain definitions of more terms: <code>docs/glossary.md</code>.</p>
 </section>
 
 <section id="f1" aria-labelledby="h-f1">
-  <h2 id="h-f1">Against ESM-2 8M: close on local structure, about half on contacts</h2>
+  <h2 id="h-f1">Against ESM-2 8M: close on local shape, about half on contacts</h2>
   <p class="read" id="f1-text"></p>
   <div class="ladder" id="ladder"></div>
-  <div class="legend"><span><i class="dot" style="background:var(--s-shallow)"></i>Shallow 2.5B</span><span><i class="dot" style="background:var(--s-looped)"></i>Looped 2.5B</span><span><i class="dot" style="background:var(--s-deep)"></i>Deep 2.5B</span><span><i class="dot" style="background:var(--ink)"></i>Deep 5B</span><span><i class="dot" style="background:var(--s-ref)"></i>ESM-2 8M</span><span>Worse on the left, better on the right. Means of 2 seeds.</span></div>
+  <div class="legend"><span><i class="dot" style="background:var(--s-shallow)"></i>Shallow</span><span><i class="dot" style="background:var(--s-looped)"></i>Looped</span><span><i class="dot" style="background:var(--s-deep)"></i>Deep</span><span><i class="dot" style="background:var(--s-ref)"></i>ESM-2 8M</span><span>All ours at 23.6 billion letters, average of 2 seeds. Worse on the left, better on the right.</span></div>
   <p class="note">Curves over training for every run: <a href="https://waltertan12.github.io/looped-transformer/protein/visual/training.html">training dashboard</a>.</p>
 </section>
 
 <section id="f2" aria-labelledby="h-f2">
-  <h2 id="h-f2">Loops: they match depth on structure, not on guessing letters</h2>
-  <p class="read">Each row puts shallow at 0% and deep at 100%. Dots are seeds, the green band is seed noise around deep. Inside the band means "matches deep".</p>
+  <h2 id="h-f2">Loops: about half of deep's gain on guessing letters, nearly all of it on local shape</h2>
+  <p class="read">How to read this: on each row, shallow is at 0% and deep is at 100%. The big number is how far the looped model gets from shallow toward deep. Dots are the two seeds of each shape. The green band is how far deep's two seeds sit apart, so a looped dot inside it is as good as deep. All at 23.6 billion letters.</p>
   <div class="gap" id="gap"></div>
-  <p class="read">Our hypothesis said loops can match a larger model with fewer weights. Verdict: it holds for structure and fails for perplexity. Guessing letters across thousands of protein families needs memory, which only distinct weights give. Structure needs steps, which a second pass supplies. The looped-math track found the same split. The perplexity gap also grew during training, so a longer run would not rescue it.</p>
-  <p class="note">Full write-up with curves and every run: <a href="https://waltertan12.github.io/looped-transformer/protein/visual/results.html">results page</a>.</p>
+  <p class="read" id="f2-text"></p>
+  <p class="note">Where exactly the looped model falls behind: <a href="https://waltertan12.github.io/looped-transformer/protein/visual/depth-probe.html">depth probe</a>.</p>
+</section>
+
+<section id="f4" aria-labelledby="h-f4">
+  <h2 id="h-f4">Longer training: every shape got better, and only deep is still improving</h2>
+  <p class="read">Perplexity (lower is better) for each shape at each training length, average of 2 seeds, with the share of the shallow-to-deep gap the loop closes.</p>
+  <div class="scroll"><table id="stages"></table></div>
+  <p class="read" id="f4-text"></p>
 </section>
 
 <section id="f3" aria-labelledby="h-f3">
-  <h2 id="h-f3">Chemistry: our models learned the same amino-acid map as ESM-2</h2>
-  <p class="read">Share of the 20 amino acids whose nearest neighbour in the model's table is in the same side-chain group (greasy, aromatic, polar, acidic, basic, special). The dashed line is chance.</p>
+  <h2 id="h-f3">What the models learned: amino-acid chemistry and protein families, both early</h2>
+  <p class="read">Share of the 20 amino acids whose closest neighbor inside the model is from the same chemical group (greasy, aromatic, polar, acidic, basic, special). The dashed line is chance. Our models are the six at 23.6 billion letters.</p>
   <div class="bars" id="bars"></div>
   <p class="read" id="f3-text"></p>
-  <p class="note">Interactive maps: <a href="https://waltertan12.github.io/looped-transformer/protein/visual/amino-acids-ours.html">our amino-acid map</a>, <a href="https://waltertan12.github.io/looped-transformer/protein/visual/p0-amino-acids.html">ESM-2's amino-acid map</a>.</p>
+  <p class="note">Interactive maps: <a href="https://waltertan12.github.io/looped-transformer/protein/visual/amino-acids-ours.html">our amino-acid map</a>, <a href="https://waltertan12.github.io/looped-transformer/protein/visual/p0-amino-acids.html">ESM-2's amino-acid map</a>, <a href="https://waltertan12.github.io/looped-transformer/protein/visual/protein-classes.html">protein families map</a>.</p>
 </section>
 
 <section id="trust" aria-labelledby="h-trust">
   <h2 id="h-trust">How far to trust this</h2>
   <ul>
-    <li><b>Two seeds per shape.</b> The two looped seeds differ by 0.012 on long contacts, more than the 0.005 noise measured on deep. "Matches deep on contacts" is the shakiest claim.</li>
-    <li><b>Only two passes.</b> A loop with more passes and the input fed back in is the stronger test and hasn't run.</li>
-    <li><b>Far less data than ESM-2.</b> Roughly 1 trillion letters for ESM-2 (from memory, not verified) against our 2.5 to 5 billion. Our absolute scores are low for that reason, and doubling letters alone gained 0.44 perplexity.</li>
-    <li><b>Today's UniRef50 is not ESM-2's.</b> Newer and larger. Held-out proteins are newer than ESM-2's data, but relatives can overlap.</li>
-    <li><b>Shallow's contact reader has fewer inputs</b> (3 × 20 attention maps instead of 6 × 20). Part of what shallow is, but it lowers its contact score.</li>
+    <li><b>Two seeds per shape.</b> Seeds are repeat runs with a different random start. Perplexity agrees well between seeds. Contact scores do not: the two seeds sometimes disagree on which shape is better, so treat every contact claim as weak.</li>
+    <li><b>The loop share moves a few points between seeds.</b> At 23.6 billion letters the two seeds give 51% and 55%. "About half" is safe. "It went up from 48%" is not.</li>
+    <li><b>Far less data than ESM-2.</b> ESM-2 likely saw hundreds of billions of letters or more (from memory, not checked) against our 23.6 billion. That explains most of our gap to it.</li>
+    <li><b>The second pass reuses proteins.</b> Some proteins were seen twice. We checked for memorizing: the gap between training and unseen proteins never grew.</li>
+    <li><b>Only one loop design tested.</b> Two passes, with no reminder of the input at the start of the second pass. Other designs could do better (PD-009).</li>
   </ul>
 </section>
 
 <section id="decide" aria-labelledby="h-decide">
   <h2 id="h-decide">Decisions on the table</h2>
-  <p class="read">Full cards with every option are in <a href="https://github.com/waltertan12/looped-transformer/blob/main/docs/protein/decisions.md">decisions.md</a>. Recommendations are Claude's. Nothing runs until we choose.</p>
-  <div class="card"><h3>Which experiment next? <span>(PD-004)</span></h3>
-    <div class="scroll"><table>
-      <thead><tr><th>Option</th><th class="l">What it answers</th><th>GPU</th></tr></thead>
-      <tbody>
-        <tr><td>A · Third seed, looped and deep</td><td class="l w">Is the contact match real, or seed luck?</td><td>3.6 h</td></tr>
-        <tr><td>B · Looped-math layout (core × 4, input fed back)</td><td class="l w">Do more passes close the perplexity gap?</td><td>3.6 h + code</td></tr>
-        <tr><td>C · Looped 3 × 4</td><td class="l w">Same as B without new code, at twice deep's compute</td><td>7 h</td></tr>
-        <tr><td>D · Biology levers (e.g. UniRef90 sampling)</td><td class="l w">Leave loops, improve the model through data choices</td><td>3.6 h each</td></tr>
-        <tr><td>E · Strong lottery tickets with loops</td><td class="l w">Can masks carve layers out of random shared weights?</td><td>not ready</td></tr>
-        <tr><td>F · Distillation from ESM-2</td><td class="l w">Can a teacher hand over the missing memory? Likely the biggest score gain</td><td>7 h</td></tr>
-        <tr><td>G · Alignment (MSA) contact test</td><td class="l w">How much contact signal do alignments hold that our model misses?</td><td>none, CPU</td></tr>
-        <tr><td>H · Longer runs</td><td class="l w">The cleanest measured lever</td><td>many hours</td></tr>
-      </tbody>
-    </table></div>
-    <p><b>Recommendation:</b> make training faster first (PD-005), then A, then choose between B (the purer loop question) and F (the bigger score gain). G can run on the CPU any time.</p>
+  <p class="read">Full cards with every option are in <a href="https://github.com/waltertan12/looped-transformer/blob/main/docs/protein/decisions.md">decisions.md</a>. Recommendations are Claude's. Nothing new runs on the GPU until Walter picks.</p>
+  <div class="card"><h3>Learn from ESM-2 as a teacher? <span>(PD-007, distillation)</span></h3>
+    <p>Train our small models to copy a bigger model's guesses, not just the true letters. This is the most likely way to close the gap to ESM-2 fast. Open choices: which teacher, and how long the first test runs. <b>Recommendation:</b> ESM-2 35M as the teacher, a 0.5 billion letter pilot first.</p>
   </div>
-  <div class="card"><h3>Make training faster before the next run? <span>(PD-005)</span></h3>
-    <p>About 23% of every batch is padding, attention likely misses the fastest GPU kernel, and the model isn't compiled. Packing sequences, a mask-free attention path and compiling should give 1.3 to 2 times more letters per hour with the same recipe, checked by a same-gradient test. <b>Recommendation:</b> yes. About 1 hour of short GPU tests, no training run.</p>
+  <div class="card"><h3>Give the loop a reminder of the input? <span>(PD-009)</span></h3>
+    <p>Add the original letters back in at the start of the second pass. It adds no weights. <b>Recommendation:</b> a short pilot (2.5 billion letters, 2 seeds, about 3 hours) and a full run only if it clearly helps.</p>
   </div>
-  <div class="card"><h3>Set up the machine for two people? <span>(PD-006)</span></h3>
-    <p>One checkout per person, shared data, results and checkpoints under <code>/mnt/data/shared/loop-transformer/</code>, one GPU lock with owners, and "Working together" rules in the docs. GPU rule: don't overlap someone else's running job, a free GPU may be fully used. <b>Recommendation:</b> now, while the GPU is idle. Needs Walter to join the <code>shareddata</code> group and add fchow on GitHub first.</p>
+  <div class="card"><h3>Better contact scoring <span>(PD-008 next step)</span></h3>
+    <p>Contact scores are too noisy to compare shapes. Options: refit the contact reader on more proteins (CPU), average both seeds, and check whether our data sampling favors big protein families. <b>Recommendation:</b> the refit and the sampling check. Both are CPU only.</p>
+  </div>
+  <div class="card"><h3>A third pass, for deep only? <span>(not a card yet)</span></h3>
+    <p>Shallow and looped barely improved over their last 2 billion letters. Deep still improved by ten times its seed noise. A third pass would mostly tell us how far deep can go. About 12 to 13 hours per seed.</p>
+  </div>
+  <div class="card"><h3>Back up the checkpoints</h3>
+    <p>The trained models live only on this machine. Where should copies go (Google Drive or Hugging Face), and which ones?</p>
   </div>
 </section>
 
 <section id="ideas" aria-labelledby="h-ideas">
   <h2 id="h-ideas">Parked ideas</h2>
   <ul>
-    <li><b>Retrieval: a small model plus an alignment of relatives.</b> Our models are short on memory, not steps. An MSA is memory looked up at question time. Loops for steps plus retrieval for memory might reach scores that otherwise need many more weights. Cheapest test is option G.</li>
-    <li><b>Strong lottery tickets with loops.</b> Freeze random weights, learn a mask per pass, so one random block acts as several layers. Closest prior work: Hidden-Fold Networks.</li>
-    <li><b>Ways to improve the models</b>, ranked: speed, distillation, UniRef90 sampling, data quality, masking rate, modern block parts, longer runs, loop-specific changes, retrieval.</li>
-    <li><b>Where ESM-2 sits:</b> since ESM-2, the field moved to structure-aware models (SaProt, ESM3), retrieval (PoET), and small models trained better (AMPLIFY, ESM C, whose 300M reportedly matches ESM-2 650M). From memory, to verify.</li>
+    <li><b>A folding head.</b> Walter's longer-term direction: add a part on top of the model that predicts 3D shape.</li>
+    <li><b>Look things up instead of memorizing.</b> Our models are short on memory, not on steps. Giving a small model a list of related proteins at question time is memory it doesn't have to store. Loops for steps plus lookup for memory might go far.</li>
+    <li><b>Why the looped model's first pass gets worse.</b> With more training, the looped model's answer after its first pass got worse while its final answer got better. It is turning the first pass into setup for the second. Worth understanding.</li>
+    <li><b>Strong lottery tickets with loops.</b> Freeze random weights and learn which ones to switch off on each pass, so one random layer acts as several.</li>
   </ul>
-  <p class="note">All in <a href="https://github.com/waltertan12/looped-transformer/blob/main/docs/protein/ideas.md">ideas.md</a> and <a href="https://github.com/waltertan12/looped-transformer/blob/main/docs/protein/prior-art/protein-models.md">prior-art/protein-models.md</a>.</p>
+  <p class="note">All in <a href="https://github.com/waltertan12/looped-transformer/blob/main/docs/protein/ideas.md">ideas.md</a>.</p>
 </section>
 
 <section id="pages" aria-labelledby="h-pages">
   <h2 id="h-pages">All pages and documents</h2>
   <div class="scroll"><table>
     <tbody>
-      <tr><td><a href="https://waltertan12.github.io/looped-transformer/protein/visual/results.html">Results</a></td><td class="l w">Shallow vs looped vs deep, with curves, every run, caveats</td></tr>
       <tr><td><a href="https://waltertan12.github.io/looped-transformer/protein/visual/training.html">Training dashboard</a></td><td class="l w">Training curves and checkpoint scores for every run</td></tr>
-      <tr><td><a href="https://waltertan12.github.io/looped-transformer/protein/visual/amino-acids-ours.html">Our amino-acid map</a></td><td class="l w">Chemistry in our models' embeddings</td></tr>
-      <tr><td><a href="https://waltertan12.github.io/looped-transformer/protein/visual/p0-amino-acids.html">ESM-2's amino-acid map</a></td><td class="l w">The original P0 result</td></tr>
+      <tr><td><a href="https://waltertan12.github.io/looped-transformer/protein/visual/depth-probe.html">Why loops lag</a></td><td class="l w">Scores after each layer, and which proteins the loop falls behind on</td></tr>
+      <tr><td><a href="https://waltertan12.github.io/looped-transformer/protein/visual/protein-classes.html">Protein families map</a></td><td class="l w">Do the models group whole proteins by family?</td></tr>
+      <tr><td><a href="https://waltertan12.github.io/looped-transformer/protein/visual/amino-acids-ours.html">Our amino-acid map</a></td><td class="l w">Chemistry in our models' tables of amino acids</td></tr>
+      <tr><td><a href="https://waltertan12.github.io/looped-transformer/protein/visual/p0-amino-acids.html">ESM-2's amino-acid map</a></td><td class="l w">The same test on ESM-2</td></tr>
+      <tr><td><a href="https://waltertan12.github.io/looped-transformer/protein/visual/results.html">First results (2.5B letters)</a></td><td class="l w">The first shallow vs looped vs deep test, from 2026-12-08. Its main claim was later revised</td></tr>
       <tr><td><a href="https://waltertan12.github.io/looped-transformer/visual/loop-depth-results.html">Looped-math results</a></td><td class="l w">The sister project: loops on arithmetic</td></tr>
       <tr><td><a href="https://github.com/waltertan12/looped-transformer/blob/main/docs/protein/research-log.md">Research log</a></td><td class="l w">Every run and finding, in time order</td></tr>
       <tr><td><a href="https://github.com/waltertan12/looped-transformer/blob/main/docs/protein/HANDOFF.md">HANDOFF</a></td><td class="l w">Current state and how to start a run</td></tr>
     </tbody>
   </table></div>
-  <p class="note">Numbers from the full scoreboards in <code>results/protein/reference/</code> and <code>results/protein/p0/p0_ours.json</code>. Page built <span id="built"></span> by <code>scripts/protein_snapshot_export.py</code>.</p>
+  <p class="note">Numbers from the full scoreboards in <code>results/protein/reference/</code>, <code>results/protein/p0/p0_ours.json</code> and <code>results/protein/classes/classes.json</code>. Page built <span id="built"></span> by <code>scripts/protein_snapshot_export.py</code>.</p>
 </section>
 
 </main>
@@ -215,55 +220,65 @@ li b{color:var(--ink)}
 {
 const D = __DATA__;
 const mean = a => a.reduce((x, y) => x + y, 0) / a.length;
-const m = (s, i) => mean(D[s].map(r => r[i]));
+const m = (st, s, i) => mean(D[st][s].map(r => r[i]));
 const f = (x, d) => x.toFixed(d);
 const pct = x => Math.round(x * 100) + "%";
-const NOISE = [Math.abs(D.deep5[0][0] - D.deep5[1][0]), Math.abs(D.deep5[0][1] - D.deep5[1][1]), Math.abs(D.deep5[0][2] - D.deep5[1][2])];
-const SC = [{i: 0, name: "Perplexity", sub: "lower is better", d: 2, lower: true}, {i: 1, name: "Helix / strand / coil", sub: "Q3, higher is better", d: 3}, {i: 2, name: "Long-range contacts", sub: "top L/5, higher is better", d: 3}];
-const share = i => (m("shallow", i) - m("looped", i)) / (m("shallow", i) - m("deep", i));
+const E = "s236";
+const share = (st, i) => (m(st, "shallow", i) - m(st, "looped", i)) / (m(st, "shallow", i) - m(st, "deep", i));
+const seedShare = (st, i, k) => (D[st].shallow[k][i] - D[st].looped[k][i]) / (D[st].shallow[k][i] - D[st].deep[k][i]);
+const SC = [{i: 0, name: "Perplexity", sub: "guessing hidden letters, lower is better", d: 2, lower: true}, {i: 1, name: "Local shape (Q3)", sub: "helix / strand / coil, higher is better", d: 3}, {i: 2, name: "Long-range contacts", sub: "far-apart letters that touch, higher is better", d: 3}];
+const NOISE = SC.map(sc => Math.abs(D[E].deep[0][sc.i] - D[E].deep[1][sc.i]));
 
 document.getElementById("figs").innerHTML = [
-  ["8 models", "trained from scratch, about 25 billion letters in all"],
-  [f(m("deep5", 0), 2) + " vs " + f(D.esm8[0], 2), "perplexity, our best vs ESM-2 8M (20 is random)"],
-  [f(m("deep5", 1), 3) + " vs " + f(D.esm8[1], 3), "helix / strand / coil, ours vs ESM-2 8M"],
-  [pct(share(1)) + " / " + pct(share(0)), "of the shallow-to-deep gap a loop closes on structure / perplexity"],
+  ["26 runs", "trained from scratch, three shapes, 2 seeds each, up to 23.6 billion letters"],
+  [f(m(E, "deep", 0), 2) + " vs " + f(D.esm8[0], 2), "perplexity, our best shape vs ESM-2 8M (20 is a blind guess)"],
+  [f(m(E, "deep", 1), 3) + " vs " + f(D.esm8[1], 3), "local shape (Q3), our best shape vs ESM-2 8M"],
+  [pct(share(E, 0)) + " / " + pct(share(E, 1)), "of deep's gain the loop gets, on perplexity / on local shape"],
 ].map(([b, s]) => `<div><b>${b}</b><span>${s}</span></div>`).join("");
 
 document.getElementById("f1-text").textContent =
-  `The deep copy trained one night on 5 billion letters reaches ${f(m("deep5", 0), 2)} perplexity, ${f(m("deep5", 1), 3)} Q3 and ${f(m("deep5", 2), 3)} long-range contacts. ESM-2 8M, with the same shape and far more data, scores ${f(D.esm8[0], 2)}, ${f(D.esm8[1], 3)} and ${f(D.esm8[2], 3)}. Doubling our letters from 2.5 to 5 billion moved perplexity by ${f(m("deep", 0) - m("deep5", 0), 2)}, more than looping did.`;
+  `Our deep model, ESM-2 8M's exact shape, reaches ${f(m(E, "deep", 0), 2)} perplexity, ${f(m(E, "deep", 1), 3)} on local shape and ${f(m(E, "deep", 2), 3)} on long-range contacts. ESM-2 8M scores ${f(D.esm8[0], 2)}, ${f(D.esm8[1], 3)} and ${f(D.esm8[2], 3)}. So we are close on local shape, about 1.1 behind on perplexity, and about half as good on contacts. ESM-2 trained on far more data, and every doubling of our data has helped, so data is most of the gap.`;
 
 document.getElementById("ladder").innerHTML = SC.map(l => {
-  const pts = [["Shallow", m("shallow", l.i), "var(--s-shallow)"], ["Looped", m("looped", l.i), "var(--s-looped)"], ["Deep", m("deep", l.i), "var(--s-deep)"], ["Deep 5B", m("deep5", l.i), "var(--ink)"], ["ESM-2 8M", D.esm8[l.i], "var(--s-ref)"]];
+  const pts = [["Shallow", m(E, "shallow", l.i), "var(--s-shallow)"], ["Looped", m(E, "looped", l.i), "var(--s-looped)"], ["Deep", m(E, "deep", l.i), "var(--s-deep)"], ["ESM-2 8M", D.esm8[l.i], "var(--s-ref)"]];
   const vs = pts.map(p => p[1]), lo = Math.min(...vs), hi = Math.max(...vs);
   const px = v => 6 + (l.lower ? (hi - v) : (v - lo)) / (hi - lo) * 88;
   let last = -99, lvl = 0;
   const marks = [...pts].sort((p, q) => px(p[1]) - px(q[1])).map(p => {
     const x = px(p[1]); lvl = x - last < 14 ? (lvl + 1) % 3 : 0; last = x;
-    return `<i class="lp" style="left:${x}%;background:${p[2]}"></i><span class="ll" style="left:${x}%;bottom:${10 + lvl * 16}px">${p[0]} ${p[1].toFixed(l.d)}</span>`;
+    return `<i class="lp" style="left:${x}%;background:${p[2]}"></i><span class="ll" style="left:${x}%;bottom:${10 + lvl * 16}px;transform:translateX(${x > 80 ? -100 : x < 20 ? 0 : -50}%)">${p[0]} ${p[1].toFixed(l.d)}</span>`;
   }).join("");
   return `<div class="lrow"><h3>${l.name}</h3><div class="ltrack" role="img" aria-label="${l.name}: ${pts.map(p => p[0] + " " + p[1].toFixed(l.d)).join(", ")}">${marks}</div></div>`;
 }).join("");
 
 const C = {shallow: "var(--s-shallow)", looped: "var(--s-looped)", deep: "var(--s-deep)"};
-const pos = (i, v) => (m("shallow", i) - v) / (m("shallow", i) - m("deep", i));
+const pos = (i, v) => (m(E, "shallow", i) - v) / (m(E, "shallow", i) - m(E, "deep", i));
 const X = x => (4 + (Math.max(-0.08, Math.min(1.12, x)) + 0.08) / 1.2 * 92).toFixed(2) + "%";
 document.getElementById("gap").innerHTML = SC.map(sc => {
-  const nb = NOISE[sc.i] / Math.abs(m("shallow", sc.i) - m("deep", sc.i));
-  const pts = ["shallow", "deep", "looped"].flatMap(s => D[s].map(r => `<i class="pt" style="left:${X(pos(sc.i, r[sc.i]))};background:${C[s]}"></i>`)).join("");
-  const inside = Math.abs(m("looped", sc.i) - m("deep", sc.i)) <= NOISE[sc.i];
+  const nb = NOISE[sc.i] / Math.abs(m(E, "shallow", sc.i) - m(E, "deep", sc.i));
+  const pts = ["shallow", "deep", "looped"].flatMap(s => D[E][s].map(r => `<i class="pt" style="left:${X(pos(sc.i, r[sc.i]))};background:${C[s]}"></i>`)).join("");
+  const inside = Math.abs(m(E, "looped", sc.i) - m(E, "deep", sc.i)) <= NOISE[sc.i];
   return `<div class="row"><div class="name"><b>${sc.name}</b><span>${sc.sub}</span></div>
-    <div class="track" role="img" aria-label="${sc.name}: shallow ${f(m("shallow", sc.i), sc.d)}, looped ${f(m("looped", sc.i), sc.d)}, deep ${f(m("deep", sc.i), sc.d)}"><div class="line"></div><div class="band" style="left:${X(1 - nb)};width:calc(${X(1)} - ${X(1 - nb)})"></div>${pts}
-    <span class="tick" style="left:${X(0)}">shallow ${f(m("shallow", sc.i), sc.d)}</span><span class="tick" style="left:${X(1)}">deep ${f(m("deep", sc.i), sc.d)}</span></div>
-    <div class="pct">${pct(share(sc.i))}<small class="${inside ? "ok" : "no"}">${inside ? "matches deep" : "short of deep"}</small></div></div>`;
+    <div class="track" role="img" aria-label="${sc.name}: shallow ${f(m(E, "shallow", sc.i), sc.d)}, looped ${f(m(E, "looped", sc.i), sc.d)}, deep ${f(m(E, "deep", sc.i), sc.d)}"><div class="line"></div><div class="band" style="left:${X(1 - nb)};width:calc(${X(1)} - ${X(1 - nb)})"></div>${pts}
+    <span class="tick" style="left:${X(0)}">shallow ${f(m(E, "shallow", sc.i), sc.d)}</span><span class="tick" style="left:${X(1)}">deep ${f(m(E, "deep", sc.i), sc.d)}</span></div>
+    <div class="pct">${pct(share(E, sc.i))}<small class="${inside ? "ok" : "no"}">${inside ? "as good as deep" : "short of deep"}</small></div></div>`;
 }).join("");
+document.getElementById("f2-text").textContent =
+  `What it means: running the same 3 layers twice buys about half of what 3 extra layers buy for guessing letters, and almost all of it for local shape. Our reading: guessing letters across millions of protein families needs stored knowledge, and only more weights give more storage. Local shape needs more steps of reasoning, and a second pass gives that. Ignore the contact row for now: its green band covers almost the whole line, because deep's two seeds differ by about as much as shallow and deep do.`;
 
-const AA = D.aa, order = ["esm2_8m", "deep5b_s0", "deep5b_s1", "deep_s0", "deep_s1", "looped_s0", "looped_s1", "shallow_s0", "shallow_s1", "random"];
-const col = k => k === "esm2_8m" ? "var(--s-ref)" : k === "random" ? "var(--axis)" : k.startsWith("looped") ? "var(--s-looped)" : k.startsWith("shallow") ? "var(--s-shallow)" : k.startsWith("deep5") ? "var(--ink)" : "var(--s-deep)";
+const ST = [["s25", "2.5 billion"], ["s118", "11.8 billion"], ["s236", "23.6 billion"]];
+document.getElementById("stages").innerHTML = `<thead><tr><th>Letters trained</th><th>Shallow</th><th>Looped</th><th>Deep</th><th>Loop share</th><th>Loop share, each seed</th></tr></thead><tbody>` +
+  ST.map(([st, lab]) => `<tr><td>${lab}</td><td>${f(m(st, "shallow", 0), 2)}</td><td>${f(m(st, "looped", 0), 2)}</td><td>${f(m(st, "deep", 0), 2)}</td><td>${pct(share(st, 0))}</td><td>${pct(seedShare(st, 0, 0))} and ${pct(seedShare(st, 0, 1))}</td></tr>`).join("") + "</tbody>";
+document.getElementById("f4-text").textContent =
+  `Going from 2.5 to 23.6 billion letters improved shallow by ${f(m("s25", "shallow", 0) - m(E, "shallow", 0), 2)}, looped by ${f(m("s25", "looped", 0) - m(E, "looped", 0), 2)} and deep by ${f(m("s25", "deep", 0) - m(E, "deep", 0), 2)} perplexity. Deep gained the most. The loop share stayed near half the whole time. An early worry, from the first runs, was that the loop would fall further behind with more training. In raw points it did (looped trails deep by ${f(m("s25", "looped", 0) - m("s25", "deep", 0), 2)}, then ${f(m("s118", "looped", 0) - m("s118", "deep", 0), 2)}, then ${f(m(E, "looped", 0) - m(E, "deep", 0), 2)}), but only because the whole gap grew. Its share of the gap held. In the last 2 billion letters, shallow and looped improved by less than the difference between their two seeds, so they are close to their limit. Deep still improved by about ten times its seed difference. We also checked for memorizing: scores on proteins the models never saw kept improving alongside the training scores.`;
+
+const AA = D.aa, order = ["esm2_8m", "e2_deep_s0", "e2_deep_s1", "e2_looped_s0", "e2_looped_s1", "e2_shallow_s0", "e2_shallow_s1", "random"];
+const col = k => k === "esm2_8m" ? "var(--s-ref)" : k === "random" ? "var(--axis)" : k.includes("looped") ? "var(--s-looped)" : k.includes("shallow") ? "var(--s-shallow)" : "var(--s-deep)";
 document.getElementById("bars").innerHTML = order.map(k => `<div class="bar"><span>${AA[k][0]}</span><div class="bwrap"><div class="b" style="width:${AA[k][1] * 100}%;background:${col(k)}"></div><i class="chance" style="left:14%"></i></div><span class="v">${pct(AA[k][1])}</span></div>`).join("");
-const ours = order.filter(k => k !== "esm2_8m" && k !== "random");
-const rs = ours.map(k => AA[k][2]);
+const ours = Object.keys(AA).filter(k => k !== "esm2_8m" && k !== "random"), g = ours.map(k => AA[k][1]);
+const CL = D.classes, trained = Object.keys(CL).filter(k => /^(e2_|e1_|p2c_)/.test(k)).map(k => CL[k][1]);
 document.getElementById("f3-text").textContent =
-  `Chance is about 14%. Every trained model lands at 60 to 70%, ESM-2 8M at ${pct(AA.esm2_8m[1])}, the untrained model at ${pct(AA.random[1])}. The main direction of each table also tracks greasiness (hydropathy): r ${f(Math.min(...rs), 2)} to ${f(Math.max(...rs), 2)} for ours, ${f(AA.esm2_8m[2], 2)} for ESM-2. This is learned early (by about 0.75 billion letters) and doesn't depend on shape, since all three shapes share the same amino-acid table. Where ESM-2 still leads is finding the six groups with no labels at all.`;
+  `Chance is about 14%. All ${ours.length} models we trained land at ${pct(Math.min(...g))} to ${pct(Math.max(...g))}, ESM-2 8M at ${pct(AA.esm2_8m[1])}, an untrained model at ${pct(AA.random[1])}. Nobody told the models any chemistry. They picked it up within the first few billion letters, and more training barely changed it. The same goes for whole proteins: for ${pct(Math.min(...trained))} to ${pct(Math.max(...trained))} of 440 proteins, the closest protein inside our models is from the same family (ESM-2 8M ${pct(CL.esm2_8m[1])}). But just counting letters gets ${pct(CL.composition[1])}, so most of that comes cheap.`;
 document.getElementById("built").textContent = D.generated;
 }
 </script>

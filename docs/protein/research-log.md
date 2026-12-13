@@ -695,3 +695,8 @@ The gap from looped to deep did not grow with the second pass. Looped also keeps
 **Classes map.** E2 nearest neighbor 94.8–96.8%, k-means 73.9–81.6%, tree 69.8–82.3%. Deep s0's tree score (69.8%) is the lowest of any trained model. Seeds still differ by more than the passes do, so a second pass did not sharpen family grouping.
 
 **Pages.** `docs/protein/visual/depth-probe.html`, `amino-acids-ours.html`, `protein-classes.html`. All three checked in headless Firefox: every text block fills, no NaN or undefined, no sideways scroll at 390 px, set switch works.
+
+<a id="log-pages-e2"></a>
+## 2026-12-13 · Snapshot rewritten for E2, first-results page marked as revised
+
+**What.** Walter asked to bring the pages up to date in plain words. The snapshot page (`docs/protein/visual/snapshot.html`) was from 12-08 and said the loop "fails on perplexity" and that "a longer run would not rescue it". Both are now out of date. It is rewritten around E2: the three shapes at 23.6B letters against ESM-2 8M, the loop's share at each training length (44%, 48%, 53% on perplexity, same UniRef90 data), what longer training changed, the amino-acid and protein-family results, current caveats and the open decisions. The first-results page (`results.html`, 2.5B letters) keeps its content but gets a notice at the top that the contact match did not hold up and the perplexity share held near half. The depth-probe E2 note is reworded in plain terms. Labels at the right edge of the "against ESM-2" rows no longer run off phone screens on either page.
