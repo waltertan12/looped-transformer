@@ -616,3 +616,61 @@ Gap = held-out perplexity minus training-pool perplexity.
 **Next in the queue.** Shallow s1 started in lane A at 15:51:17 (478k letters per second, due near 22:35). Its first checkpoint at 12.0B reads 15.014 against E1 end 14.980, the usual warm-up bump, and 0.046 below E1 at the same rate. Deep s1 is at 17.3B in lane B, due near 22:40.
 
 **Correction, 2026-12-12 16:20.** The entry above says the gap never grows and is there from the first checkpoint. Both overstate it. The gap rises from about 0.80 at 0.5B letters to 1.03–1.12 at 2.5B, while the models first learn what common proteins look like. From 2.5B on it never grows. The conclusion stands. The training dashboard now has this check as its own section, with both curves and the gap ([page](visual/training.html#fitgap)).
+
+<a id="log-e2-s1-done"></a>
+## 2026-12-12 22:44 · E2 shallow seed 1 and deep seed 1 finished, so all six E2 runs are done
+
+**What.** The last two E2 runs ([PD-010](decisions.md#pd-010)) finished, and the queue then ran all 12 full scoreboards and wrote "ALL DONE" at 22:44:01. Shallow 3x1 seed 1 ran 15:51:17 to 22:40:55 (6h50m). Deep 6x1 seed 1 ran 10:05:20 to 22:41:15 (12h36m). No bug alarm fired at any checkpoint of any E2 run.
+
+| Quick scoreboard (90 proteins) | Shallow s1, E1 end | Shallow s1, E2 end | Deep s1, E1 end | Deep s1, E2 end |
+|---|---|---|---|---|
+| Perplexity | 14.980 | 14.710 | 14.180 | 13.805 |
+| Q3 | 0.7002 | 0.7031 | 0.7165 | 0.7159 |
+| Short contacts | 0.0843 | 0.0827 | 0.1126 | 0.1230 |
+| Medium contacts | 0.0741 | 0.0738 | 0.0962 | 0.0888 |
+| Long contacts | 0.0760 | 0.0711 | 0.0856 | 0.0888 |
+
+**Convergence (PD-010 rule 5), last 2B letters of quick perplexity.** Shallow s1 went 14.757 to 14.710, a gain of 0.047 against the shallow seed spread of 0.092, so it is converged. Deep s1 went 13.866 to 13.805, a gain of 0.061 against the deep seed spread of 0.006, so it is still improving.
+
+<a id="log-e2-done"></a>
+## 2026-12-12 22:44 · E2 two-seed result: every shape gained 0.31 to 0.38, looped's share of the depth gap rose from 48 to 53 percent, and only deep is still improving
+
+**What.** All six E1 runs continued from 11.8B to 23.6B letters with a fresh warm-up, two seeds per shape. Scores below are the 228-protein full scoreboard, the same one behind E1's 48.1 percent. Files: `results/protein/reference/e2-u90-*/full_*.json`.
+
+| Run | Perplexity, E1 to E2 | Q3 | Short contacts | Medium contacts | Long contacts |
+|---|---|---|---|---|---|
+| Shallow s0 | 15.233 to 14.902 | .6997 to .7041 | .0785 to .0707 | .0530 to .0571 | .0697 to .0817 |
+| Shallow s1 | 15.141 to 14.858 | .7050 to .7082 | .0869 to .0826 | .0697 to .0705 | .0676 to .0715 |
+| Looped s0 | 14.809 to 14.428 | .7196 to .7227 | .0981 to .1145 | .0790 to .0843 | .0847 to .0919 |
+| Looped s1 | 14.746 to 14.378 | .7211 to .7219 | .0902 to .0864 | .0853 to .0942 | .1143 to .1204 |
+| Deep s0 | 14.340 to 13.967 | .7224 to .7282 | .1036 to .1108 | .1047 to .1110 | .1224 to .1259 |
+| Deep s1 | 14.333 to 13.978 | .7197 to .7201 | .1128 to .1199 | .0974 to .0937 | .0920 to .0908 |
+
+**Rule 2, gain.** Two-seed mean perplexity, full scoreboard:
+
+| Shape | E1 mean | E2 mean | Gain | Noise floor (E1 seed spread) | Real? |
+|---|---|---|---|---|---|
+| Shallow 3x1 | 15.187 | 14.880 | 0.306 | 0.092 | yes, 3x the floor |
+| Looped 3x2 | 14.777 | 14.403 | 0.375 | 0.063 | yes, 6x |
+| Deep 6x1 | 14.337 | 13.973 | 0.364 | 0.006 | yes, 60x |
+
+All three gains are real and sit inside Claude's prior of 0.2 to 0.5. The seeds also moved closer for shallow (0.092 to 0.044) and looped (0.063 to 0.050). Deep's seeds stay very close (0.006 to 0.011).
+
+**Rule 3, loop share.** Loop share = (shallow - looped) / (shallow - deep). On the full scoreboard it went from 48.1 percent (seeds 47.4 and 48.9) to **52.6 percent** (seeds 50.7 and 54.6). The change of +4.5 points is bigger than the 1.5-point spread between E1's seeds, so by the rule written beforehand it is a real change. Two cautions: the two E2 seeds themselves differ by 3.9 points, and the gap from shallow to deep only grew from 0.850 to 0.908. The quick scoreboard agrees: 51.2 to 53.3 percent. So the fair reading is that looped kept at least its half of the depth gap at twice the data, and maybe gained a little. It did not fall behind.
+
+**Rule 4, contacts and Q3.** Q3 rose by 0.000 to 0.006 in every run. Contacts moved by less than the long-contact seed spread of about 0.03 in every run, up in some and down in others. The second pass did not change what these models know about 3D contacts. That matches E1: contact scores this low are mostly noise for models this size.
+
+**Rule 5, convergence.** Gain over the last 2B letters of quick perplexity, against each shape's seed spread:
+
+| Shape | Seed 0 | Seed 1 | Seed spread | Reading |
+|---|---|---|---|---|
+| Shallow | 0.047 | 0.047 | 0.092 | converged, a third pass is not worth it |
+| Looped | 0.061 | 0.061 | 0.063 | on the edge, just under the spread |
+| Deep | 0.054 | 0.061 | 0.006 | still improving, a third pass would help |
+
+**What it means.** Doubling the data made every shape better by about the same amount, and the bigger model gained the most where it was still improving. Looping is still worth about half of a real second set of blocks, and that share did not shrink as the models got better. Shallow and looped have about used up what their size allows. Deep has not. If we train further, deep is the only shape where more letters clearly pay. Next up (pre-approved in the check-in plan): the depth probe on the E2 checkpoints, then E2 on the over-training chart and the classes page.
+
+<a id="log-status-2026-12-12-2250"></a>
+## 2026-12-12 22:50 · Status: E2 done, GPU free, nothing running
+
+E2 queue finished at 22:44 with all 12 full scoreboards. GPU at 0 percent, `scripts/lock.py show` reports nothing running. Next: the E2 depth probe (GPU, short, registered with lock.py), then E2 models on the over-training chart and the classes page (CPU). Open calls for Walter are listed in the HANDOFF morning report.

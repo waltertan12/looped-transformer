@@ -6,43 +6,72 @@ _Rewritten 2026-12-07 23:30 EST. Update it whenever the running state changes._
 Walter wants to learn protein modeling and ML research. Target (PD-001): train ESM-2-style protein models from scratch on the RTX 5090, score them on a fixed scoreboard against ESM-2 8M, then compare shallow / looped / deep versions and iterate on biology levers. Loops are one thread, not the whole point. Walter decides every open card. In a brainstorm, list options and stop: do not write plans around one option.
 
 <!-- AUTO-COMPACT-SNAPSHOT:START -->
-## Machine state before the last context compaction (automatic, 2026-12-12 15:03 EST, manual)
+## Machine state before the last context compaction (automatic, 2026-12-12 22:49 EST, auto)
 
 Written by `scripts/hooks/precompact_handoff.py`. Facts only. The sections above and below are the real handoff.
 
 ```
 registered jobs (scripts/lock.py show):
-e2-lane-a      pid 1145309  track protein  GPU  since 2026-12-11 14:31
-    PD-010 second pass: deep s0, looped s1, shallow s1
-    log: results/protein/e2-logs
-e2-lane-b      pid 1145310  track protein  GPU  since 2026-12-11 14:31
-    PD-010 second pass: shallow s0, looped s0, deep s1
-    log: results/protein/e2-logs
+Nothing running.
 
-GPU: 99 %, 21651 MiB, 32607 MiB
-python jobs: 1157437 .venv/bin/python scripts/protein_train.py --run e2-u90-looped-s1 --seed 1 --n_blocks 3 --n_loops 2 --letters_total 23600000000 --hours 60 --ckpt_every 5
-1174347 .venv/bin/python scripts/protein_train.py --run e2-u90-deep-s1 --seed 1 --n_blocks 6 --n_loops 1 --letters_total 23600000000 --hours 60 --ckpt_every 500
-1178503 /bin/bash -c source /home/walter/.claude/shell-snapshots/snapshot-bash-1797105345091-fnqfme.sh 2>/dev/null || true && \builtin shopt -u extglob failglob
-1178505 .venv/bin/python scripts/protein_fit_gap.py
+GPU: 0 %, 15 MiB, 32607 MiB
+python jobs: none
 
 last commits:
-4ec5b90 Protein dashboard: auto refresh 2026-12-12 15:01 EST
-8c1a0d1 protein: E2 14:56 check-in
-7c1f35b Protein dashboard: auto refresh 2026-12-12 14:46 EST
+4bfc10c Protein dashboard: auto refresh 2026-12-12 22:33 EST
+d2c6f57 Protein dashboard: auto refresh 2026-12-12 22:18 EST
+8609b12 protein: E2 22:16 check-in
 uncommitted files:
 ?? scripts/protein_e1_queue_seed.sh
-?? scripts/protein_fit_gap.py
-?? tests/test_protein_fit_gap.py
 
 newest logs:
-results/protein/fit_gap/run.log:
-e1-u90-shallow-s0        8.5B  train 14.332  heldout 15.358  gap 1.027
-e1-u90-shallow-s0       10.5B  train 14.252  heldout 15.271  gap 1.019
-e1-u90-shallow-s0       11.8B  train 14.221  heldout 15.241  gap 1.020
-results/protein/e2-logs/e2-u90-looped-s1.log:
-
+results/protein/e2-queue.log:
+[2026-12-12 22:42:56] scoreboard e2-u90-looped-s0 (results/protein/runs/e2-u90-looped-s0/ckpt_023600227125.pt)
+[2026-12-12 22:43:29] scoreboard e2-u90-looped-s1 (results/protein/runs/e2-u90-looped-s1/ckpt_023600047549.pt)
+[2026-12-12 22:44:01] ALL DONE
+results/protein/e2-logs/score-e2-u90-looped-s1.log:
+[proteinnet] first protein tertiary shape (453, 3), L=453
+{
+}
 ```
 <!-- AUTO-COMPACT-SNAPSHOT:END -->
+
+## Morning report: E2 is complete, all six runs (2026-12-12 22:50, read this first)
+
+**Headline: a second pass made every shape better by 0.31 to 0.38 perplexity, all well above seed noise. Looped's share of the depth gap went from 48.1 to 52.6 percent, so looping kept its half of what depth adds. Shallow and looped are about converged. Deep is still improving.** Full write-up: [log](research-log.md#log-e2-done). Card [PD-010](decisions.md#pd-010).
+
+### What finished
+All six E2 runs (11.8B to 23.6B letters, fresh warm-up) and all 12 full scoreboards. Queue `scripts/protein_e2_queue.sh` wrote ALL DONE at 22:44:01. Last two: shallow s1 15:51 to 22:41 (6h50m), deep s1 10:05 to 22:41 (12h36m). No crashes. Nothing is running now and the GPU is free.
+
+### Results against the PD-010 rules (228-protein full scoreboard, two-seed means)
+
+| Shape | E1 | E2 | Gain | Noise floor | Last-2B gain (s0 / s1) |
+|---|---|---|---|---|---|
+| Shallow 3x1 | 15.187 | 14.880 | 0.306 | 0.092 | 0.047 / 0.047, converged |
+| Looped 3x2 | 14.777 | 14.403 | 0.375 | 0.063 | 0.061 / 0.061, on the edge |
+| Deep 6x1 | 14.337 | 13.973 | 0.364 | 0.006 | 0.054 / 0.061, still improving |
+
+- Rule 1 (bug alarm): never fired as a real bug. It did trip on shallow s0 at 13.0B from the expected warm-up bump (see below).
+- Rule 2 (gain): real for all three shapes.
+- Rule 3 (loop share): 48.1 to 52.6 percent (E2 seeds 50.7 and 54.6). +4.5 points beats the 1.5-point E1 seed spread, but the E2 seeds differ by 3.9, so read it as "held, maybe rose a little".
+- Rule 4 (contacts, Q3): contacts moved less than the 0.03 seed spread in every run, both ways. Q3 up 0.000 to 0.006.
+- Rule 5 (convergence): a third pass pays only for deep.
+
+### Calls Claude made alone (flagged for Walter)
+1. Rule 1 resume (2026-12-11 15:43): shallow s0 tripped rule 1 from the warm-up bump. No bug found, so Claude resumed it. Every later run showed the same bump, so rule 1 was miscalibrated, not the run.
+2. Classes page clustering uses a Ward tree, not average linkage. Average linkage put 216 to 255 of 440 proteins in one cluster for every model, so it told us nothing.
+
+### Waiting on Walter
+- Is the rule-1 resume OK?
+- Checkpoint backup: where (Drive or Hugging Face) and which checkpoints.
+- PD-008 next step: (1) CPU contact-readout refit on more proteins or all 228, (2) average both seeds, (3) check whether sampling favors big families. Claude recommends (1) and (3).
+- PD-007 F distillation: teacher size (35M recommended), pilot length (0.5B recommended).
+- PD-009 input injection: still open (pilot recommended).
+- PD-006 stays on hold.
+- New: a third pass for deep only? Rule 5 says only deep would gain. Not a card yet.
+
+### Next (pre-approved, in progress)
+E2 depth probe on the GPU, then E2 models on the over-training chart and the classes page (CPU). Pages, docs README and index get updated with them.
 
 ## Morning report: E1 is complete, both seeds (2026-12-11 01:28, read this first)
 
@@ -141,7 +170,9 @@ Full scoreboards at 11.8B letters, seed 0, one identical schedule for all three 
 5. **Next decision (Walter):** F, distillation from ESM-2 (PD-007): teacher size (35M recommended), pilot length (0.5B first recommended), and whether to do the PD-005 speed-up first. GPU is free.
 6. **Where:** queue log `results/protein/p2c-queue.log`, per-run logs `results/protein/p2c-logs/`, full scoreboards `results/protein/reference/p2c-u90-*/`, store `data/protein/uniref90/` (49 GB, kept for longer runs).
 
-## Running now (E2 is training, updated 2026-12-12 22:16 EST)
+## Running now (E2 is done, updated 2026-12-12 22:50 EST)
+
+- **22:50: E2 ALL DONE at 22:44:01. Nothing running, GPU free, locks clear.** Shallow s1 finished 22:40:55 (quick 14.710, last-2B gain 0.047), deep s1 finished 22:41:15 (quick 13.805, last-2B gain 0.061). All 12 full scoreboards are in `results/protein/reference/e2-u90-*/`. Result: [log](research-log.md#log-e2-done). Next: E2 depth probe.
 
 - **22:16 check-in: both lanes healthy, no alarms, both in the last 0.7B letters.** shallow-s1 is at 22.90B letters, 479k letters per second, rate 5.2e-5, due near 22:41. Quick at 22.5B is 14.731 / 0.7039 / 0.0663, 0.249 below its E1 end and 0.272 below E1 at the same rate. deep-s1 is at 23.20B, 262k letters per second, rate 4.7e-5, due near 22:42. Quick at 23.0B is 13.816 / 0.7150 / 0.0899, 0.364 below its E1 end and 0.371 below E1 at the same rate. GPU 99%, 18.8 GB, disk 3.3 TB free.
 
