@@ -212,11 +212,14 @@ function SETTEXT(key, S) {
   const gap = X => finalPpl(X, "looped") - finalPpl(X, "deep");
   const P = D.sets.p2b, E = D.sets.e1;
   const passShare = X => { const B = X.by_block, at = (s, i) => avg(B[s].map(r => r.ppl[i])); return Math.round((at("looped", 2) - at("looped", 5)) / (at("deep", 2) - at("deep", 5)) * 100); };
-  document.getElementById("setnote").textContent = key === "e1" && P
+  const E2 = D.sets.e2;
+  document.getElementById("setnote").textContent = key === "e2" && E
+    ? `After two full passes (23.6 billion letters) the looped model trails deep by ${gap(E2).toFixed(2)} perplexity, against ${gap(E).toFixed(2)} after one pass. Its second pass now does ${passShare(E2)}% of the gain from deep's last 3 blocks, against ${passShare(E)}% after one pass.`
+    : key === "e1" && P
     ? `After one full pass (11.8 billion letters) the looped model trails deep by ${gap(E).toFixed(2)} perplexity, up from ${gap(P).toFixed(2)} at 2.5 billion. Its second pass does more of the work now: ${passShare(E)}% of the gain from deep's last 3 blocks, up from ${passShare(P)}%. The shortfall is still spread over every kind of protein, and is still largest in absolute terms on the easy ones.`
-    : `These are the first tests, on models trained on 2.5 billion letters. Switch to 11.8 billion to see the same tests after one full pass.`;
+    : `These are the first tests, on models trained on 2.5 billion letters. Switch to 11.8 or 23.6 billion to see the same tests after one or two full passes.`;
 }
-render(KEYS.includes("e1") ? "e1" : KEYS[0]);
+render(KEYS.includes("e2") ? "e2" : KEYS.includes("e1") ? "e1" : KEYS[0]);
 </script>
 </body>
 </html>

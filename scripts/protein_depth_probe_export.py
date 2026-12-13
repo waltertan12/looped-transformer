@@ -1,6 +1,6 @@
 """Build the depth-probe page (docs/protein/visual/depth-probe.html) from the eval output.
 
-Reads results/protein/depth_probe/depth_probe.json (P2b) and depth_probe_e1.json (E1), from
+Reads results/protein/depth_probe/depth_probe.json (P2b), depth_probe_e1.json (E1) and depth_probe_e2.json (E2), from
 protein_depth_probe.py (git-ignored, about 7 MB each),
 writes the small summary results/protein/depth_probe/summary.json (committed) and inlines it into
 scripts/protein_depth_probe.template.html at __DATA__. CPU only, a few seconds.
@@ -15,12 +15,13 @@ import numpy as np
 
 ROOT = Path(__file__).resolve().parent.parent
 SRCS = {"p2b": ROOT / "results/protein/depth_probe/depth_probe.json",
-        "e1": ROOT / "results/protein/depth_probe/depth_probe_e1.json"}
-LABELS = {"p2b": "2.5B letters (P2b)", "e1": "11.8B letters (E1)"}
+        "e1": ROOT / "results/protein/depth_probe/depth_probe_e1.json",
+        "e2": ROOT / "results/protein/depth_probe/depth_probe_e2.json"}
+LABELS = {"p2b": "2.5B letters (P2b)", "e1": "11.8B letters (E1)", "e2": "23.6B letters (E2)"}
 SUMMARY = ROOT / "results/protein/depth_probe/summary.json"
 TEMPLATE = ROOT / "scripts/protein_depth_probe.template.html"
 OUT = ROOT / "docs/protein/visual/depth-probe.html"
-RUN_PREFIX = {"p2b": "p2b", "e1": "e1-u90"}
+RUN_PREFIX = {"p2b": "p2b", "e1": "e1-u90", "e2": "e2-u90"}
 
 
 def summarize(set_key: str) -> dict:

@@ -674,3 +674,24 @@ All three gains are real and sit inside Claude's prior of 0.2 to 0.5. The seeds 
 ## 2026-12-12 22:50 · Status: E2 done, GPU free, nothing running
 
 E2 queue finished at 22:44 with all 12 full scoreboards. GPU at 0 percent, `scripts/lock.py show` reports nothing running. Next: the E2 depth probe (GPU, short, registered with lock.py), then E2 models on the over-training chart and the classes page (CPU). Open calls for Walter are listed in the HANDOFF morning report.
+
+<a id="log-e2-probes"></a>
+## 2026-12-12 23:20 · E2 on the depth probe, the amino-acid map and the classes map: looped trails deep by the same 0.43, and its second pass now does 91 percent of deep's last three blocks
+
+**What.** The pre-approved follow-ups after E2. The depth probe ran on the GPU in 157 s (registered with `scripts/lock.py`, removed after). The amino-acid map and the classes map ran on the CPU. All three pages now have the six E2 models (23.6B letters). The depth-probe page opens on E2, with a switch to 11.8B and 2.5B.
+
+**Depth probe** (228 proteins, two-seed means, perplexity read after each block):
+
+| Set | Looped behind deep at the end | Looped after block 3 | Deep after block 3 | Looped's second pass, as a share of deep's blocks 4 to 6 |
+|---|---|---|---|---|
+| 2.5B (P2b) | 0.18 | 16.86 | 18.14 | 47% |
+| 11.8B (E1) | 0.44 | 17.49 | 18.03 | 74% |
+| 23.6B (E2) | 0.43 | 18.02 | 17.92 | 91% |
+
+The gap from looped to deep did not grow with the second pass. Looped also keeps landing about halfway between shallow and deep in every protein group (easy to hard, short to long), 45 to 60 percent of the gap per group. The new thing: with more training, the looped model's reading after its first pass gets worse (16.86, 17.49, 18.02) while its final reading gets better. It is moving work into the second pass, so the first pass is turning into a setup step for the second rather than a finished answer. Deep's middle reading moves the other way. Why is not known yet. Data: `results/protein/depth_probe/summary.json`.
+
+**Amino-acid map.** E2 models score 60–70% on nearest neighbor in the same group (ESM-2 8M 70%), r 0.79–0.86 with hydropathy (ESM-2 0.80), k-means ARI 0.52–0.62 (ESM-2 0.62, E1 0.36–0.54). Moving one amino acid to another cluster changes ARI by up to about 0.15 (checked on three models), so the ARI rise is one or two letters. The table is set by about 5B letters.
+
+**Classes map.** E2 nearest neighbor 94.8–96.8%, k-means 73.9–81.6%, tree 69.8–82.3%. Deep s0's tree score (69.8%) is the lowest of any trained model. Seeds still differ by more than the passes do, so a second pass did not sharpen family grouping.
+
+**Pages.** `docs/protein/visual/depth-probe.html`, `amino-acids-ours.html`, `protein-classes.html`. All three checked in headless Firefox: every text block fills, no NaN or undefined, no sideways scroll at 390 px, set switch works.

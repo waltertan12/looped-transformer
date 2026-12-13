@@ -101,7 +101,7 @@ li b{color:var(--ink)}
       <div><h3>Nearest neighbor in the same group</h3><div class="chart" id="tr0"></div></div>
       <div><h3>Main direction vs hydropathy (r)</h3><div class="chart" id="tr1"></div></div>
     </div>
-    <p class="note">The two deep E1 runs trained on 11.8 billion letters, with a checkpoint every 500 million. 0 letters is the untrained model. The same series for all six E1 runs and the two 5-billion-letter deep runs is in the data file.</p>
+    <p class="note">The two deep runs: E1 to 11.8 billion letters, then E2 continued them to 23.6 billion, with a checkpoint every 500 million. 0 letters is the untrained model. The same series for all six E1 and E2 runs and the two 5-billion-letter deep runs is in the data file.</p>
   </section>
 
   <section>
@@ -142,13 +142,13 @@ const D = __DATA__;
   const OURS = Object.keys(M).filter(k => k !== "esm2_8m" && k !== "random");
   const pct = x => Math.round(x * 100) + "%";
   const mean = a => a.reduce((x, y) => x + y, 0) / a.length;
-  let pick = "e1_deep_s0";
+  let pick = "e2_deep_s0";
   const charts = [];
 
   const lo = k => Math.min(...OURS.map(o => M[o][k] ?? 0)), hi = k => Math.max(...OURS.map(o => M[o][k] ?? 0));
   const rs = OURS.map(o => M[o].r_hydropathy_pc[0]), ar = OURS.map(o => M[o].clustering.kmeans.ari);
   document.getElementById("lede").textContent =
-    `We trained ${OURS.length} models from scratch on raw protein sequences: deep, shallow and looped shapes, 2.5, 5 or 11.8 billion letters. Like ESM-2, none was told any chemistry. All ${OURS.length} still put greasy amino acids together, acids together and bases together. They match ESM-2 on nearest neighbors, match or beat it on hydropathy, and trail it on finding the six groups with no labels. Training 2 to 5 times longer (11.8 billion letters) changed none of that much. An untrained model shows none of this.`;
+    `We trained ${OURS.length} models from scratch on raw protein sequences: deep, shallow and looped shapes, 2.5, 5, 11.8 or 23.6 billion letters. Like ESM-2, none was told any chemistry. All ${OURS.length} still put greasy amino acids together, acids together and bases together. They match ESM-2 on nearest neighbors, match or beat it on hydropathy, and trail it on finding the six groups with no labels. Training 5 to 10 times longer (11.8 and 23.6 billion letters) changed none of that much. An untrained model shows none of this.`;
   document.getElementById("tiles").innerHTML = [
     [`${pct(lo("group_match"))} to ${pct(hi("group_match"))}`, `nearest neighbor in the same group, our ${OURS.length} models. ESM-2 8M ${pct(E.group_match)}, untrained ${pct(R.group_match)}, chance ${pct(E.chance_mean)}`],
     [`r ${Math.min(...rs).toFixed(2)} to ${Math.max(...rs).toFixed(2)}`, `main direction vs hydropathy. ESM-2 8M ${E.r_hydropathy_pc[0].toFixed(2)}, untrained ${R.r_hydropathy_pc[0].toFixed(2)}`],
@@ -208,18 +208,18 @@ const D = __DATA__;
     const svg = el("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": "score against letters seen" });
     host.innerHTML = ""; host.appendChild(svg);
     const m = { l: 40, r: 64, t: 12, b: 30 };
-    const runs = [["e1-u90-deep-s0", "--g3"], ["e1-u90-deep-s1", "--g1"]];
-    const series = runs.map(([k, c]) => [[[0, R.group_match, R.r_hydropathy_pc[0]], ...D.trajectory[k]], c]);
+    const runs = [["deep-s0", "--g3"], ["deep-s1", "--g1"]];
+    const series = runs.map(([k, c]) => [[[0, R.group_match, R.r_hydropathy_pc[0]], ...D.trajectory["e1-u90-" + k], ...(D.trajectory["e2-u90-" + k] || [])], c]);
     const vals = series.flatMap(([s]) => s.map(p => p[idx])).concat([refV]);
     const y0 = Math.min(0, ...vals), y1 = Math.max(...vals) * 1.05;
-    const X = v => m.l + v / 12 * (W - m.l - m.r), Y = v => m.t + (1 - (v - y0) / (y1 - y0)) * (H - m.t - m.b);
+    const X = v => m.l + v / 24 * (W - m.l - m.r), Y = v => m.t + (1 - (v - y0) / (y1 - y0)) * (H - m.t - m.b);
     const draw = () => {
       svg.innerHTML = "";
       ticks(y0, y1, 4).forEach(v => {
         el("line", { x1: m.l, x2: W - m.r, y1: Y(v), y2: Y(v), stroke: css("--grid") }, svg);
         el("text", { x: m.l - 6, y: Y(v) + 4, "text-anchor": "end", fill: css("--muted") }, svg).textContent = fmt(v);
       });
-      [0, 2, 4, 6, 8, 10, 12].forEach(v => { el("text", { x: X(v), y: H - 8, "text-anchor": "middle", fill: css("--muted") }, svg).textContent = v + "B"; });
+      [0, 4, 8, 12, 16, 20, 24].forEach(v => { el("text", { x: X(v), y: H - 8, "text-anchor": "middle", fill: css("--muted") }, svg).textContent = v + "B"; });
       el("line", { x1: m.l, x2: W - m.r, y1: Y(refV), y2: Y(refV), stroke: css("--ref"), "stroke-width": 2, "stroke-dasharray": "5 4" }, svg);
       el("text", { x: W - m.r + 6, y: Y(refV) + 4, fill: css("--ref") }, svg).textContent = "ESM-2 8M";
       series.forEach(([s, c]) => el("polyline", { fill: "none", stroke: css(c), "stroke-width": 2, points: s.map(p => `${X(p[0]).toFixed(1)},${Y(p[idx]).toFixed(1)}`).join(" ") }, svg));
@@ -235,23 +235,24 @@ const D = __DATA__;
         return `<tr class="${k === pick ? "sel" : ""} ${k === "esm2_8m" || k === "random" ? "ref" : ""}"><td>${m.label}</td><td>${pct(m.group_match)}</td><td>${m.r_hydropathy_pc[0].toFixed(2)}</td><td>${m.clustering.kmeans.ari.toFixed(2)}</td><td>${m.clustering.hierarchical.ari.toFixed(2)}</td><td>${pct(m.var_explained[0] + m.var_explained[1])}</td></tr>`; }).join("") + "</tbody>";
     const byShape = s => mean(OURS.filter(o => o.startsWith(s)).map(o => M[o].group_match));
     document.getElementById("cmpnote").textContent =
-      `Chance for "nearest in group" is about ${pct(E.chance_mean)} (95% of label shuffles at or below ${pct(E.chance_p95)}). With 20 amino acids, one letter is 5 points, so 60% vs 70% is two letters. Shape makes no clear difference: at 11.8B, deep averages ${pct(byShape("e1_deep"))}, looped ${pct(byShape("e1_looped"))}, shallow ${pct(byShape("e1_shallow"))}. All three shapes have the same embedding table. Loops change what happens after it.`;
+      `Chance for "nearest in group" is about ${pct(E.chance_mean)} (95% of label shuffles at or below ${pct(E.chance_p95)}). With 20 amino acids, one letter is 5 points, so 60% vs 70% is two letters. Shape makes no clear difference: at 23.6B, deep averages ${pct(byShape("e2_deep"))}, looped ${pct(byShape("e2_looped"))}, shallow ${pct(byShape("e2_shallow"))}. All three shapes have the same embedding table. Loops change what happens after it.`;
   }
 
   // trajectory text
   {
-    const t0 = D.trajectory["e1-u90-deep-s0"], t1 = D.trajectory["e1-u90-deep-s1"];
+    const t0 = [...D.trajectory["e1-u90-deep-s0"], ...D.trajectory["e2-u90-deep-s0"]], t1 = [...D.trajectory["e1-u90-deep-s1"], ...D.trajectory["e2-u90-deep-s1"]];
     const at = (t, b) => t.find(p => Math.abs(p[0] - b) < 0.01);
     document.getElementById("trajtext").textContent =
-      `Untrained, the nearest-neighbor score is ${pct(R.group_match)}, at chance. By 1 billion letters both deep runs are at ${at(t0, 1)[1] === at(t1, 1)[1] ? pct(at(t0, 1)[1]) : pct(at(t0, 1)[1]) + " and " + pct(at(t1, 1)[1])}, and from 2.5 billion on they sit at ${pct(t0.at(-1)[1])} for the rest of training. Hydropathy rises until about 5 billion letters, r ${at(t0, 5)[2].toFixed(2)} and ${at(t1, 5)[2].toFixed(2)}, then stays flat: ${t0.at(-1)[2].toFixed(2)} and ${t1.at(-1)[2].toFixed(2)} at 11.8 billion, against ESM-2's ${E.r_hydropathy_pc[0].toFixed(2)}. The second half of training did not change the amino-acid table.`;
+      `Untrained, the nearest-neighbor score is ${pct(R.group_match)}, at chance. By 1 billion letters both deep runs are at ${at(t0, 1)[1] === at(t1, 1)[1] ? pct(at(t0, 1)[1]) : pct(at(t0, 1)[1]) + " and " + pct(at(t1, 1)[1])}, and from 2.5 billion on they stay between ${pct(Math.min(...[...t0, ...t1].filter(p => p[0] >= 2.5).map(p => p[1])))} and ${pct(Math.max(...[...t0, ...t1].filter(p => p[0] >= 2.5).map(p => p[1])))}, one letter either way. Hydropathy rises until about 5 billion letters, r ${at(t0, 5)[2].toFixed(2)} and ${at(t1, 5)[2].toFixed(2)}, then stays flat: ${t0.at(-1)[2].toFixed(2)} and ${t1.at(-1)[2].toFixed(2)} at 23.6 billion, against ESM-2's ${E.r_hydropathy_pc[0].toFixed(2)}. The last 20 billion letters did not change the amino-acid table.`;
   }
 
   // what this shows
+  const arRange = (...pre) => { const v = OURS.filter(k => pre.some(p => k.startsWith(p))).map(k => M[k].clustering.kmeans.ari); return `${Math.min(...v).toFixed(2)} to ${Math.max(...v).toFixed(2)}`; };
   const inFWY = (k, a) => M[k].clustering.kmeans.clusters.find(c => c.includes(a)).includes("F");
   const cC = OURS.filter(k => inFWY(k, "C")).length, cH = OURS.filter(k => inFWY(k, "H")).length;
   document.getElementById("proved").innerHTML = [
     `<b>Shows:</b> our training run learns real chemistry, not just letter counts. Every trained model clears chance by a wide margin on all three tests, the untrained one doesn't, and none of 2,000 label shuffles reached any trained model's nearest-neighbor score.`,
-    `<b>Shows:</b> on this test, our small models are already about where ESM-2 8M is, although they trail it on perplexity and contacts. Training longer does not close the clustering gap: the 11.8B models score ARI 0.36 to 0.54, the same range as the 2.5B ones. The amino-acid table is learned early and cheaply. The hard part of protein modeling is elsewhere.`,
+    `<b>Shows:</b> on this test, our small models are already about where ESM-2 8M is, although they trail it on perplexity and contacts. Training longer narrows the clustering gap only a little: the 23.6B models score ARI ${arRange("e2_")}, the 11.8B ones ${arRange("e1_")}, and the 2.5B ones ${arRange("deep_", "looped_", "shallow_")}. Moving one amino acid to another cluster changes ARI by up to about 0.15, so these steps are one or two letters. The amino-acid table is learned early and cheaply. The hard part of protein modeling is elsewhere.`,
     `<b>Recurring pattern:</b> k-means puts cysteine (${cC} of ${OURS.length} models) and histidine (${cH} of ${OURS.length}) with the aromatic group (F W Y), and valine, leucine, isoleucine and methionine form one cluster in every model. ESM-2 instead puts histidine with the bases.`,
     `<b>Doesn't show:</b> anything about loops. All three shapes share the same embedding table, and the differences between them here are a letter or two, within the spread between seeds.`,
     `<b>Doesn't show:</b> structure. These are the 20 letters on their own, before the model reads any protein.`,

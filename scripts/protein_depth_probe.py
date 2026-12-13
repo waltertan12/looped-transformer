@@ -38,12 +38,14 @@ from protein_scoreboard import build  # noqa: E402
 
 torch.set_num_threads(12)
 DEV = "cuda"
-# Two sets: "p2b" (2.5B letters, the original page) and "e1" (11.8B letters, one full pass). Pick with --set.
+# Three sets: "p2b" (2.5B letters, the original page), "e1" (11.8B letters, one full pass) and "e2" (23.6B, two passes). Pick with --set.
 SETS = {
     "p2b": (["p2b-shallow-s0", "p2b-shallow-s1", "p2b-looped-s0", "p2b-looped-s1", "p2b-deep-s0", "p2b-deep-s1"],
             "ckpt_0025*.pt", "depth_probe.json"),
     "e1": (["e1-u90-shallow-s0", "e1-u90-shallow-s1", "e1-u90-looped-s0", "e1-u90-looped-s1", "e1-u90-deep-s0", "e1-u90-deep-s1"],
            "ckpt_0118*.pt", "depth_probe_e1.json"),
+    "e2": (["e2-u90-shallow-s0", "e2-u90-shallow-s1", "e2-u90-looped-s0", "e2-u90-looped-s1", "e2-u90-deep-s0", "e2-u90-deep-s1"],
+           "ckpt_0236*.pt", "depth_probe_e2.json"),
 }
 SET = sys.argv[sys.argv.index("--set") + 1] if "--set" in sys.argv else "p2b"
 RUNS, CKPT_GLOB, _out = SETS[SET]

@@ -249,6 +249,12 @@ def fetch() -> None:
 MODELS = {
     "esm2_35m": ("ESM-2 35M (Meta)", ("esm", "esm2_35m"), True),
     "esm2_8m": ("ESM-2 8M (Meta)", ("esm", "esm2_8m"), True),
+    "e2_deep_s0": ("Deep, 23.6B letters, seed 0", ("ckpt", "e2-u90-deep-s0"), True),
+    "e2_deep_s1": ("Deep, 23.6B letters, seed 1", ("ckpt", "e2-u90-deep-s1"), False),
+    "e2_looped_s0": ("Looped, 23.6B letters, seed 0", ("ckpt", "e2-u90-looped-s0"), True),
+    "e2_looped_s1": ("Looped, 23.6B letters, seed 1", ("ckpt", "e2-u90-looped-s1"), False),
+    "e2_shallow_s0": ("Shallow, 23.6B letters, seed 0", ("ckpt", "e2-u90-shallow-s0"), True),
+    "e2_shallow_s1": ("Shallow, 23.6B letters, seed 1", ("ckpt", "e2-u90-shallow-s1"), False),
     "e1_deep_s0": ("Deep, 11.8B letters, seed 0", ("ckpt", "e1-u90-deep-s0"), True),
     "e1_deep_s1": ("Deep, 11.8B letters, seed 1", ("ckpt", "e1-u90-deep-s1"), False),
     "e1_looped_s0": ("Looped, 11.8B letters, seed 0", ("ckpt", "e1-u90-looped-s0"), True),

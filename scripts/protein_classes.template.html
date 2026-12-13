@@ -164,7 +164,7 @@ const D = __DATA__;
   const SHAPES = ["circle", "square", "triangle"];
   const SHAPE_OF = {};
   G.forEach(g => KEYS.filter(k => C[k].group === g).forEach((k, i) => { SHAPE_OF[k] = i; }));
-  const TRAINED = Object.keys(M).filter(k => /^(e1_|p2c_)/.test(k));
+  const TRAINED = Object.keys(M).filter(k => /^(e2_|e1_|p2c_)/.test(k));
   const E = M.esm2_8m, CMP = M.composition, RND = M.random;
   const pct = x => (x * 100).toFixed(1) + "%";
   const pct0 = x => Math.round(x * 100) + "%";
@@ -174,7 +174,7 @@ const D = __DATA__;
   const fmtN = n => n.toLocaleString("en-US");
   const L = P.map(p => p.length), LMIN = Math.min(...L), LMAX = Math.max(...L);
   const CUT = 1022;
-  let pick = "e1_deep_s0", colorBy = "class", method = "kmeans";
+  let pick = "e2_deep_s0", colorBy = "class", method = "kmeans";
   const shown = new Set(KEYS);
   const charts = [];
 
@@ -305,7 +305,7 @@ const D = __DATA__;
       ["No training", ["random", "composition"]]].map(([t, ks]) => groupHead(t, 4) + ks.map(row).join("")).join("");
     document.getElementById("cmp").innerHTML = head + `<tbody>${body}</tbody>`;
     document.getElementById("cmpnote").textContent =
-      `Bold is the model picked in the map. Click a row to pick it. Models use ${M.e1_deep_s0.dim} numbers per protein (ESM-2 35M uses ${M.esm2_35m.dim}), letter counts use 20. With ${P.length} proteins, one protein is ${(100 / P.length).toFixed(2)} points.`;
+      `Bold is the model picked in the map. Click a row to pick it. Models use ${M.e2_deep_s0.dim} numbers per protein (ESM-2 35M uses ${M.esm2_35m.dim}), letter counts use 20. With ${P.length} proteins, one protein is ${(100 / P.length).toFixed(2)} points.`;
   }
 
   function famTable() {
